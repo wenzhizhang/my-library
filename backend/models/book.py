@@ -87,14 +87,16 @@ def apply_book_sort(query, sort_by: str):
     """Apply ordering to a ``Book`` query.
 
     Supported ``sort_by`` values:
-      - ``"title"``: by title ascending
+      - ``"title"``: by Chinese title ascending (falling back to the original
+        title when there is no Chinese title), then by original title
       - ``"created_at"``: newest first
       - ``"book_series"``: group by series name (books without a series last),
         title ascending within each series
       - anything else: by id
     """
     if sort_by == "title":
-        return query.order_by(Book.title)
+        title_key = func.coalesce(func.nullif(Book.title_cn, ""), Book.title)
+        return query.order_by(title_key, Book.title)
     if sort_by == "created_at":
         return query.order_by(Book.created_at.desc())
     if sort_by == "book_series":

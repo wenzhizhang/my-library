@@ -277,7 +277,7 @@
     "updateDescription": "更新现有图书记录的详细信息。",
     "scrollToForm": "滚动到表单 ↓",
     "isbnPlaceholder": "978-7-...",
-    "titleOriginal": "原始书名",
+    "titleOriginal": "原书名",
     "titleCnPlaceholder": "书名",
     "titleEnPlaceholder": "原始书名",
     "translatorPlaceholder": "译者姓名",
@@ -381,7 +381,9 @@
     "archived": "已归档",
     "edit": "编辑",
     "unarchive": "取消归档",
-    "archiveFailed": "归档失败"
+    "archiveFailed": "归档失败",
+    "clone": "克隆",
+    "cloneFailed": "克隆失败"
   },
   "archived": {
     "title": "已归档图书",
