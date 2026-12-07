@@ -391,7 +391,7 @@ const BookDetails = () => {
 
             {/* Basic Info */}
             <InfoCard icon="📋" title={t('bookDetails.basicInfo')}>
-              <InfoItem label={t('bookForm.titleEn')} value={book.title} full />
+              <InfoItem label={t('bookForm.titleOriginal')} value={book.title} full />
               {book.title_cn && book.title !== book.title_cn && (
                 <InfoItem label={t('bookForm.titleCn')} value={book.title_cn} full />
               )}

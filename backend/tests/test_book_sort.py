@@ -14,8 +14,8 @@ def _series(client, db, name):
     return s
 
 
-def _book(client, db, title, series=None, publisher=None, author=None):
-    book = Book(title=title, book_series=series, publisher=publisher)
+def _book(client, db, title, series=None, publisher=None, author=None, title_cn=None):
+    book = Book(title=title, title_cn=title_cn, book_series=series, publisher=publisher)
     if author is not None:
         book.authors = [author]
     db.add(book)
@@ -39,6 +39,20 @@ def test_book_list_sort_by_series(client, db):
 
     # Alpha Series books (title order), then Beta Series, then books without a series
     assert titles == ["Alpha 1", "Alpha 2", "Beta 1", "No Series 1", "No Series 2"]
+
+
+def test_book_list_sort_by_title_prefers_chinese_title(client, db):
+    """Title sort uses the Chinese title first, then the original title."""
+    _book(client, db, "Zulu", title_cn="贝塔")
+    _book(client, db, "Alpha", title_cn="阿尔法")
+    _book(client, db, "Bravo", title_cn="")
+    db.commit()
+
+    resp = client.get("/api/books/", params={"page": 1, "limit": 20, "sort_by": "title"})
+    assert resp.status_code == 200, resp.text
+    titles = [b["title"] for b in resp.json()["books"]]
+    # 贝塔 < 阿尔法 in SQLite's codepoint order; "Bravo" has no Chinese title
+    assert titles == ["Bravo", "Zulu", "Alpha"]
 
 
 def test_author_books_sort_by_series(client, db):
