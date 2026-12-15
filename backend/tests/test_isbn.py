@@ -7,7 +7,11 @@ All external API calls are mocked via lookup_isbn and fetch_publisher_intro.
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import Session
 
+from database import get_root_db
+from main import app
 from models import Author, Publisher
 from services.isbn_lookup import BookInfo, IsbnNotFoundError
 
@@ -69,6 +73,60 @@ class TestIsbn01ExistingAuthorAndPublisher:
         assert data["publisher_name"] == "人民出版社"
         assert data["author_ids"] == [author.id]
         assert data["author_names"] == ["张三"]
+
+
+class TestRootDbSchemaDrift:
+    """root.db is shared reference data and may lag the ORM schema."""
+
+    def test_lookup_with_legacy_root_schema(self, client, db, tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'root.db'}")
+        with engine.begin() as conn:
+            conn.execute(text(
+                "CREATE TABLE authors (id INTEGER PRIMARY KEY, name VARCHAR, "
+                "name_cn VARCHAR, nation VARCHAR, dynasty VARCHAR, intro TEXT, photo VARCHAR)"
+            ))
+            conn.execute(text(
+                "INSERT INTO authors VALUES (1, 'Zhang Si', '张四', '中国', '宋', '简介', NULL)"
+            ))
+            conn.execute(text(
+                "CREATE TABLE publishers (id INTEGER PRIMARY KEY, name VARCHAR, intro TEXT, logo VARCHAR)"
+            ))
+            conn.execute(text("INSERT INTO publishers VALUES (1, '旧出版社', NULL, NULL)"))
+            conn.execute(text(
+                "CREATE TABLE brands (id INTEGER PRIMARY KEY, name VARCHAR, intro TEXT)"
+            ))
+            conn.execute(text("INSERT INTO brands VALUES (1, '旧品牌', NULL)"))
+            conn.execute(text(
+                "CREATE TABLE categories (id INTEGER PRIMARY KEY, name VARCHAR, parent_id INTEGER, "
+                "intro TEXT, depth INTEGER, path VARCHAR)"
+            ))
+            conn.execute(text(
+                "INSERT INTO categories VALUES (1, '旧分类', NULL, NULL, 0, '旧分类')"
+            ))
+
+        info = BookInfo(
+            isbn="9787532768494",
+            title="旧库书",
+            publisher_name="旧出版社",
+            author_names=["张四"],
+            brand_id=1,
+            category_id=1,
+        )
+
+        with Session(engine) as root:
+            app.dependency_overrides[get_root_db] = lambda: root
+            try:
+                with _mock_lookup(info):
+                    resp = client.get("/api/isbn/9787532768494")
+            finally:
+                app.dependency_overrides.pop(get_root_db, None)
+
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["author_names"] == ["张四"]
+        assert data["publisher_name"] == "旧出版社"
+        assert data["brand_name"] == "旧品牌"
+        assert data["category_path"] == "旧分类"
 
 
 class TestIsbn02PublisherAutoCreate:

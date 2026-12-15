@@ -4,7 +4,7 @@ Lookup chain: user's own DB → root.db → Douban → other APIs.
 """
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import or_, text
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 from typing import List, Dict, Tuple
 
@@ -340,11 +340,14 @@ async def get_isbn_info(
     for ref in parse_author_list(info.author_names):
         existing = find_existing_author(db, ref)
         if existing is None:
-            root_candidates = (
-                root_db.query(Author)
-                .filter(or_(Author.name == ref.name, Author.name_cn == ref.name))
-                .all()
-            )
+            # root.db may lag the ORM schema, so read it with raw SQL.
+            root_candidates = root_db.execute(
+                text(
+                    "SELECT id, name, name_cn, nation, dynasty, intro, photo "
+                    "FROM authors WHERE name = :name OR name_cn = :name"
+                ),
+                {"name": ref.name},
+            ).fetchall()
             for candidate in root_candidates:
                 if not compatible_author(candidate, ref):
                     continue
@@ -376,11 +379,10 @@ async def get_isbn_info(
         )
         # 2. root.db — copy to user DB if found here
         if not existing:
-            root_pub = (
-                root_db.query(Publisher)
-                .filter(Publisher.name == info.publisher_name)
-                .first()
-            )
+            root_pub = root_db.execute(
+                text("SELECT name, intro, logo FROM publishers WHERE name = :name"),
+                {"name": info.publisher_name},
+            ).first()
             if root_pub:
                 existing = Publisher(
                     name=root_pub.name,
@@ -409,7 +411,9 @@ async def get_isbn_info(
     brand_id = None
     if info.brand_id:
         # Get brand name from root.db via the ID
-        root_brand = root_db.query(Brand).filter(Brand.id == info.brand_id).first()
+        root_brand = root_db.execute(
+            text("SELECT name, intro FROM brands WHERE id = :id"), {"id": info.brand_id}
+        ).first()
         brand_name = root_brand.name if root_brand else None
         if brand_name:
             # 1. user's own DB
@@ -438,7 +442,13 @@ async def get_isbn_info(
     # Resolve / create category  (user DB → root.db → create)
     category_id = None
     if info.category_id:
-        root_cat = root_db.query(Category).filter(Category.id == info.category_id).first()
+        root_cat = root_db.execute(
+            text(
+                "SELECT name, parent_id, intro, depth, path "
+                "FROM categories WHERE id = :id"
+            ),
+            {"id": info.category_id},
+        ).first()
         cat_name = root_cat.name if root_cat else None
         if cat_name:
             # 1. user's own DB
