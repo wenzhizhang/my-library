@@ -109,99 +109,77 @@ const ExportPage = () => {
 
 
   return (
-    <section className="section light">
-      <div style={{ maxWidth: 520, margin: '0 auto', padding: '40px 20px' }}>
-        <h1 style={{ fontSize: 28, fontWeight: 700, color: '#1d1d1f', marginBottom: 8 }}>
-          {t('export.title')}
-        </h1>
+    <section className="section light export-page">
+      <div style={{ maxWidth: 560, margin: '0 auto', padding: '20px 0' }}>
+        <h1 className="section-heading" style={{ fontSize: 34 }}>{t('export.title')}</h1>
 
         {!isAuthenticated && (
-          <div style={{
-            backgroundColor: '#fff3cd', color: '#856404', borderRadius: 8,
-            padding: '12px 16px', marginBottom: 24, fontSize: 14,
-          }}>
+          <div className="lg-notice lg-notice-warning" style={{ marginBottom: 20, textAlign: 'left' }}>
             {t('export.loginRequired')}
           </div>
         )}
 
-        <div style={{ marginBottom: 20 }}>
-          <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#86868b', marginBottom: 6 }}>
-            {t('export.format')}
-          </label>
-          <select
-            value={format}
-            onChange={(e) => setFormat(e.target.value)}
-            disabled={!isAuthenticated}
-            style={{
-              width: '100%', padding: '10px 12px', borderRadius: 8,
-              border: '1px solid #d2d2d7', fontSize: 15, color: '#1d1d1f',
-              backgroundColor: isAuthenticated ? '#fff' : '#f5f5f7',
-              outline: 'none', appearance: 'none',
-            }}
-          >
-            {FORMATS.map((f) => (
-              <option key={f.value} value={f.value}>{f.label}</option>
-            ))}
-          </select>
-        </div>
+        <div className="lg-card" style={{ textAlign: 'left', padding: 28 }}>
+          <div style={{ marginBottom: 20 }}>
+            <label className="glass-label">{t('export.format')}</label>
+            <select
+              className="glass-input"
+              value={format}
+              onChange={(e) => setFormat(e.target.value)}
+              disabled={!isAuthenticated}
+            >
+              {FORMATS.map((f) => (
+                <option key={f.value} value={f.value}>{f.label}</option>
+              ))}
+            </select>
+          </div>
 
-        <div style={{ marginBottom: 28 }}>
-          <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#86868b', marginBottom: 6 }}>
-            {t('export.scope')}
-          </label>
-          <select
-            value={scope}
-            onChange={(e) => setScope(e.target.value)}
-            disabled={!isAuthenticated}
-            style={{
-              width: '100%', padding: '10px 12px', borderRadius: 8,
-              border: '1px solid #d2d2d7', fontSize: 15, color: '#1d1d1f',
-              backgroundColor: isAuthenticated ? '#fff' : '#f5f5f7',
-              outline: 'none', appearance: 'none',
-            }}
-          >
-            {SCOPES.map((s) => (
-              <option key={s} value={s}>{t(`export.scopes.${s}`)}</option>
-            ))}
-          </select>
-        </div>
+          <div style={{ marginBottom: 24 }}>
+            <label className="glass-label">{t('export.scope')}</label>
+            <select
+              className="glass-input"
+              value={scope}
+              onChange={(e) => setScope(e.target.value)}
+              disabled={!isAuthenticated}
+            >
+              {SCOPES.map((s) => (
+                <option key={s} value={s}>{t(`export.scopes.${s}`)}</option>
+              ))}
+            </select>
+          </div>
 
-        {error && (
-          <div style={{ color: '#c0392b', fontSize: 13, marginBottom: 16 }}>{error}</div>
-        )}
+          {error && (
+            <div className="lg-notice lg-notice-error" style={{ marginBottom: 16 }}>{error}</div>
+          )}
 
-        <button
-          onClick={handleExport}
-          disabled={!isAuthenticated || exporting || exportingDb}
-          style={{
-            width: '100%', padding: '12px 0', borderRadius: 10,
-            border: 'none', backgroundColor: isAuthenticated ? '#0071e3' : '#a1a1a6',
-            color: '#fff', fontSize: 16, fontWeight: 600, cursor: isAuthenticated ? 'pointer' : 'not-allowed',
-            transition: 'background-color 0.2s',
-          }}
-        >
-          {exporting ? t('export.exporting') : t('export.download')}
-        </button>
-
-        <div style={{ marginTop: 16, padding: '16px 18px', borderRadius: 10, backgroundColor: '#f5f5f7' }}>
-          <p style={{ margin: 0, fontSize: 13, color: '#6e6e73', lineHeight: 1.5 }}>
-            {t('export.databaseHint')}
-          </p>
           <button
-            onClick={handleExportDatabase}
+            className="btn-primary-blue"
+            onClick={handleExport}
             disabled={!isAuthenticated || exporting || exportingDb}
-            style={{
-              width: '100%', marginTop: 12, padding: '12px 0', borderRadius: 10,
-              border: '1px solid #0071e3', backgroundColor: '#fff',
-              color: isAuthenticated ? '#0071e3' : '#a1a1a6', fontSize: 16, fontWeight: 600,
-              cursor: isAuthenticated ? 'pointer' : 'not-allowed',
-              transition: 'background-color 0.2s',
-            }}
+            style={{ width: '100%', padding: '13px 20px', marginBottom: 0 }}
           >
-            {exportingDb ? t('export.exporting') : t('export.downloadDatabase')}
+            {exporting ? t('export.exporting') : t('export.download')}
           </button>
-        </div>
 
+          <div className="export-db-box" style={{
+            marginTop: 18, padding: '16px 18px', borderRadius: 18,
+            background: 'rgba(255, 255, 255, 0.42)',
+            border: '1px solid rgba(255, 255, 255, 0.68)',
+            boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.85)',
+          }}>
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--lg-ink-2)', lineHeight: 1.55 }}>
+              {t('export.databaseHint')}
+            </p>
+            <button
+              className="btn-pill-link"
+              onClick={handleExportDatabase}
+              disabled={!isAuthenticated || exporting || exportingDb}
+              style={{ width: '100%', marginTop: 12, padding: '12px 16px' }}
+            >
+              {exportingDb ? t('export.exporting') : t('export.downloadDatabase')}
+            </button>
+          </div>
+        </div>
       </div>
     </section>
   );

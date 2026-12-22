@@ -7,22 +7,6 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../AuthContext';
 import PageLayout from './PageLayout';
 
-const labelStyle = {
-  display: 'block', marginBottom: 4, fontSize: 13, fontWeight: 600, color: '#1d1d1f',
-};
-
-const inputStyle = {
-  width: '100%',
-  boxSizing: 'border-box',
-  border: 'none',
-  borderRadius: 8,
-  padding: '12px 16px',
-  background: 'rgba(0,0,0,0.04)',
-  fontSize: 16,
-  fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif',
-  outline: 'none',
-};
-
 const ReadingPlans = () => {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -291,7 +275,7 @@ const ReadingPlans = () => {
     );
   };
 
-  if (loading) return <div className="loading">Loading...</div>;
+  if (loading && plans.length === 0) return <div className="loading">Loading...</div>;
 
   return (
     <>
@@ -343,48 +327,38 @@ const ReadingPlans = () => {
 
       {/* ── Create / Edit Modal ─────────────────────────────── */}
       {modalOpen && (
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 10000,
-          background: 'rgba(0,0,0,0.4)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
-        }} onClick={() => setModalOpen(false)}>
-          <div style={{
-            background: '#fff',
-            borderRadius: 20, padding: '24px 28px',
-            width: Math.min(560, window.innerWidth - 32),
-            maxHeight: '90vh', overflow: 'auto',
-            boxShadow: '0 25px 50px rgba(0,0,0,0.25)',
-          }} onClick={(e) => e.stopPropagation()}>
+        <div className="glass-modal-overlay" style={{ zIndex: 10000 }} onClick={() => setModalOpen(false)}>
+          <div className="glass-modal" onClick={(e) => e.stopPropagation()}>
             <h2 style={{ margin: '0 0 20px', fontSize: 22, fontWeight: 600 }}>
               {editingItem ? t('readingPlans.edit') : t('readingPlans.create')}
             </h2>
             <form onSubmit={handleSave}>
               <div style={{ marginBottom: 14 }}>
-                <label style={labelStyle}>
+                <label className="glass-label">
                   {t('common.name')} <span style={{ color: '#ff3b30' }}>*</span>
                 </label>
                 <input type="text" value={formData.name} required
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  style={inputStyle} placeholder="Plan name" />
+                  className="glass-input" placeholder="Plan name" />
               </div>
               <div style={{ marginBottom: 14 }}>
-                <label style={labelStyle}>{t('common.introduction')}</label>
+                <label className="glass-label">{t('common.introduction')}</label>
                 <textarea value={formData.intro} rows={4}
                   onChange={(e) => setFormData({ ...formData, intro: e.target.value })}
-                  style={{ ...inputStyle, resize: 'vertical' }} placeholder="Optional description..." />
+                  className="glass-input glass-textarea" placeholder="Optional description..." />
               </div>
               <div style={{ display: 'flex', gap: 14, marginBottom: 14 }}>
                 <div style={{ flex: 1 }}>
-                  <label style={labelStyle}>{t('readingPlans.startDate')}</label>
+                  <label className="glass-label">{t('readingPlans.startDate')}</label>
                   <input type="date" value={formData.start_date}
                     onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
-                    style={inputStyle} />
+                    className="glass-input" />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={labelStyle}>{t('readingPlans.endDate')}</label>
+                  <label className="glass-label">{t('readingPlans.endDate')}</label>
                   <input type="date" value={formData.end_date}
                     onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
-                    style={inputStyle} />
+                    className="glass-input" />
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
@@ -401,22 +375,12 @@ const ReadingPlans = () => {
       )}
 
       {confirmDelete && (
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 10001,
-          background: 'rgba(0,0,0,0.4)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
-        }} onClick={() => setConfirmDelete(null)}>
-          <div style={{
-            background: '#fff',
-            borderRadius: 20, padding: '24px 28px',
-            width: Math.min(560, window.innerWidth - 32),
-            boxShadow: '0 25px 50px rgba(0,0,0,0.25)',
-            textAlign: 'center',
-          }} onClick={(e) => e.stopPropagation()}>
+        <div className="glass-modal-overlay" style={{ zIndex: 10001 }} onClick={() => setConfirmDelete(null)}>
+          <div className="glass-modal" style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ margin: '0 0 8px', fontSize: 18 }}>
               Delete "{confirmDelete.name}"?
             </h3>
-            <p style={{ color: '#86868b', margin: '0 0 20px', fontSize: 15 }}>
+            <p className="glass-modal-text">
               {t('common.cannotUndo')}
             </p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>

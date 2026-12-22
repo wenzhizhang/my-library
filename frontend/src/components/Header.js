@@ -6,6 +6,7 @@ import { useAuth } from '../AuthContext';
 import { LIBRARY_PATH } from '../config';
 import i18n from '../i18n';
 import './Header.css';
+import UiThemeSwitcher from './UiThemeSwitcher';
 const Header = () => {
   const triggerRef = useRef(null);
   const mobileMenuRef = useRef(null);
@@ -134,13 +135,13 @@ const Header = () => {
           </svg>
         </button>
         <div className="nav-lang">
-          <select value={i18n.language} onChange={(e) => i18n.changeLanguage(e.target.value)}
-            style={{ padding: '4px 8px', borderRadius: 6, border: '1px solid rgba(255,255,255,0.2)', background: 'transparent', color: '#fff', fontSize: 13, cursor: 'pointer', outline: 'none' }}>
+          <select className="nav-lang-select" value={i18n.language} onChange={(e) => i18n.changeLanguage(e.target.value)}>
             <option value="zh-CN">简</option>
             <option value="zh-TW">繁</option>
             <option value="en">EN</option>
           </select>
         </div>
+        <UiThemeSwitcher />
         {isAuthenticated ? (
           <div className="nav-user-menu">
             <span
@@ -220,6 +221,7 @@ const Header = () => {
             {t('nav.settings')}
           </Link>
         )}
+        <UiThemeSwitcher className="ui-theme-switcher--mobile" />
       </div>,
       document.body
     )}

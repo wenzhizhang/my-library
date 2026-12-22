@@ -1,105 +1,390 @@
-/* ── PageLayout ── */
-.page-layout-header {
+/* Liquid Glass theme — scoped to non-classic UI. */
+/* ── PageLayout — Liquid Glass ── */
+:where(html:not(.ui-classic)) .page-layout-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 16px;
+  margin-bottom: 4px;
 }
 
-.page-layout-header .section-heading {
-  margin-bottom: 20px;
+:where(html:not(.ui-classic)) .page-layout-header .section-heading {
+  margin: 0;
+  text-align: left;
+  font-size: 38px;
 }
 
-/* ── Grid view (replaces .grid) ── */
-.page-layout-grid-auto {
+:where(html:not(.ui-classic)) .page-layout-header .btn-pill-link,:where(html:not(.ui-classic)) .page-layout-header .btn-primary-blue {
+  margin-bottom: 0;
+}
+
+/* ── Fixed top + pagination, scrollable body ── */
+:where(html:not(.ui-classic)) .section.page-layout-page {
+  height: calc(100vh - 92px);
+  height: calc(100dvh - 92px);
+  padding: 28px 20px 18px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+:where(html:not(.ui-classic)) .container.page-layout-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+:where(html:not(.ui-classic)) .page-layout-top {
+  flex: 0 0 auto;
+  padding: 0 4px;
+  margin: 0 -4px;
+}
+
+:where(html:not(.ui-classic)) .page-layout-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 4px 14px;
+  margin: 0 -4px;
+}
+
+:where(html:not(.ui-classic)) .page-layout-body .page-layout-grid-auto,
+:where(html:not(.ui-classic)) .page-layout-body .page-layout-grid,
+:where(html:not(.ui-classic)) .page-layout-body .list-table-wrap {
+  margin-bottom: 12px;
+}
+
+:where(html:not(.ui-classic)) .page-layout-body--list {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+:where(html:not(.ui-classic)) .page-layout-body--list .list-table-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+  margin-bottom: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+:where(html:not(.ui-classic)) .page-layout-sentinel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 16px 0 24px;
+  color: var(--lg-ink-2);
+  font-family: var(--lg-font-text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+:where(html:not(.ui-classic)) .page-layout-pagination {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding-top: 12px;
+}
+
+:where(html:not(.ui-classic)) .page-layout-pagination .pagination {
+  margin: 0 auto;
+}
+
+/* ── Full-page 3D sphere mode ── */
+:where(html:not(.ui-classic)) body.sphere-immersive {
+  overflow: hidden;
+}
+
+:where(html:not(.ui-classic)) body.sphere-immersive .nav,
+:where(html:not(.ui-classic)) body.sphere-immersive .nav-mobile-menu,
+:where(html:not(.ui-classic)) body.sphere-immersive .nav-user-menu-dropdown {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease, visibility 0s linear 0.22s;
+}
+
+:where(html:not(.ui-classic)) body.sphere-immersive.sphere-header-visible .nav,
+:where(html:not(.ui-classic)) body.sphere-immersive.sphere-header-visible .nav-mobile-menu,
+:where(html:not(.ui-classic)) body.sphere-immersive.sphere-header-visible .nav-user-menu-dropdown,
+:where(html:not(.ui-classic)) body.sphere-immersive.sphere-touch .nav,
+:where(html:not(.ui-classic)) body.sphere-immersive.sphere-touch .nav-mobile-menu,
+:where(html:not(.ui-classic)) body.sphere-immersive.sphere-touch .nav-user-menu-dropdown {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.22s ease, visibility 0s;
+}
+
+:where(html:not(.ui-classic)) .section.page-layout-page--sphere {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  padding: 0;
+  overflow: hidden;
+  z-index: 1;
+}
+
+:where(html:not(.ui-classic)) .page-layout-page--sphere .container.page-layout-shell {
+  position: static;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  overflow: visible;
+}
+
+:where(html:not(.ui-classic)) .page-layout-page--sphere .page-layout-body {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+:where(html:not(.ui-classic)) .page-layout-page--sphere .sphere-view {
+  width: 100%;
+  height: 100% !important;
+}
+
+:where(html:not(.ui-classic)) .page-layout-page--sphere .sphere-controls {
+  top: auto;
+  right: 24px;
+  bottom: 96px;
+  z-index: 3;
+}
+
+:where(html:not(.ui-classic)) .page-layout-page--sphere .page-layout-top {
+  position: fixed;
+  top: 86px;
+  left: 0;
+  right: 0;
+  width: auto;
+  max-width: 1440px;
+  max-height: calc(100dvh - 150px);
+  margin: 0 auto;
+  padding: 0 20px;
+  z-index: 950;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-10px);
+  transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease;
+}
+
+:where(html:not(.ui-classic)) .page-layout-page--sphere .page-layout-pagination {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  z-index: 950;
+  padding-top: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(10px);
+  transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease;
+}
+
+:where(html:not(.ui-classic)) body.sphere-immersive.sphere-top-visible .page-layout-page--sphere .page-layout-top,
+:where(html:not(.ui-classic)) body.sphere-immersive.sphere-pagination-visible .page-layout-page--sphere .page-layout-pagination,
+:where(html:not(.ui-classic)) body.sphere-immersive.sphere-touch .page-layout-page--sphere .page-layout-top,
+:where(html:not(.ui-classic)) body.sphere-immersive.sphere-touch .page-layout-page--sphere .page-layout-pagination {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+/* ── Grid view ── */
+:where(html:not(.ui-classic)) .page-layout-grid-auto {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 24px;
-  margin-bottom: 40px;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(180px, 18vw, 240px), 1fr));
+  gap: clamp(12px, 1.6vw, 22px);
+  margin-bottom: clamp(24px, 3vw, 40px);
 }
 
-.page-layout-grid {
+:where(html:not(.ui-classic)) .page-layout-grid {
   display: grid;
-  gap: 24px;
-  margin-bottom: 40px;
+  gap: clamp(12px, 1.6vw, 22px);
+  margin-bottom: clamp(24px, 3vw, 40px);
 }
 
-.page-layout-grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
-.page-layout-grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
-.page-layout-grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
-.page-layout-grid-cols-5 { grid-template-columns: repeat(5, 1fr); }
+:where(html:not(.ui-classic)) .page-layout-grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:where(html:not(.ui-classic)) .page-layout-grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:where(html:not(.ui-classic)) .page-layout-grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+:where(html:not(.ui-classic)) .page-layout-grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
 /* ── List view (table) ── */
-.list-table {
+:where(html:not(.ui-classic)) .list-table-wrap {
+  margin-bottom: 40px;
+  border-radius: 24px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--lg-glass);
+  border: 1px solid var(--lg-glass-border);
+  box-shadow: var(--lg-shadow), var(--lg-glass-edge);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+}
+
+:where(html:not(.ui-classic)) .list-table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  margin-bottom: 40px;
-  border-radius: 12px;
-  overflow: hidden;
-  background: hsla(0, 0%, 100%, .25) border-box;
-  box-shadow: 0 0 0 1px hsla(0, 0%, 100%, .3) inset,
-      0 .5em 1em rgba(0, 0, 0, 0.6);
+  margin-bottom: 0;
+  background: transparent;
 }
 
-.list-table thead th {
+:where(html:not(.ui-classic)) .list-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   text-align: center;
-  padding: 12px 14px;
-  background: rgba(0, 0, 0, 0.5);
-  color: rgba(255, 255, 255, 0.9);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 13px 14px;
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--lg-ink-2);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.6);
+  font-family: var(--lg-font-text);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.06em;
   white-space: nowrap;
 }
 
-.list-table tbody td {
-  padding: 14px 14px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+:where(html:not(.ui-classic)) .list-table tbody td {
+  padding: 13px 14px;
+  border-bottom: 1px solid rgba(11, 18, 32, 0.07);
   vertical-align: middle;
+  font-family: var(--lg-font-text);
   font-size: 14px;
+  color: var(--lg-ink);
   text-align: center;
 }
 
-.list-table tbody tr {
+:where(html:not(.ui-classic)) .list-table tbody tr {
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.16s ease;
 }
 
-.list-table tbody tr:last-child td {
+:where(html:not(.ui-classic)) .list-table tbody tr:last-child td {
   border-bottom: none;
 }
 
-.list-table tbody tr:hover {
-  background: rgba(0, 122, 255, 0.06);
+:where(html:not(.ui-classic)) .list-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.42);
+}
+
+:where(html:not(.ui-classic)) .list-table tbody td img {
+  border-radius: 8px !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+}
+
+:where(html:not(.ui-classic)) .list-cell-primary {
+  font-weight: 600;
+  color: var(--lg-ink);
+}
+
+:where(html:not(.ui-classic)) .list-cell-secondary {
+  color: var(--lg-ink-2);
 }
 
 /* ── Layout controls ── */
-.view-toggle {
-  font-size: 18px;
-  padding: 6px 10px;
+:where(html:not(.ui-classic)) .view-toggle {
+  font-size: 17px;
+  padding: 7px 11px;
   line-height: 1;
+  margin: 0;
 }
 
-.view-toggle.active {
-  background: rgba(0, 122, 255, 0.1);
-  color: #007aff;
+:where(html:not(.ui-classic)) .view-toggle.active {
+  background: var(--lg-accent-gradient);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.4);
 }
 
 /* ── Empty state ── */
-.empty-state {
+:where(html:not(.ui-classic)) .empty-state {
   grid-column: 1 / -1;
   text-align: center;
-  padding: 60px 20px;
-  color: #86868b;
+  padding: 56px 20px;
+  color: var(--lg-ink-2);
+  font-family: var(--lg-font-text);
   font-size: 15px;
+  font-weight: 500;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.3);
+  border: 1px dashed rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
 /* ── Responsive ── */
 @media (max-width: 768px) {
-  .page-layout-grid-cols-3,
-  .page-layout-grid-cols-4,
-  .page-layout-grid-cols-5 { grid-template-columns: repeat(2, 1fr); }
+  :where(html:not(.ui-classic)) .page-layout-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
 
+  :where(html:not(.ui-classic)) .page-layout-header .section-heading {
+    font-size: 28px;
+    text-align: left;
+  }
+
+  :where(html:not(.ui-classic)) .page-layout-grid-cols-3,:where(html:not(.ui-classic)) .page-layout-grid-cols-4,:where(html:not(.ui-classic)) .page-layout-grid-cols-5 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  :where(html:not(.ui-classic)) .list-table-wrap {
+    border-radius: 20px;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(255, 255, 255, 0.72);
+  }
+
+  :where(html:not(.ui-classic)) .list-table {
+    min-width: 680px;
+  }
+
+  :where(html:not(.ui-classic)) .section.page-layout-page {
+    height: calc(100vh - 82px);
+    height: calc(100dvh - 82px);
+    padding: 16px 12px 12px;
+  }
+
+  :where(html:not(.ui-classic)) .page-layout-top {
+    padding: 0 4px;
+  }
+
+  :where(html:not(.ui-classic)) .page-layout-page--sphere .page-layout-top {
+    top: 74px;
+    max-height: calc(100dvh - 140px);
+    padding: 0 24px;
+  }
+
+  :where(html:not(.ui-classic)) .page-layout-page--sphere .page-layout-pagination {
+    bottom: 12px;
+  }
+
+  :where(html:not(.ui-classic)) .page-layout-page--sphere .sphere-controls {
+    right: 12px;
+    bottom: 140px;
+  }
 }

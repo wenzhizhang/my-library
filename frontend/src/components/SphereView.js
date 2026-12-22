@@ -188,6 +188,8 @@ export default function SphereView({ items, getThumb, getTitle, getSubtitle, onS
     let moved = 0;
     let lastX = 0;
     let lastY = 0;
+    let zoomFactor = 1;
+    const isFullPage = () => !!container.closest('.page-layout-page--sphere');
 
     const onPointerDown = (e) => {
       dragging = true;
@@ -222,7 +224,11 @@ export default function SphereView({ items, getThumb, getTitle, getSubtitle, onS
     };
     const onWheel = (e) => {
       e.preventDefault();
-      camera.position.z = clamp(camera.position.z + e.deltaY * 0.01, ZOOM_MIN, ZOOM_MAX);
+      if (isFullPage()) {
+        zoomFactor = clamp(zoomFactor + (e.deltaY * 0.01) / 14, ZOOM_MIN / 14, ZOOM_MAX / 14);
+      } else {
+        camera.position.z = clamp(camera.position.z + e.deltaY * 0.01, ZOOM_MIN, ZOOM_MAX);
+      }
       updateHeight();
     };
 
@@ -237,6 +243,16 @@ export default function SphereView({ items, getThumb, getTitle, getSubtitle, onS
     // fits the height; re-derived on zoom so zooming never clips the sphere.
     const updateHeight = () => {
       const box = container.parentElement; // .sphere-view owns the height
+      if (isFullPage()) {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (!w || !h) return;
+        box.style.height = '';
+        const halfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        const fitZ = (RADIUS * 1.15 * h) / (halfTan * Math.min(w, h) * 0.88);
+        camera.position.z = fitZ * zoomFactor;
+        return;
+      }
       const w = box.clientWidth;
       if (!w) return;
       const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
@@ -244,6 +260,7 @@ export default function SphereView({ items, getThumb, getTitle, getSubtitle, onS
       box.style.height = `${Math.min(Math.max(target, 300), window.innerHeight * 0.9)}px`;
     };
     const resize = () => {
+      if (isFullPage()) zoomFactor = 1;
       updateHeight();
       const w = container.clientWidth;
       const h = container.clientHeight;

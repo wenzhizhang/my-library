@@ -1,11 +1,12 @@
-.dock-outer {
+/* Liquid Glass theme — scoped to non-classic UI. */
+:where(html:not(.ui-classic)) .dock-outer {
   margin: 0 0.5rem;
   display: flex;
   max-width: 100%;
   align-items: center;
 }
 
-.dock-panel {
+:where(html:not(.ui-classic)) .dock-panel {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -16,7 +17,7 @@
   padding: 0 0.5rem;
 }
 
-.dock-item {
+:where(html:not(.ui-classic)) .dock-item {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -29,11 +30,11 @@
   transition: background-color 0.2s;
 }
 
-.dock-item:hover {
+:where(html:not(.ui-classic)) .dock-item:hover {
   background-color: rgba(255, 255, 255, 0.2);
 }
 
-.dock-icon {
+:where(html:not(.ui-classic)) .dock-icon {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -43,7 +44,7 @@
   white-space: nowrap;
 }
 
-.dock-label {
+:where(html:not(.ui-classic)) .dock-label {
   position: absolute;
   top: -1.5rem;
   left: 50%;
@@ -57,4 +58,39 @@
   font-size: 0.75rem;
   color: #fff;
   transform: translateX(-50%);
+}
+
+/* Liquid Glass alignment */
+:where(html:not(.ui-classic)) .dock-panel {
+  padding: 6px 10px;
+  border-radius: 22px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.34));
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 14px 40px rgba(31, 38, 135, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+:where(html:not(.ui-classic)) .dock-item {
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+:where(html:not(.ui-classic)) .dock-item:hover {
+  background: rgba(255, 255, 255, 0.72);
+}
+
+:where(html:not(.ui-classic)) .dock-icon {
+  color: var(--lg-ink, #0b1220);
+}
+
+:where(html:not(.ui-classic)) .dock-label {
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.86);
+  color: var(--lg-ink, #0b1220);
+  box-shadow: 0 8px 20px rgba(31, 38, 135, 0.16);
 }

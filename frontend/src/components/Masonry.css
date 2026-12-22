@@ -1,11 +1,12 @@
+/* Liquid Glass theme — scoped to non-classic UI. */
 /* React Bits Masonry — layout-only styles */
-.masonry-list {
+:where(html:not(.ui-classic)) .masonry-list {
   position: relative;
   width: 100%;
   min-height: 100px;
 }
 
-.masonry-item-wrapper {
+:where(html:not(.ui-classic)) .masonry-item-wrapper {
   position: absolute;
   will-change: transform, width, height, opacity;
   padding: 6px;
@@ -17,6 +18,6 @@
   border-radius: 10px;
 }
 
-.masonry-item-wrapper.no-pointer {
+:where(html:not(.ui-classic)) .masonry-item-wrapper.no-pointer {
   cursor: default;
 }

@@ -172,9 +172,10 @@ function ISBNScanner({ open, onClose, onScan }) {
   const cardWidth = Math.min(480, window.innerWidth - 32);
 
   return (
-    <div style={overlayStyle} onClick={onClose}>
+    <div className="glass-modal-overlay isbn-scanner-overlay" onClick={onClose}>
       <div
-        style={{ ...cardStyle, width: cardWidth }}
+        className="glass-modal isbn-scanner-modal"
+        style={{ padding: 0, overflow: 'hidden', width: cardWidth }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -203,7 +204,7 @@ function ISBNScanner({ open, onClose, onScan }) {
           {cameraState === 'denied' && (
             <div style={cameraOverlayStyle}>
               <p>Camera access denied.</p>
-              <p style={{ fontSize: 14, color: COLORS.midGray }}>
+              <p style={{ fontSize: 14, color: 'rgba(255, 255, 255, 0.72)' }}>
                 Type the ISBN below, or grant camera permission in browser settings.
               </p>
             </div>
@@ -213,7 +214,7 @@ function ISBNScanner({ open, onClose, onScan }) {
             <div style={cameraOverlayStyle}>
               <p>Camera error.</p>
               {errorMsg && (
-                <p style={{ fontSize: 12, color: COLORS.appleRed, marginTop: 8 }}>
+                <p style={{ fontSize: 12, color: '#ff8a80', marginTop: 8 }}>
                   {errorMsg}
                 </p>
               )}
@@ -230,19 +231,21 @@ function ISBNScanner({ open, onClose, onScan }) {
 
         {/* Manual ISBN input — always visible as fallback */}
         <form onSubmit={handleManualSubmit} style={manualFormStyle}>
-          <label style={labelStyle}>Or type ISBN manually</label>
+          <label className="glass-label" style={labelStyle}>Or type ISBN manually</label>
           <div style={{ display: 'flex', gap: 8 }}>
             <input
               type="text"
               value={manualIsbn}
               onChange={(e) => setManualIsbn(e.target.value)}
               placeholder="978-7-..."
-              style={inputStyle}
+              className="glass-input"
+              style={{ flex: 1 }}
             />
             <button
               type="submit"
+              className="btn-primary-blue"
               disabled={manualIsbn.replace(/[^0-9Xx]/g, '').length < 10}
-              style={submitBtnStyle}
+              style={{ marginBottom: 0, padding: '12px 20px' }}
             >
               Go
             </button>
@@ -254,25 +257,6 @@ function ISBNScanner({ open, onClose, onScan }) {
 }
 
 // ── Styles ──────────────────────────────────────────────────
-
-const overlayStyle = {
-  position: 'fixed',
-  inset: 0,
-  zIndex: 10000,
-  background: COLORS.translucentDark,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: 16,
-};
-
-const cardStyle = {
-  background: COLORS.cardBg,
-  borderRadius: 20,
-  overflow: 'hidden',
-  boxShadow: '0 25px 50px rgba(0,0,0,0.25)',
-  minHeight: 200,
-};
 
 const headerStyle = {
   display: 'flex',
@@ -291,7 +275,7 @@ const closeBtnStyle = {
   background: 'none',
   border: 'none',
   fontSize: 28,
-  color: COLORS.midGray,
+  color: 'var(--lg-ink-2)',
   cursor: 'pointer',
   lineHeight: 1,
   padding: '0 4px',
@@ -344,31 +328,7 @@ const manualFormStyle = {
 };
 
 const labelStyle = {
-  ...TYPOGRAPHY.bodyEmphasis,
-  color: COLORS.nearBlack,
-  display: 'block',
   marginBottom: 8,
-};
-
-const inputStyle = {
-  ...TYPOGRAPHY.body,
-  flex: 1,
-  border: 'none',
-  borderRadius: 8,
-  padding: '12px 16px',
-  background: 'rgba(0,0,0,0.04)',
-  outline: 'none',
-  boxSizing: 'border-box',
-};
-
-const submitBtnStyle = {
-  ...TYPOGRAPHY.bodyEmphasis,
-  padding: '12px 20px',
-  border: 'none',
-  borderRadius: 8,
-  background: COLORS.appleBlue,
-  color: COLORS.white,
-  cursor: 'pointer',
 };
 
 export default ISBNScanner;

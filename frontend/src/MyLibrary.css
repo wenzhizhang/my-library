@@ -1,3 +1,4 @@
+/* Liquid Glass theme — scoped to non-classic UI. */
 /* MyLibrary layout
  * Mobile-safe: no backdrop-filter on full-screen layers (Quark/UC flicker fix).
  * Background image and frosted overlay live on fixed pseudo-element layers:
@@ -8,12 +9,13 @@
  * above it — no backdrop-filter, which can't reliably sample a sibling layer.
  */
 
-.MyLibrary {
+:where(html:not(.ui-classic)) .MyLibrary {
   position: relative;
   min-height: 100vh;
   min-height: 100dvh;
   text-align: center;
-  background-color: #f5f5f7; /* fallback while/if the CDN image is unavailable */
+  background-color: #eef2fb; /* fallback while/if the CDN image is unavailable */
+  isolation: isolate;
 }
 
 /* Background image layer — fixed, always exactly viewport-sized.
@@ -22,7 +24,7 @@
    not trigger the Quark/UC backdrop-filter flicker.
    The image URL is set at runtime as --my-library-bg-url (per-user choice
    via BackgroundContext); the fallback keeps the default until it loads. */
-.MyLibrary::before {
+:where(html:not(.ui-classic)) .MyLibrary::before {
   content: "";
   position: fixed;
   top: 0;
@@ -33,45 +35,53 @@
   background-repeat: no-repeat;
   background-position: center center;
   background-size: cover;
-  filter: blur(10px);
-  transform: scale(1.1);
+  filter: blur(16px) saturate(120%);
+  transform: scale(1.14);
+  opacity: 0.88;
   z-index: 0;
   pointer-events: none;
 }
 
-/* Frosted tint above the blurred image (painted after ::before) */
-.MyLibrary::after {
+/* Luminous aurora over the blurred photo — gives the glass surfaces
+   something colorful to refract. Pure static gradients (no backdrop-filter),
+   so it stays smooth on mobile. */
+:where(html:not(.ui-classic)) .MyLibrary::after {
   content: "";
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(255, 255, 255, 0.12);
+  background:
+    radial-gradient(80% 60% at 8% 4%, rgba(10, 132, 255, 0.42), transparent 60%),
+    radial-gradient(70% 55% at 96% 2%, rgba(191, 90, 242, 0.36), transparent 58%),
+    radial-gradient(75% 60% at 90% 96%, rgba(255, 55, 95, 0.24), transparent 62%),
+    radial-gradient(70% 55% at 2% 96%, rgba(48, 209, 88, 0.22), transparent 58%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(243, 247, 255, 0.38) 48%, rgba(255, 255, 255, 0.46) 100%);
   z-index: 0;
   pointer-events: none;
 }
 
-.mylibrary-main {
+:where(html:not(.ui-classic)) .mylibrary-main {
   position: relative;
   z-index: 1;
   width: 100%;
   box-sizing: border-box;
-  padding-top: 48px;
+  padding-top: 92px;
 }
 
-.MyLibrary-logo {
+:where(html:not(.ui-classic)) .MyLibrary-logo {
   height: 40vmin;
   pointer-events: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .MyLibrary-logo {
+  :where(html:not(.ui-classic)) .MyLibrary-logo {
     animation: MyLibrary-logo-spin infinite 20s linear;
   }
 }
 
-.MyLibrary-header {
+:where(html:not(.ui-classic)) .MyLibrary-header {
   background-color: #282c34;
   min-height: 100vh;
   display: flex;
@@ -82,7 +92,7 @@
   color: white;
 }
 
-.MyLibrary-link {
+:where(html:not(.ui-classic)) .MyLibrary-link {
   color: #61dafb;
 }
 
@@ -95,7 +105,7 @@
   }
 }
 
-.main-content, .container, .content {
+:where(html:not(.ui-classic)) .main-content,:where(html:not(.ui-classic)) .container,:where(html:not(.ui-classic)) .content {
   background: transparent;
   box-shadow: none;
 }
@@ -107,11 +117,19 @@
   /* Frosted via filter: blur on the image layer + the translucent wash.
      Static filter on a fixed layer is safe for Quark/UC — the flicker was
      caused by backdrop-filter re-compositing, which isn't used here. */
-  .MyLibrary::before {
-    filter: blur(10px);
-    transform: scale(1.1);
+  :where(html:not(.ui-classic)) .MyLibrary::before {
+    filter: blur(16px) saturate(120%);
+    transform: scale(1.14);
+    opacity: 0.8;
   }
-  .MyLibrary::after {
-    background: rgba(245, 245, 247, 0.35);
+  :where(html:not(.ui-classic)) .MyLibrary::after {
+    background:
+      radial-gradient(70% 45% at 10% 0%, rgba(10, 132, 255, 0.32), transparent 62%),
+      radial-gradient(65% 45% at 95% 4%, rgba(191, 90, 242, 0.28), transparent 60%),
+      radial-gradient(70% 50% at 88% 98%, rgba(255, 55, 95, 0.18), transparent 64%),
+      linear-gradient(180deg, rgba(246, 248, 255, 0.58), rgba(245, 245, 247, 0.52));
+  }
+  :where(html:not(.ui-classic)) .mylibrary-main {
+    padding-top: 82px;
   }
 }

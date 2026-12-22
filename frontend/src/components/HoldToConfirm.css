@@ -1,5 +1,6 @@
+/* Liquid Glass theme — scoped to non-classic UI. */
 /* Hold-to-confirm pill: same look as .btn-pill-link plus a progress ring. */
-.hold-confirm {
+:where(html:not(.ui-classic)) .hold-confirm {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -18,12 +19,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.hold-confirm:focus-visible {
+:where(html:not(.ui-classic)) .hold-confirm:focus-visible {
   outline: 2px solid #0071e3;
   outline-offset: 3px;
 }
 
-.hold-ring {
+:where(html:not(.ui-classic)) .hold-ring {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -32,7 +33,7 @@
   overflow: visible;
 }
 
-.hold-progress {
+:where(html:not(.ui-classic)) .hold-progress {
   fill: none;
   stroke: #ffffff;
   stroke-width: 2.5;
@@ -43,31 +44,31 @@
     drop-shadow(0 0 7px rgba(255, 255, 255, 0.7));
 }
 
-.hold-confirm.is-rewinding .hold-progress {
+:where(html:not(.ui-classic)) .hold-confirm.is-rewinding .hold-progress {
   transition: stroke-dashoffset 0.2s ease-out;
 }
 
-.hold-confirm.is-shaking {
+:where(html:not(.ui-classic)) .hold-confirm.is-shaking {
   animation: hold-shake 0.38s ease;
 }
 
-.hold-confirm.is-success {
+:where(html:not(.ui-classic)) .hold-confirm.is-success {
   border-color: #34c759;
   color: #1a7f37;
   background: transparent;
 }
 
-.hold-confirm.is-success .hold-progress {
+:where(html:not(.ui-classic)) .hold-confirm.is-success .hold-progress {
   stroke: #34c759;
   filter: drop-shadow(0 0 3px rgba(52, 199, 89, 0.5));
 }
 
-.hold-confirm.is-error {
+:where(html:not(.ui-classic)) .hold-confirm.is-error {
   border-color: #ff3b30;
   color: #b42318;
 }
 
-.hold-confirm.is-error .hold-progress {
+:where(html:not(.ui-classic)) .hold-confirm.is-error .hold-progress {
   stroke: #ff3b30;
   filter: none;
 }
@@ -79,7 +80,42 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hold-confirm.is-shaking {
+  :where(html:not(.ui-classic)) .hold-confirm.is-shaking {
     animation: none;
   }
+}
+
+/* Liquid Glass alignment */
+:where(html:not(.ui-classic)) .hold-confirm {
+  border: 1px solid rgba(10, 132, 255, 0.32);
+  background: rgba(255, 255, 255, 0.42);
+  color: var(--lg-accent-deep, #0066cc);
+  box-shadow: 0 2px 8px rgba(31, 38, 135, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  transition: background 0.18s ease, border-color 0.18s ease,
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:where(html:not(.ui-classic)) .hold-confirm:hover {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(10, 132, 255, 0.5);
+}
+
+:where(html:not(.ui-classic)) .hold-progress {
+  stroke: var(--lg-accent, #0a84ff);
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.95));
+}
+
+:where(html:not(.ui-classic)) .hold-confirm.is-success {
+  border-color: rgba(48, 209, 88, 0.7);
+  color: #1a7f37;
+  background: rgba(48, 209, 88, 0.14);
+}
+
+:where(html:not(.ui-classic)) .hold-confirm.is-error {
+  border-color: rgba(255, 59, 48, 0.65);
+  color: #b42318;
+  background: rgba(255, 59, 48, 0.1);
 }

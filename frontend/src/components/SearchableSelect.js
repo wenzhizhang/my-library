@@ -1,50 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
-const COLORS = {
-  pureBlack: '#000000',
-  lightGray: '#f5f5f7',
-  nearBlack: '#1d1d1f',
-  appleBlue: '#0071e3',
-  linkBlue: '#0066cc',
-  brightBlue: '#2997ff',
-  white: '#ffffff',
-  black80: 'rgba(0, 0, 0, 0.8)',
-  black48: 'rgba(0, 0, 0, 0.48)',
-  darkSurface1: '#272729',
-  darkSurface2: '#262628',
-  darkSurface3: '#28282a',
-  buttonActive: '#ededf2',
-  buttonDefaultLight: '#fafafc',
-  overlay: 'rgba(210, 210, 215, 0.64)',
-  white32: 'rgba(255, 255, 255, 0.32)',
-  cardShadow: 'rgba(0, 0, 0, 0.22) 3px 5px 30px 0px',
-};
-
-const TYPOGRAPHY = {
-  body: {
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif',
-    fontSize: '17px',
-    fontWeight: 400,
-    lineHeight: 1.47,
-    letterSpacing: '-0.374px',
-  },
-  bodyEmphasis: {
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif',
-    fontSize: '17px',
-    fontWeight: 600,
-    lineHeight: 1.24,
-    letterSpacing: '-0.374px',
-  },
-  caption: {
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif',
-    fontSize: '14px',
-    fontWeight: 400,
-    lineHeight: 1.29,
-    letterSpacing: '-0.224px',
-  },
-};
-
 function SearchableSelect({
   label,
   value,
@@ -98,66 +54,22 @@ function SearchableSelect({
     };
   })();
 
-  const labelStyle = {
-    fontFamily: TYPOGRAPHY.bodyEmphasis.fontFamily,
-    fontSize: TYPOGRAPHY.bodyEmphasis.fontSize,
-    fontWeight: TYPOGRAPHY.bodyEmphasis.fontWeight,
-    lineHeight: TYPOGRAPHY.bodyEmphasis.lineHeight,
-    letterSpacing: TYPOGRAPHY.bodyEmphasis.letterSpacing,
-    color: dark ? COLORS.white : COLORS.nearBlack,
-    marginBottom: '8px',
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  };
-
-  const inputStyle = {
-    fontFamily: TYPOGRAPHY.body.fontFamily,
-    fontSize: TYPOGRAPHY.body.fontSize,
-    fontWeight: TYPOGRAPHY.body.fontWeight,
-    color: dark ? COLORS.white : COLORS.nearBlack,
-    background: dark ? 'rgba(39, 39, 41, 0.6)' : 'rgba(255, 255, 255, 0.55)',
-    border: 'none',
-    borderRadius: '8px',
-    padding: '12px 16px',
-    width: '100%',
-    outline: 'none',
-    boxSizing: 'border-box',
-    cursor: 'pointer',
-  };
-
-  const dropdownStyle = {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    maxHeight: '200px',
-    overflowY: 'auto',
-    background: dark ? 'rgba(39, 39, 41, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-    backdropFilter: 'blur(8px)',
-    borderRadius: '0 0 8px 8px',
-    boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-    zIndex: 9999,
-  };
-
-  const optionStyle = (isSelected) => ({
-    padding: '10px 16px',
-    cursor: 'pointer',
-    fontFamily: TYPOGRAPHY.body.fontFamily,
-    fontSize: TYPOGRAPHY.body.fontSize,
-    color: dark ? COLORS.white : COLORS.nearBlack,
-    background: isSelected ? (dark ? 'rgba(0,113,227,0.3)' : 'rgba(0,113,227,0.1)') : 'transparent',
-  });
   const dropdownPortal = isOpen && filteredOptions.length > 0 && dropdownPos && createPortal(
-    <div ref={dropdownRef} style={{
-      ...dropdownStyle,
-      top: dropdownPos.top,
-      left: dropdownPos.left,
-      width: dropdownPos.width,
-    }} onMouseDown={(e) => e.preventDefault()}>
+    <div
+      ref={dropdownRef}
+      className={`searchable-select__dropdown${dark ? ' searchable-select__dropdown--dark' : ''}`}
+      style={{
+        position: 'absolute',
+        top: dropdownPos.top,
+        left: dropdownPos.left,
+        width: dropdownPos.width,
+      }}
+      onMouseDown={(e) => e.preventDefault()}
+    >
       {filteredOptions.map(opt => (
         <div
           key={opt.id}
-          style={optionStyle(opt.id === value)}
+          className={`searchable-select__option${opt.id === value ? ' searchable-select__option--selected' : ''}${dark ? ' searchable-select__option--dark' : ''}`}
           onClick={() => {
             onChange(opt.id);
             if (!keepSearchOnSelect) {
@@ -174,11 +86,11 @@ function SearchableSelect({
   );
 
   return (
-    <div ref={wrapperRef} style={{ marginBottom: '24px', width: '100%' }}>
-      <label style={labelStyle}>
+    <div ref={wrapperRef} className="searchable-select">
+      <label className={`searchable-select__label${dark ? ' searchable-select__label--dark' : ''}`}>
         <span>
           {label}
-          {required && <span style={{ color: COLORS.appleBlue, marginLeft: '4px' }}>*</span>}
+          {required && <span className="searchable-select__required">*</span>}
         </span>
         {(addNewLink || onAddNew) && (
           addNewLink ? (
@@ -187,12 +99,7 @@ function SearchableSelect({
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
-              style={{
-                fontSize: '12px',
-                color: COLORS.appleBlue,
-                textDecoration: 'none',
-                cursor: 'pointer',
-              }}
+              className={`searchable-select__add${dark ? ' searchable-select__add--dark' : ''}`}
             >
               {addNewLabel}
             </a>
@@ -200,14 +107,7 @@ function SearchableSelect({
             <button
               type="button"
               onClick={(e) => { e.preventDefault(); e.stopPropagation(); onAddNew(); }}
-              style={{
-                fontSize: '12px',
-                color: COLORS.appleBlue,
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                padding: 0,
-              }}
+              className={`searchable-select__add${dark ? ' searchable-select__add--dark' : ''}`}
             >
               {addNewLabel}
             </button>
@@ -229,16 +129,10 @@ function SearchableSelect({
           timerRef.current = setTimeout(() => setIsOpen(false), 150);
         }}
         placeholder={placeholder}
-        style={inputStyle}
+        className={`searchable-select__input${dark ? ' searchable-select__input--dark' : ''}`}
       />
       {error && (
-        <div style={{
-          fontFamily: TYPOGRAPHY.caption.fontFamily,
-          fontSize: TYPOGRAPHY.caption.fontSize,
-          color: '#ff3b30',
-          marginTop: '6px',
-          letterSpacing: TYPOGRAPHY.caption.letterSpacing,
-        }}>
+        <div className="searchable-select__error">
           {error}
         </div>
       )}

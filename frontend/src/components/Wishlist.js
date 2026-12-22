@@ -69,7 +69,7 @@ const Wishlist = () => {
 
   const listColumns = ['', 'ISBN', t('books.sortTitle'), 'Author', 'Publisher', ''];
 
-  const renderItem = (book, viewMode, cols) => {
+  const renderItem = (book, viewMode) => {
     if (viewMode === 'list') {
       return (
         <tr key={book.id} onClick={() => navigate(`${LIBRARY_PATH}/books/${book.id}`)}>
@@ -98,10 +98,10 @@ const Wishlist = () => {
         </tr>
       );
     }
-    return <BookCard key={book.id} book={book} compact={cols === '4' || cols === '5'} />;
+    return <BookCard key={book.id} book={book} />;
   };
 
-  if (loading) return <div className="loading">{t('common.loading')}</div>;
+  if (loading && books.length === 0) return <div className="loading">{t('common.loading')}</div>;
 
   return (
     <PageLayout

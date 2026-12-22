@@ -437,7 +437,9 @@
     "saving": "Saving…",
     "saveFailed": "Failed to save, please retry.",
     "authRequired": "Please log in to save your background.",
-    "currentBackground": "Current background"
+    "currentBackground": "Current background",
+    "uiSection": "UI Style",
+    "uiHint": "Choose between the Liquid Glass interface and the original Classic interface. Your choice is saved on this device."
   },
   "wishlist": {
     "empty": "No books in wishlist yet. Add books and mark them as wishlist items."

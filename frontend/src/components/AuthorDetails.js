@@ -122,11 +122,11 @@ const AuthorDetails = () => {
 
   const listColumns = ['', 'ISBN', t('books.sortTitle'), 'Author', 'Publisher', 'Category', 'Actions'];
 
-  const renderItem = (book, viewMode, cols) => {
+  const renderItem = (book, viewMode) => {
     if (viewMode === 'list') {
       return <BookListRow key={book.id} book={book} onDeleted={() => fetchBooks(bookPage)} />;
     }
-    return <BookCard key={book.id} book={book} compact={cols === '4' || cols === '5'} />;
+    return <BookCard key={book.id} book={book} />;
   };
 
   const handleSave = async (e) => {
@@ -230,11 +230,7 @@ const AuthorDetails = () => {
 
       {/* Edit Modal */}
       {modalOpen && (
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 10000,
-          background: 'rgba(0,0,0,0.4)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
-        }} onClick={() => setModalOpen(false)}>
+        <div className="glass-modal-overlay" style={{ zIndex: 10000 }} onClick={() => setModalOpen(false)}>
           <div style={{
             background: 'rgba(255, 255, 255, 0.6)',
             borderRadius: 20, padding: '24px 28px',
@@ -245,47 +241,47 @@ const AuthorDetails = () => {
             <h2 style={{ margin: '0 0 20px', fontSize: 22, fontWeight: 600 }}>{t('authors.edit')}</h2>
             <form onSubmit={handleSave}>
               <div style={{ marginBottom: 14 }}>
-                <label style={labelStyle}>{t('authors.name')} <span style={{ color: '#ff3b30' }}>*</span></label>
+                <label className="glass-label">{t('authors.name')} <span style={{ color: '#ff3b30' }}>*</span></label>
                 <input type="text" value={formData.name} required
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  style={inputStyle} placeholder={t('authors.namePlaceholder')} />
+                  className="glass-input" placeholder={t('authors.namePlaceholder')} />
               </div>
               <div style={{ marginBottom: 14 }}>
-                <label style={labelStyle}>{t('authors.nameCn')}</label>
+                <label className="glass-label">{t('authors.nameCn')}</label>
                 <input type="text" value={formData.name_cn}
                   onChange={(e) => setFormData({ ...formData, name_cn: e.target.value })}
-                  style={inputStyle} placeholder={t('authors.namePlaceholder')} />
+                  className="glass-input" placeholder={t('authors.namePlaceholder')} />
               </div>
               <div style={{ display: 'flex', gap: 12, marginBottom: 14 }}>
                 <div style={{ flex: 1 }}>
-                  <label style={labelStyle}>{t('authors.nation')}</label>
+                  <label className="glass-label">{t('authors.nation')}</label>
                   <select value={formData.nation}
                     onChange={(e) => setFormData({ ...formData, nation: e.target.value })}
-                    style={inputStyle}>
+                    className="glass-input">
                     {nations.map(n => <option key={n} value={n}>{n}</option>)}
                   </select>
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={labelStyle}>{t('authors.dynasty')}</label>
+                  <label className="glass-label">{t('authors.dynasty')}</label>
                   <select value={formData.dynasty}
                     onChange={(e) => setFormData({ ...formData, dynasty: e.target.value })}
-                    style={inputStyle}>
+                    className="glass-input">
                     <option value="">None</option>
                     {dynasties.map(d => <option key={d} value={d}>{d}</option>)}
                   </select>
                 </div>
               </div>
               <div style={{ marginBottom: 14 }}>
-                <label style={labelStyle}>{t('authors.introduction')}</label>
+                <label className="glass-label">{t('authors.introduction')}</label>
                 <textarea value={formData.intro} rows={4}
                   onChange={(e) => setFormData({ ...formData, intro: e.target.value })}
-                  style={{ ...inputStyle, resize: 'vertical' }} placeholder={t('authors.bioPlaceholder')} />
+                  className="glass-input glass-textarea" placeholder={t('authors.bioPlaceholder')} />
               </div>
               <div style={{ marginBottom: 20 }}>
-                <label style={labelStyle}>{t('authors.photoUrl')}</label>
+                <label className="glass-label">{t('authors.photoUrl')}</label>
                 <input type="text" value={formData.photo}
                   onChange={(e) => setFormData({ ...formData, photo: e.target.value })}
-                  style={inputStyle} placeholder={t('authors.photoPlaceholder')} />
+                  className="glass-input" placeholder={t('authors.photoPlaceholder')} />
               </div>
               <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
                 <button type="button" className="btn-pill-link"
@@ -301,22 +297,6 @@ const AuthorDetails = () => {
       )}
     </section>
   );
-};
-
-const labelStyle = {
-  display: 'block', marginBottom: 4, fontSize: 13, fontWeight: 600, color: '#1d1d1f',
-};
-
-const inputStyle = {
-  width: '100%',
-  boxSizing: 'border-box',
-  border: 'none',
-  borderRadius: 8,
-  padding: '12px 16px',
-  background: 'rgba(0,0,0,0.04)',
-  fontSize: 16,
-  fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif',
-  outline: 'none',
 };
 
 export default AuthorDetails;
