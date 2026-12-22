@@ -72,7 +72,9 @@ const Wishlist = () => {
   const renderItem = (book, viewMode) => {
     if (viewMode === 'list') {
       return (
-        <tr key={book.id} onClick={() => navigate(`${LIBRARY_PATH}/books/${book.id}`)}>
+        <tr key={book.id} onClick={() => navigate(`${LIBRARY_PATH}/books/${book.id}`, {
+          state: { from: window.location.pathname + window.location.search },
+        })}>
           <td style={{ width: 48, padding: '6px 8px' }}>
             {book.thumb_image ? (
               <img src={`${MEDIA_BASE_URL}/${book.thumb_image}`} alt="" style={{ width: 40, height: 52, borderRadius: 3, objectFit: 'cover', display: 'block' }} />

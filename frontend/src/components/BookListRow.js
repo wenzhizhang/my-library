@@ -23,7 +23,9 @@ const BookListRow = ({
   const { isAuthenticated } = useAuth();
   const [showConfirm, setShowConfirm] = useState(false);
 
-  const handleView = () => navigate(`${LIBRARY_PATH}/books/${book.id}`);
+  const handleView = () => navigate(`${LIBRARY_PATH}/books/${book.id}`, {
+    state: { from: window.location.pathname + window.location.search },
+  });
 
   const handleEdit = (e) => {
     e.stopPropagation();

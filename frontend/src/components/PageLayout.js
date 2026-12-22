@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 import './PageLayout.css';
 
 const STORAGE_PREFIX = 'page_layout_';
+const STATE_PREFIX = 'page_layout_state_';
 const DEFAULTS = { columns: 'auto', viewMode: 'grid' };
 const COLUMN_OPTIONS = [
   { value: 'auto', label: 'Auto' },
@@ -25,6 +26,36 @@ function savePrefs(key, prefs) {
   try {
     localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(prefs));
   } catch { /* ignore */ }
+}
+
+function loadViewState(key) {
+  try {
+    const raw = sessionStorage.getItem(STATE_PREFIX + key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveViewState(key, state) {
+  try {
+    sessionStorage.setItem(STATE_PREFIX + key, JSON.stringify(state));
+  } catch { /* ignore */ }
+}
+
+function flattenGridPages(pages) {
+  const seen = new Set();
+  const merged = [];
+  for (const p of [...pages.keys()].sort((a, b) => a - b)) {
+    for (const item of pages.get(p) || []) {
+      if (item && item.id != null) {
+        if (seen.has(item.id)) continue;
+        seen.add(item.id);
+      }
+      merged.push(item);
+    }
+  }
+  return merged;
 }
 
 export default function PageLayout({
@@ -55,16 +86,45 @@ export default function PageLayout({
 }) {
   const { t } = useTranslation();
   const location = useLocation();
+  const queryKey = useMemo(() => {
+    const params = new URLSearchParams(location.search);
+    params.delete('page');
+    const qs = params.toString();
+    return `${location.pathname}${qs ? `?${qs}` : ''}`;
+  }, [location.pathname, location.search]);
+  const stateKey = useMemo(() => `${layoutKey}__${queryKey}`, [layoutKey, queryKey]);
+
+  const initialSavedRef = useRef(undefined);
+  if (initialSavedRef.current === undefined) {
+    const saved = loadViewState(stateKey);
+    initialSavedRef.current = saved && Number(saved.page) === page ? saved : null;
+  }
+
   const [prefs, setPrefs] = useState(() => loadPrefs(layoutKey));
   const [goToPage, setGoToPage] = useState('');
   const [loadingMore, setLoadingMore] = useState(false);
-  const [gridItems, setGridItems] = useState(items);
-  const gridPagesRef = useRef(new Map());
+  const [gridItems, setGridItems] = useState(() => {
+    const saved = initialSavedRef.current;
+    if (saved && Array.isArray(saved.pages) && saved.pages.length) {
+      return flattenGridPages(new Map(saved.pages));
+    }
+    return items;
+  });
+  const gridPagesRef = useRef(new Map(
+    Array.isArray(initialSavedRef.current?.pages) ? initialSavedRef.current.pages : []
+  ));
   const loadingMoreRef = useRef(false);
   const awaitingResetRef = useRef(false);
   const manualPageRef = useRef(false);
   const sentinelRef = useRef(null);
   const bodyRef = useRef(null);
+  const listWrapRef = useRef(null);
+  const scrollRef = useRef({
+    body: Number(initialSavedRef.current?.scroll?.body) || 0,
+    list: Number(initialSavedRef.current?.scroll?.list) || 0,
+    window: Number(initialSavedRef.current?.scroll?.window) || 0,
+  });
+  const pendingRestoreRef = useRef(initialSavedRef.current ? { ...scrollRef.current } : null);
   const latestPageRef = useRef({ page, items });
   latestPageRef.current = { page, items };
 
@@ -89,13 +149,6 @@ export default function PageLayout({
   const isSphereFullPage = !embedded && effectiveViewMode === 'sphere' && !!sphereView;
   const nextViewMode = VIEW_MODES[(VIEW_MODES.indexOf(effectiveViewMode) + 1) % VIEW_MODES.length];
 
-  const queryKey = useMemo(() => {
-    const params = new URLSearchParams(location.search);
-    params.delete('page');
-    const qs = params.toString();
-    return `${location.pathname}${qs ? `?${qs}` : ''}`;
-  }, [location.pathname, location.search]);
-
   const prevQueryKeyRef = useRef(queryKey);
   useEffect(() => {
     if (prevQueryKeyRef.current === queryKey) return;
@@ -104,15 +157,24 @@ export default function PageLayout({
     loadingMoreRef.current = false;
     manualPageRef.current = false;
     gridPagesRef.current = new Map();
+    pendingRestoreRef.current = null;
+    scrollRef.current = { body: 0, list: 0, window: 0 };
     setLoadingMore(false);
     if (bodyRef.current) {
       bodyRef.current.scrollTop = 0;
-    } else if (embedded) {
+    }
+    if (listWrapRef.current) {
+      listWrapRef.current.scrollTop = 0;
+    }
+    if (embedded) {
       window.scrollTo(0, 0);
     }
-  }, [queryKey]);
+  }, [queryKey, embedded]);
 
+  const prevGridModeRef = useRef(isGridMode);
   useEffect(() => {
+    if (prevGridModeRef.current === isGridMode) return;
+    prevGridModeRef.current = isGridMode;
     if (isGridMode) {
       const { page: currentPage, items: currentItems } = latestPageRef.current;
       gridPagesRef.current = new Map([[currentPage, currentItems]]);
@@ -127,6 +189,42 @@ export default function PageLayout({
   }, [isGridMode]);
 
   useEffect(() => {
+    const pending = pendingRestoreRef.current;
+    if (!pending) return;
+    pendingRestoreRef.current = null;
+    if (embedded) {
+      window.scrollTo(0, pending.window || 0);
+      scrollRef.current.window = window.scrollY || 0;
+    } else if (effectiveViewMode === 'list') {
+      const wrap = listWrapRef.current;
+      if (wrap) {
+        wrap.scrollTop = pending.list || 0;
+        scrollRef.current.list = wrap.scrollTop;
+      }
+    } else if (effectiveViewMode === 'grid' && bodyRef.current) {
+      bodyRef.current.scrollTop = pending.body || 0;
+      scrollRef.current.body = bodyRef.current.scrollTop;
+    }
+    // Restore happens once when the list mounts after returning from a detail page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!embedded) return undefined;
+    const onScroll = () => { scrollRef.current.window = window.scrollY || 0; };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [embedded]);
+
+  const handleBodyScroll = useCallback((e) => {
+    scrollRef.current.body = e.currentTarget.scrollTop;
+  }, []);
+
+  const handleListScroll = useCallback((e) => {
+    scrollRef.current.list = e.currentTarget.scrollTop;
+  }, []);
+
+  useEffect(() => {
     if (!isGridMode) return;
     const pages = gridPagesRef.current;
     const maxPage = pages.size ? Math.max(...pages.keys()) : 0;
@@ -134,18 +232,7 @@ export default function PageLayout({
       pages.clear();
     }
     pages.set(page, items);
-    const seen = new Set();
-    const merged = [];
-    for (const p of [...pages.keys()].sort((a, b) => a - b)) {
-      for (const item of pages.get(p) || []) {
-        if (item && item.id != null) {
-          if (seen.has(item.id)) continue;
-          seen.add(item.id);
-        }
-        merged.push(item);
-      }
-    }
-    setGridItems(merged);
+    setGridItems(flattenGridPages(pages));
     awaitingResetRef.current = false;
     manualPageRef.current = false;
     loadingMoreRef.current = false;
@@ -153,6 +240,22 @@ export default function PageLayout({
   // Only merge when the fetched items actually change; page updates before data arrives.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items]);
+
+  const persistStateRef = useRef(null);
+  persistStateRef.current = () => {
+    const state = {
+      page: latestPageRef.current.page,
+      scroll: { ...scrollRef.current },
+    };
+    if (isGridMode) {
+      state.pages = [...gridPagesRef.current.entries()];
+    }
+    saveViewState(stateKey, state);
+  };
+
+  useEffect(() => () => {
+    if (persistStateRef.current) persistStateRef.current();
+  }, []);
 
   const displayItems = isGridMode ? gridItems : items;
 
@@ -169,8 +272,11 @@ export default function PageLayout({
     manualPageRef.current = true;
     awaitingResetRef.current = true;
     loadingMoreRef.current = false;
+    scrollRef.current.body = 0;
+    scrollRef.current.list = 0;
     setLoadingMore(false);
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
+    if (listWrapRef.current) listWrapRef.current.scrollTop = 0;
     onPageChange(nextPage);
   }, [onPageChange, page]);
 
@@ -411,7 +517,7 @@ export default function PageLayout({
             {items.length === 0 ? (
               <div className="empty-state">No items found.</div>
             ) : (
-              <div className="list-table-wrap">
+              <div ref={listWrapRef} onScroll={handleListScroll} className="list-table-wrap">
                 <table className="list-table">
                   <thead>
                     <tr>
@@ -511,7 +617,7 @@ export default function PageLayout({
         <div className="page-layout-top">
           {topContent}
         </div>
-        <div ref={bodyRef} className={`page-layout-body${effectiveViewMode === 'list' ? ' page-layout-body--list' : ''}`}>
+        <div ref={bodyRef} onScroll={handleBodyScroll} className={`page-layout-body${effectiveViewMode === 'list' ? ' page-layout-body--list' : ''}`}>
           {itemsContent}
         </div>
         {paginationContent && (

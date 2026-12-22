@@ -12,7 +12,9 @@ const BookCard = ({ book, onDelete, protectLevel = 0, showCheckbox = false, chec
   const [showConfirm, setShowConfirm] = React.useState(false);
 
   const handleViewDetails = () => {
-    navigate(`${LIBRARY_PATH}/books/${book.id}`);
+    navigate(`${LIBRARY_PATH}/books/${book.id}`, {
+      state: { from: window.location.pathname + window.location.search },
+    });
   };
 
   const handleEdit = () => {
