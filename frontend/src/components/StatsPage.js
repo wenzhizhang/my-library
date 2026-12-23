@@ -15,22 +15,16 @@ const MORANDI = [
 ];
 
 const OverviewCard = ({ label, value, sub }) => (
-  <div style={{
-    background: '#fff', borderRadius: 16, padding: '20px 24px',
-    boxShadow: '0 2px 8px rgba(0,0,0,0.06)', minWidth: 140,
-  }}>
-    <div style={{ fontSize: 13, color: '#86868b', fontWeight: 500, marginBottom: 4 }}>{label}</div>
-    <div style={{ fontSize: 28, fontWeight: 700, color: '#1d1d1f' }}>{value}</div>
-    {sub && <div style={{ fontSize: 12, color: '#86868b', marginTop: 4 }}>{sub}</div>}
+  <div className="lg-card" style={{ minWidth: 140 }}>
+    <div className="lg-card-label">{label}</div>
+    <div className="lg-card-value">{value}</div>
+    {sub && <div className="lg-card-sub">{sub}</div>}
   </div>
 );
 
 const ChartCard = ({ title, children }) => (
-  <div style={{
-    background: '#fff', borderRadius: 16, padding: '20px 24px',
-    boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-  }}>
-    <h3 style={{ margin: '0 0 16px', fontSize: 17, fontWeight: 600, color: '#1d1d1f' }}>{title}</h3>
+  <div className="lg-card">
+    <h3 className="lg-card-title">{title}</h3>
     {children}
   </div>
 );
@@ -38,7 +32,7 @@ const ChartCard = ({ title, children }) => (
 const ColorLegend = ({ data, colors }) => (
   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px', marginTop: 12, justifyContent: 'center' }}>
     {data.map((entry, i) => (
-      <div key={entry.name} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#86868b' }}>
+      <div key={entry.name} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--lg-ink-2)' }}>
         <div style={{ width: 10, height: 10, borderRadius: 3, background: colors[i % colors.length], flexShrink: 0 }} />
         <span>{entry.name} ({entry.count})</span>
       </div>
@@ -50,13 +44,11 @@ const TimeControls = ({ timeMode, setTimeMode, selectedYear, setSelectedYear, av
   const { t } = useTranslation();
   return (
     <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 16 }}>
-      <select value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)}
-        style={{ padding: '4px 8px', borderRadius: 6, border: '1px solid #d2d2d7', fontSize: 12, outline: 'none' }}>
+      <select className="lg-select" value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)}>
         <option value="all">{t('stats.all')}</option>
         {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
       </select>
-      <select value={timeMode} onChange={(e) => { setTimeMode(e.target.value); setSelectedYear('all'); }}
-        style={{ padding: '4px 8px', borderRadius: 6, border: '1px solid #d2d2d7', fontSize: 12, outline: 'none' }}>
+      <select className="lg-select" value={timeMode} onChange={(e) => { setTimeMode(e.target.value); setSelectedYear('all'); }}>
         <option value="month">{t('stats.byMonth')}</option>
         <option value="year">{t('stats.byYear')}</option>
       </select>

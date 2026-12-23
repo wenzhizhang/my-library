@@ -1,9 +1,10 @@
+/* Liquid Glass theme — scoped to non-classic UI. */
 /* /static/hover.css */
 
 /* 此样式来自 Hover.css */
 /* https://ianlunn.github.io/Hover/ */
 /* Float Shadow */
-.hvr-float-shadow {
+:where(html:not(.ui-classic)) .hvr-float-shadow {
     display: inline-block;
     vertical-align: middle;
     -webkit-transform: perspective(1px) translateZ(0);
@@ -16,7 +17,7 @@
     transition-property: transform;
     }
 
-.hvr-float-shadow:before {
+:where(html:not(.ui-classic)) .hvr-float-shadow:before {
     pointer-events: none;
     position: absolute;
     z-index: -1;
@@ -35,13 +36,13 @@
     transition-property: transform, opacity;
 }
 
-.hvr-float-shadow:hover, .hvr-float-shadow:focus, .hvr-float-shadow:active {
+:where(html:not(.ui-classic)) .hvr-float-shadow:hover,:where(html:not(.ui-classic)) .hvr-float-shadow:focus,:where(html:not(.ui-classic)) .hvr-float-shadow:active {
     -webkit-transform: translateY(-5px);
     transform: translateY(-5px);
     /* move the element up by 5px */
 }
 
-.hvr-float-shadow:hover:before, .hvr-float-shadow:focus:before, .hvr-float-shadow:active:before {
+:where(html:not(.ui-classic)) .hvr-float-shadow:hover:before,:where(html:not(.ui-classic)) .hvr-float-shadow:focus:before,:where(html:not(.ui-classic)) .hvr-float-shadow:active:before {
     opacity: 1;
     -webkit-transform: translateY(5px);
     transform: translateY(5px);

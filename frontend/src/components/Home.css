@@ -1,3 +1,4 @@
+/* Liquid Glass theme — scoped to non-classic UI. */
 /* MyLibrary home — an open book whose sheets riffle through the library stats.
  *
  * Flip mechanics (the whole effect rests on four things):
@@ -18,7 +19,7 @@
  * be seen — there is no underlay here by design.
  */
 
-.home {
+:where(html:not(.ui-classic)) .home {
   padding: 40px 20px 72px;
   display: flex;
   flex-direction: column;
@@ -28,7 +29,7 @@
 
 /* Own flex column: the `gap` on .home only separates top-level sections, so the
    hint needs a parent that can space it away from the spread. */
-.home-hero {
+:where(html:not(.ui-classic)) .home-hero {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -36,7 +37,7 @@
 }
 
 /* ── Stage ── */
-.book-stage {
+:where(html:not(.ui-classic)) .book-stage {
   --tilt-x: 0deg;
   --tilt-y: 0deg;
   perspective: 2400px;
@@ -47,7 +48,7 @@
   touch-action: pan-y;
 }
 
-.book {
+:where(html:not(.ui-classic)) .book {
   position: relative;
   width: min(780px, 94vw);
   aspect-ratio: 3 / 2;
@@ -58,7 +59,7 @@
 
 /* Gutter shadow — sits under the sheets so the spine still reads as a dip even
    while one is mid-turn. */
-.book__spine {
+:where(html:not(.ui-classic)) .book__spine {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -78,7 +79,7 @@
 }
 
 /* ── Sheet ── */
-.page {
+:where(html:not(.ui-classic)) .page {
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
@@ -86,7 +87,7 @@
   transform-style: preserve-3d;
 }
 
-.page--turn {
+:where(html:not(.ui-classic)) .page--turn {
   z-index: calc(20 - var(--i));
   transform: rotateY(0deg);
   animation: page-turn 2.2s linear infinite;
@@ -109,7 +110,7 @@
    the edges so the spread looks curved rather than flat. The outset shadow is
    what grounds the book — it lives on the face so it travels with the sheet,
    and unlike `filter` on .book it cannot flatten the 3D context. */
-.page__face {
+:where(html:not(.ui-classic)) .page__face {
   position: absolute;
   inset: 0;
   display: flex;
@@ -125,12 +126,12 @@
   overflow: hidden;
 }
 
-.page__face--back {
+:where(html:not(.ui-classic)) .page__face--back {
   transform: rotateY(180deg);
 }
 
 /* Each face splits down the middle: left half is the verso, right half recto. */
-.page__half {
+:where(html:not(.ui-classic)) .page__half {
   flex: 1 1 50%;
   display: flex;
   flex-direction: column;
@@ -138,12 +139,12 @@
   min-width: 0;
 }
 
-.page__half + .page__half {
+:where(html:not(.ui-classic)) .page__half + .page__half {
   padding-left: 8%;
 }
 
 /* Crease shading hugging the spine, drawn per face so it travels with the sheet. */
-.page__face::after {
+:where(html:not(.ui-classic)) .page__face::after {
   content: '';
   position: absolute;
   top: 0;
@@ -162,7 +163,7 @@
 
 /* Specular sweep — paper catches the light as it passes vertical. Keyed to the
    same 2.2s beat so the highlight peaks when the sheet is edge-on. */
-.page__face::before {
+:where(html:not(.ui-classic)) .page__face::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -184,7 +185,7 @@
   48%, 100% { opacity: 0; }
 }
 
-.page__chapter {
+:where(html:not(.ui-classic)) .page__chapter {
   font-family: 'SF Pro Display', -apple-system, sans-serif;
   font-size: clamp(22px, 3.4vw, 38px);
   font-weight: 600;
@@ -193,7 +194,7 @@
   color: #2f2721;
 }
 
-.page__rule {
+:where(html:not(.ui-classic)) .page__rule {
   width: 42px;
   height: 3px;
   margin-bottom: 16px;
@@ -201,7 +202,7 @@
   background: #b0894f;
 }
 
-.page__label {
+:where(html:not(.ui-classic)) .page__label {
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.08em;
@@ -209,7 +210,7 @@
   color: #8a7455;
 }
 
-.page__num {
+:where(html:not(.ui-classic)) .page__num {
   margin-top: 6px;
   font-size: clamp(38px, 6.2vw, 66px);
   font-weight: 700;
@@ -219,7 +220,7 @@
   color: #2f2721;
 }
 
-.page__blurb {
+:where(html:not(.ui-classic)) .page__blurb {
   margin: 0;
   font-size: 13px;
   line-height: 1.6;
@@ -227,7 +228,7 @@
 }
 
 /* ── CTA on the reverse of each sheet ── */
-.page__cta {
+:where(html:not(.ui-classic)) .page__cta {
   display: inline-block;
   align-self: flex-start;
   margin-top: 18px;
@@ -241,12 +242,12 @@
   transition: background-color 0.2s;
 }
 
-.page__cta:hover {
+:where(html:not(.ui-classic)) .page__cta:hover {
   background: rgba(176, 137, 79, 0.12);
 }
 
 /* ── Hint ── */
-.home-hint {
+:where(html:not(.ui-classic)) .home-hint {
   margin: 0;
   font-size: 13px;
   color: rgba(255, 255, 255, 0.6);
@@ -254,7 +255,7 @@
 }
 
 /* ── Stat rail ── */
-.home-stats {
+:where(html:not(.ui-classic)) .home-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 14px;
@@ -264,7 +265,7 @@
 
 /* Denser than the in-page toolbar's 0.22 white: the home page sits directly on
    the user's cover photo, where a lighter wash drops the label below contrast. */
-.home-stat {
+:where(html:not(.ui-classic)) .home-stat {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -280,18 +281,18 @@
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s;
 }
 
-.home-stat:hover {
+:where(html:not(.ui-classic)) .home-stat:hover {
   transform: translateY(-3px);
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.1);
 }
 
-.home-stat__label {
+:where(html:not(.ui-classic)) .home-stat__label {
   font-size: 13px;
   font-weight: 500;
   color: #86868b;
 }
 
-.home-stat__value {
+:where(html:not(.ui-classic)) .home-stat__value {
   font-size: 30px;
   font-weight: 700;
   line-height: 1.1;
@@ -301,22 +302,22 @@
 
 /* ── Small screens ── */
 @media (max-width: 640px) {
-  .home {
+  :where(html:not(.ui-classic)) .home {
     padding: 24px 14px 56px;
     gap: 32px;
   }
 
-  .book {
+  :where(html:not(.ui-classic)) .book {
     width: 96vw;
   }
 
   /* A strong perspective foreshortens the spread badly at phone width. */
-  .book-stage {
+  :where(html:not(.ui-classic)) .book-stage {
     perspective: 3200px;
   }
 
   /* The hint describes cursor tilt, which touch has no equivalent for. */
-  .home-hint {
+  :where(html:not(.ui-classic)) .home-hint {
     display: none;
   }
 }
@@ -326,17 +327,92 @@
  * stat rail carry the information. `animation: none` leaves every sheet at its
  * declared rest state (rotateY(0)), i.e. sheet 0's spread facing the reader. */
 @media (prefers-reduced-motion: reduce) {
-  .book {
+  :where(html:not(.ui-classic)) .book {
     transform: none;
   }
 
-  .page--turn,
-  .page__face::before {
+  :where(html:not(.ui-classic)) .page--turn,:where(html:not(.ui-classic)) .page__face::before {
     animation: none;
   }
 
-  .home-stat,
-  .book {
+  :where(html:not(.ui-classic)) .home-stat,:where(html:not(.ui-classic)) .book {
     transition: none;
+  }
+}
+/* ============================================================
+   Liquid Glass alignment
+   ============================================================ */
+:where(html:not(.ui-classic)) .home-hint {
+  padding: 8px 16px;
+  border-radius: 999px;
+  color: var(--lg-ink-2);
+  background: rgba(255, 255, 255, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.66);
+  box-shadow: 0 4px 14px rgba(31, 38, 135, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  text-shadow: none;
+}
+
+:where(html:not(.ui-classic)) .home-stat {
+  padding: 20px 22px;
+  border-radius: 22px;
+  background: var(--lg-glass);
+  border: 1px solid var(--lg-glass-border);
+  box-shadow: var(--lg-shadow), var(--lg-glass-edge);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  transition: transform 0.25s var(--lg-ease), box-shadow 0.25s ease, background 0.25s ease;
+}
+
+:where(html:not(.ui-classic)) .home-stat:hover {
+  transform: translateY(-4px);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.76), rgba(255, 255, 255, 0.48));
+  box-shadow: var(--lg-shadow-lg), var(--lg-glass-edge);
+}
+
+:where(html:not(.ui-classic)) .home-stat__label {
+  font-family: var(--lg-font-text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lg-ink-2);
+}
+
+:where(html:not(.ui-classic)) .home-stat__value {
+  font-family: var(--lg-font-display);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--lg-ink);
+}
+
+:where(html:not(.ui-classic)) .book {
+  filter: drop-shadow(0 22px 40px rgba(15, 23, 42, 0.22));
+}
+
+:where(html:not(.ui-classic)) .page__face {
+  border-radius: 4px;
+  box-shadow: inset 0 0 60px rgba(122, 96, 58, 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6),
+    0 26px 46px rgba(30, 20, 10, 0.26);
+}
+
+:where(html:not(.ui-classic)) .page__cta {
+  background: rgba(255, 255, 255, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+@media (max-width: 768px) {
+  :where(html:not(.ui-classic)) .home-hint {
+    display: none;
+  }
+
+  :where(html:not(.ui-classic)) .home-stat {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(255, 255, 255, 0.76);
   }
 }

@@ -30,26 +30,6 @@ const DEFAULT_NATIONS = ["无"];
 
 // --- Design Tokens ---
 
-const COLORS = {
-  pureBlack: '#000000',
-  lightGray: '#f5f5f7',
-  nearBlack: '#1d1d1f',
-  appleBlue: '#0071e3',
-  linkBlue: '#0066cc',
-  brightBlue: '#2997ff',
-  white: '#ffffff',
-  black80: 'rgba(0, 0, 0, 0.8)',
-  black48: 'rgba(0, 0, 0, 0.48)',
-  darkSurface1: '#272729',
-  darkSurface2: '#262628',
-  darkSurface3: '#28282a',
-  buttonActive: '#ededf2',
-  buttonDefaultLight: '#fafafc',
-  overlay: 'rgba(210, 210, 215, 0.64)',
-  white32: 'rgba(255, 255, 255, 0.32)',
-  cardShadow: 'rgba(0, 0, 0, 0.22) 3px 5px 30px 0px',
-};
-
 const TYPOGRAPHY = {
   fontDisplay: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Icons", "Helvetica Neue", Helvetica, Arial, sans-serif',
   fontText: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Icons", "Helvetica Neue", Helvetica, Arial, sans-serif',
@@ -139,128 +119,60 @@ function Section({ children, dark = false, style = {} }) {
   const sectionStyle = {
     width: '100%',
     minHeight: '60vh',
-    background: dark
-      ? 'rgba(0, 0, 0, 0.25)'
-      : 'rgba(209, 209, 215, 0.15)',
-    color: dark ? COLORS.white : COLORS.nearBlack,
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: '80px 24px',
+    padding: '56px 24px',
     position: 'relative',
     ...style,
   };
 
-  return <section style={sectionStyle}>{children}</section>;
+  return (
+    <section
+      className={`book-form-section${dark ? ' book-form-section--dark' : ''}`}
+      style={sectionStyle}
+    >
+      {children}
+    </section>
+  );
 }
 
 function Container({ children, maxWidth = '980px', style = {} }) {
-
-
   return (
-    <div style={{ 
-      width: '100%', 
-      maxWidth, 
+    <div style={{
+      width: '100%',
+      maxWidth,
       margin: '0 auto',
-      ...style 
+      ...style,
     }}>
       {children}
     </div>
   );
 }
 
-function AppleButton({ 
-  variant = 'primary', 
-  children, 
-  onClick, 
+function AppleButton({
+  variant = 'primary',
+  children,
+  onClick,
   type = 'button',
   disabled = false,
-  style = {} 
+  style = {},
 }) {
-  const baseStyle = {
-    fontFamily: TYPOGRAPHY.button.fontFamily,
-    fontSize: TYPOGRAPHY.button.fontSize,
-    fontWeight: TYPOGRAPHY.button.fontWeight,
-    lineHeight: TYPOGRAPHY.button.lineHeight,
-    cursor: disabled ? 'not-allowed' : 'pointer',
-    opacity: disabled ? 0.5 : 1,
-    transition: 'all 0.2s ease',
-    border: 'none',
-    outline: 'none',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    textDecoration: 'none',
-    ...style,
-  };
-
-  const variants = {
-    primary: {
-      background: COLORS.appleBlue,
-      color: COLORS.white,
-      padding: '8px 15px',
-      borderRadius: '8px',
-      border: '1px solid transparent',
-    },
-    secondary: {
-      background: COLORS.nearBlack,
-      color: COLORS.white,
-      padding: '8px 15px',
-      borderRadius: '8px',
-    },
-    pill: {
-      background: COLORS.appleBlue,
-      color: COLORS.white,
-      padding: '8px 24px',
-      borderRadius: '980px',
-      fontSize: '14px',
-      fontWeight: 400,
-      lineHeight: 1.43,
-      letterSpacing: '-0.224px',
-    },
-    'pill-outline': {
-      background: 'transparent',
-      color: COLORS.appleBlue,
-      padding: '8px 24px',
-      borderRadius: '980px',
-      border: `1px solid ${COLORS.appleBlue}`,
-      fontSize: '14px',
-      fontWeight: 400,
-      lineHeight: 1.43,
-      letterSpacing: '-0.224px',
-    },
-  };
-
-  const [isHovered, setIsHovered] = useState(false);
-  const [isActive, setIsActive] = useState(false);
-
-  const hoverStyle = isHovered && !disabled ? {
-    filter: variant === 'primary' || variant === 'pill' ? 'brightness(1.1)' : 'none',
-    background: variant === 'pill-outline' ? 'rgba(0, 113, 227, 0.05)' : undefined,
-  } : {};
-
-  const activeStyle = isActive ? {
-    transform: 'scale(0.98)',
-  } : {};
-
-
+  const variantClass = {
+    primary: 'book-form-btn--primary',
+    secondary: 'book-form-btn--secondary',
+    pill: 'book-form-btn--pill',
+    'pill-outline': 'book-form-btn--ghost',
+  }[variant] || 'book-form-btn--primary';
 
   return (
     <button
       type={type}
       onClick={onClick}
       disabled={disabled}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => { setIsHovered(false); setIsActive(false); }}
-      onMouseDown={() => setIsActive(true)}
-      onMouseUp={() => setIsActive(false)}
-      style={{
-        ...baseStyle,
-        ...variants[variant],
-        ...hoverStyle,
-        ...activeStyle,
-      }}
+      className={`book-form-btn ${variantClass}`}
+      style={style}
     >
       {children}
     </button>
@@ -280,39 +192,7 @@ function AppleInput({
   style = {},
   error,
 }) {
-  const labelStyle = {
-    fontFamily: TYPOGRAPHY.bodyEmphasis.fontFamily,
-    fontSize: TYPOGRAPHY.bodyEmphasis.fontSize,
-    fontWeight: TYPOGRAPHY.bodyEmphasis.fontWeight,
-    lineHeight: TYPOGRAPHY.bodyEmphasis.lineHeight,
-    letterSpacing: TYPOGRAPHY.bodyEmphasis.letterSpacing,
-    color: dark ? COLORS.white : COLORS.nearBlack,
-    marginBottom: '8px',
-    display: 'block',
-  };
-
-  const inputBaseStyle = {
-    fontFamily: TYPOGRAPHY.body.fontFamily,
-    fontSize: TYPOGRAPHY.body.fontSize,
-    fontWeight: TYPOGRAPHY.body.fontWeight,
-    lineHeight: TYPOGRAPHY.body.lineHeight,
-    letterSpacing: TYPOGRAPHY.body.letterSpacing,
-    color: dark ? COLORS.white : COLORS.nearBlack,
-    background: dark ? 'rgba(39, 39, 41, 0.6)' : 'rgba(255, 255, 255, 0.55)',
-    border: 'none',
-    borderRadius: '8px',
-    padding: '12px 16px',
-    width: '100%',
-    outline: 'none',
-    transition: 'box-shadow 0.2s ease',
-    boxSizing: 'border-box',
-  };
-
-  const focusStyle = {
-    boxShadow: `0 0 0 2px ${COLORS.appleBlue}`,
-  };
-
-  const [isFocused, setIsFocused] = useState(false);
+  const inputClass = `book-form-input${multiline ? ' book-form-textarea' : ''}${dark ? ' book-form-input--dark' : ''}`;
 
   const inputElement = multiline ? (
     <textarea
@@ -321,15 +201,8 @@ function AppleInput({
       placeholder={placeholder}
       required={required}
       rows={rows}
-      onFocus={() => setIsFocused(true)}
-      onBlur={() => setIsFocused(false)}
-      style={{
-        ...inputBaseStyle,
-        resize: 'vertical',
-        minHeight: `${rows * 24}px`,
-        ...(isFocused ? focusStyle : {}),
-        ...style,
-      }}
+      className={inputClass}
+      style={{ minHeight: `${rows * 24}px` }}
     />
   ) : (
     <input
@@ -338,33 +211,19 @@ function AppleInput({
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       required={required}
-      onFocus={() => setIsFocused(true)}
-      onBlur={() => setIsFocused(false)}
-      style={{
-        ...inputBaseStyle,
-        ...(isFocused ? focusStyle : {}),
-        ...style,
-      }}
+      className={inputClass}
     />
   );
 
-
-
   return (
-    <div style={{ marginBottom: '24px', width: '100%' }}>
-      <label style={labelStyle}>
+    <div className="book-form-field" style={style}>
+      <label className={`book-form-label${dark ? ' book-form-label--dark' : ''}`}>
         {label}
-        {required && <span style={{ color: COLORS.appleBlue, marginLeft: '4px' }}>*</span>}
+        {required && <span className="book-form-required">*</span>}
       </label>
       {inputElement}
       {error && (
-        <div style={{
-          fontFamily: TYPOGRAPHY.caption.fontFamily,
-          fontSize: TYPOGRAPHY.caption.fontSize,
-          color: '#ff3b30',
-          marginTop: '6px',
-          letterSpacing: TYPOGRAPHY.caption.letterSpacing,
-        }}>
+        <div className="book-form-error">
           {error}
         </div>
       )}
@@ -382,51 +241,11 @@ function AppleSelect({
   dark = false,
   style = {},
 }) {
-  const labelStyle = {
-    fontFamily: TYPOGRAPHY.bodyEmphasis.fontFamily,
-    fontSize: TYPOGRAPHY.bodyEmphasis.fontSize,
-    fontWeight: TYPOGRAPHY.bodyEmphasis.fontWeight,
-    lineHeight: TYPOGRAPHY.bodyEmphasis.lineHeight,
-    letterSpacing: TYPOGRAPHY.bodyEmphasis.letterSpacing,
-    color: dark ? COLORS.white : COLORS.nearBlack,
-    marginBottom: '8px',
-    display: 'block',
-  };
-
-  const selectStyle = {
-    fontFamily: TYPOGRAPHY.body.fontFamily,
-    fontSize: TYPOGRAPHY.body.fontSize,
-    fontWeight: TYPOGRAPHY.body.fontWeight,
-    lineHeight: TYPOGRAPHY.body.lineHeight,
-    letterSpacing: TYPOGRAPHY.body.letterSpacing,
-    color: dark ? COLORS.white : COLORS.nearBlack,
-    background: dark ? 'rgba(39, 39, 41, 0.6)' : 'rgba(255, 255, 255, 0.55)',
-    border: 'none',
-    borderRadius: '8px',
-    padding: '12px 16px',
-    width: '100%',
-    outline: 'none',
-    cursor: 'pointer',
-    appearance: 'none',
-    WebkitAppearance: 'none',
-    backgroundImage: `url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L6 6L11 1' stroke='${dark ? 'white' : '%231d1d1f'}' stroke-width='1.5'/%3E%3C/svg%3E")`,
-    backgroundRepeat: 'no-repeat',
-    backgroundPosition: 'right 16px center',
-    paddingRight: '40px',
-    boxSizing: 'border-box',
-    transition: 'box-shadow 0.2s ease',
-    ...style,
-  };
-
-  const [isFocused, setIsFocused] = useState(false);
-
-
-
   return (
-    <div style={{ marginBottom: '24px', width: '100%' }}>
-      <label style={labelStyle}>
+    <div className="book-form-field">
+      <label className={`book-form-label${dark ? ' book-form-label--dark' : ''}`}>
         {label}
-        {required && <span style={{ color: COLORS.appleBlue, marginLeft: '4px' }}>*</span>}
+        {required && <span className="book-form-required">*</span>}
       </label>
       <select
         value={value ?? ''}
@@ -435,12 +254,8 @@ function AppleSelect({
           onChange(val === '' ? null : Number(val));
         }}
         required={required}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
-        style={{
-          ...selectStyle,
-          ...(isFocused ? { boxShadow: `0 0 0 2px ${COLORS.appleBlue}` } : {}),
-        }}
+        className={`book-form-input book-form-select${dark ? ' book-form-input--dark' : ''}`}
+        style={style}
       >
         <option value="" disabled>{placeholder}</option>
         {options.map((opt) => (
@@ -464,42 +279,13 @@ function AppleCombobox({
   style = {},
   error,
 }) {
-  const labelStyle = {
-    fontFamily: TYPOGRAPHY.bodyEmphasis.fontFamily,
-    fontSize: TYPOGRAPHY.bodyEmphasis.fontSize,
-    fontWeight: TYPOGRAPHY.bodyEmphasis.fontWeight,
-    lineHeight: TYPOGRAPHY.bodyEmphasis.lineHeight,
-    letterSpacing: TYPOGRAPHY.bodyEmphasis.letterSpacing,
-    color: dark ? COLORS.white : COLORS.nearBlack,
-    marginBottom: '8px',
-    display: 'block',
-  };
-
-  const inputBaseStyle = {
-    fontFamily: TYPOGRAPHY.body.fontFamily,
-    fontSize: TYPOGRAPHY.body.fontSize,
-    fontWeight: TYPOGRAPHY.body.fontWeight,
-    lineHeight: TYPOGRAPHY.body.lineHeight,
-    letterSpacing: TYPOGRAPHY.body.letterSpacing,
-    color: dark ? COLORS.white : COLORS.nearBlack,
-    background: dark ? 'rgba(39, 39, 41, 0.6)' : 'rgba(255, 255, 255, 0.55)',
-    border: 'none',
-    borderRadius: '8px',
-    padding: '12px 16px',
-    width: '100%',
-    outline: 'none',
-    transition: 'box-shadow 0.2s ease',
-    boxSizing: 'border-box',
-    ...style,
-  };
-
   const datalistId = `datalist-${label.replace(/\s+/g, '-')}`;
 
   return (
-    <div style={{ marginBottom: '24px', width: '100%' }}>
-      <label style={labelStyle}>
+    <div className="book-form-field">
+      <label className={`book-form-label${dark ? ' book-form-label--dark' : ''}`}>
         {label}
-        {required && <span style={{ color: COLORS.appleBlue, marginLeft: '4px' }}>*</span>}
+        {required && <span className="book-form-required">*</span>}
       </label>
       <input
         type="text"
@@ -508,7 +294,8 @@ function AppleCombobox({
         placeholder={placeholder}
         required={required}
         list={datalistId}
-        style={inputBaseStyle}
+        className={`book-form-input${dark ? ' book-form-input--dark' : ''}`}
+        style={style}
       />
       <datalist id={datalistId}>
         {options.map((opt, idx) => (
@@ -516,13 +303,7 @@ function AppleCombobox({
         ))}
       </datalist>
       {error && (
-        <div style={{
-          fontFamily: TYPOGRAPHY.caption.fontFamily,
-          fontSize: TYPOGRAPHY.caption.fontSize,
-          color: '#ff3b30',
-          marginTop: '6px',
-          letterSpacing: TYPOGRAPHY.caption.letterSpacing,
-        }}>
+        <div className="book-form-error">
           {error}
         </div>
       )}
@@ -1106,28 +887,10 @@ function BookFormPage() {
   const heroSection = (
     <Section dark style={{ minHeight: '40vh', paddingTop: '120px' }}>
       <Container>
-        <h1 style={{
-          fontFamily: TYPOGRAPHY.hero.fontFamily,
-          fontSize: 'clamp(32px, 5vw, 56px)',
-          fontWeight: TYPOGRAPHY.hero.fontWeight,
-          lineHeight: TYPOGRAPHY.hero.lineHeight,
-          letterSpacing: TYPOGRAPHY.hero.letterSpacing,
-          color: COLORS.white,
-          textAlign: 'center',
-          margin: '0 0 16px 0',
-        }}>
+        <h1 className="book-form-hero-title">
           {mode === 'create' ? 'Add New Book' : 'Update Book'}
         </h1>
-        <p style={{
-          fontFamily: TYPOGRAPHY.subHeading.fontFamily,
-          fontSize: TYPOGRAPHY.subHeading.fontSize,
-          fontWeight: TYPOGRAPHY.subHeading.fontWeight,
-          lineHeight: TYPOGRAPHY.subHeading.lineHeight,
-          letterSpacing: TYPOGRAPHY.subHeading.letterSpacing,
-          color: 'rgba(255, 255, 255, 0.8)',
-          textAlign: 'center',
-          margin: '0 0 40px 0',
-        }}>
+        <p className="book-form-hero-subtitle">
           {mode === 'create' 
             ? 'Register a new book to your personal library collection.' 
             : 'Update the details of your existing book record.'}
@@ -1144,16 +907,7 @@ function BookFormPage() {
   const basicInfoSection = (
     <Section dark style={{ padding: '80px 24px' }}>
       <Container>
-        <h2 style={{
-          fontFamily: TYPOGRAPHY.sectionHeading.fontFamily,
-          fontSize: 'clamp(28px, 3vw, 40px)',
-          fontWeight: TYPOGRAPHY.sectionHeading.fontWeight,
-          lineHeight: TYPOGRAPHY.sectionHeading.lineHeight,
-          letterSpacing: TYPOGRAPHY.sectionHeading.letterSpacing,
-          color: COLORS.white,
-          margin: '0 0 48px 0',
-          textAlign: 'center',
-        }}>
+        <h2 className="book-form-section-title">
           Basic Information
         </h2>
         
@@ -1181,22 +935,13 @@ function BookFormPage() {
                 type="button"
                 onClick={handleLookupIsbn}
                 disabled={isbnLookupLoading}
+                className="book-form-btn book-form-btn--primary"
                 style={{
-                  fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Icons", "Helvetica Neue", Helvetica, Arial, sans-serif',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  lineHeight: '1.4',
-                  letterSpacing: '-0.01em',
-                  padding: '12px 16px',
-                  border: 'none',
-                  borderRadius: '8px',
-                  background: COLORS.appleBlue,
-                  color: COLORS.white,
-                  cursor: 'pointer',
                   whiteSpace: 'nowrap',
                   alignSelf: 'center',
-                  marginBottom: '0px',
-                  opacity: isbnLookupLoading ? 0.6 : 1,
+                  flexShrink: 0,
+                  marginBottom: 0,
+                  padding: '12px 18px',
                 }}
               >
                 {isbnLookupLoading ? '...' : 'Lookup'}
@@ -1231,22 +976,10 @@ function BookFormPage() {
           />
 
           <div ref={authorWrapperRef} style={{ marginBottom: '24px', width: '100%' }}>
-            <label style={{
-              fontFamily: TYPOGRAPHY.bodyEmphasis.fontFamily,
-              fontSize: TYPOGRAPHY.bodyEmphasis.fontSize,
-              fontWeight: TYPOGRAPHY.bodyEmphasis.fontWeight,
-              lineHeight: TYPOGRAPHY.bodyEmphasis.lineHeight,
-              letterSpacing: TYPOGRAPHY.bodyEmphasis.letterSpacing,
-              color: COLORS.white,
-              marginBottom: '8px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}>
-              <span>Authors {errors.author_ids && <span style={{ color: '#ff3b30', fontWeight: 400 }}>({errors.author_ids})</span>}</span>
+            <label className="book-form-label book-form-label--dark book-form-label-row">
+              <span>Authors {errors.author_ids && <span className="book-form-error-inline">({errors.author_ids})</span>}</span>
               {isAuthenticated && (
-                <button type="button" onClick={handleAddNewAuthor}
-                  style={{ fontSize: '12px', color: COLORS.brightBlue, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+                <button type="button" onClick={handleAddNewAuthor} className="book-form-add-link">
                   + New Author
                 </button>
               )}
@@ -1258,22 +991,9 @@ function BookFormPage() {
                 {formData.author_ids.map(id => {
                   const author = authors.find(a => a.id === id);
                   return (
-                    <span key={id} style={{
-                      padding: '4px 10px',
-                      background: COLORS.appleBlue,
-                      color: COLORS.white,
-                      borderRadius: '980px',
-                      fontFamily: TYPOGRAPHY.caption.fontFamily,
-                      fontSize: TYPOGRAPHY.caption.fontSize,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                    }}>
+                    <span key={id} className="book-form-chip">
                       {author ? formatAuthorName(author) : (authorNameMap[id] || `ID:${id}`)}
-                      <button type="button" onClick={() => handleAuthorRemove(id)} style={{
-                        background: 'none', border: 'none', color: 'rgba(255,255,255,0.7)',
-                        cursor: 'pointer', padding: 0, fontSize: '14px', lineHeight: 1,
-                      }}>×</button>
+                      <button type="button" onClick={() => handleAuthorRemove(id)} className="book-form-chip-remove">×</button>
                     </span>
                   );
                 })}
@@ -1291,45 +1011,29 @@ function BookFormPage() {
               onFocus={() => setAuthorDropdownOpen(true)}
               onBlur={(e) => setTimeout(() => setAuthorDropdownOpen(false), 150)}
               placeholder="Search authors..."
-              style={{
-                fontFamily: TYPOGRAPHY.body.fontFamily,
-                fontSize: TYPOGRAPHY.body.fontSize,
-                fontWeight: TYPOGRAPHY.body.fontWeight,
-                color: COLORS.white,
-                background: 'rgba(39, 39, 41, 0.6)',
-                border: 'none',
-                borderRadius: '8px',
-                padding: '12px 16px',
-                width: '100%',
-                outline: 'none',
-                boxSizing: 'border-box',
-              }}
+              className="book-form-input book-form-input--dark"
             />
 
 
             {/* Dropdown via portal */}
             {authorDropdownOpen && filteredAuthors.length > 0 && authorDropdownPos && createPortal(
-              <div ref={authorDropdownRef} style={{
-                position: 'absolute',
-                top: authorDropdownPos.top,
-                left: authorDropdownPos.left,
-                width: authorDropdownPos.width,
-                maxHeight: '200px',
-                overflowY: 'auto',
-                background: 'rgba(39, 39, 41, 0.95)',
-                backdropFilter: 'blur(8px)',
-                borderRadius: '0 0 8px 8px',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
-                zIndex: 9999,
-              }} onMouseDown={(e) => e.preventDefault()}>
+              <div
+                ref={authorDropdownRef}
+                className="searchable-select__dropdown searchable-select__dropdown--dark"
+                style={{
+                  position: 'absolute',
+                  top: authorDropdownPos.top,
+                  left: authorDropdownPos.left,
+                  width: authorDropdownPos.width,
+                }}
+                onMouseDown={(e) => e.preventDefault()}
+              >
                 {filteredAuthors.map(a => (
-                  <div key={a.id} onClick={() => handleAuthorAdd(a.id)} style={{
-                    padding: '10px 16px',
-                    cursor: 'pointer',
-                    fontFamily: TYPOGRAPHY.body.fontFamily,
-                    fontSize: TYPOGRAPHY.body.fontSize,
-                    color: COLORS.white,
-                  }}>
+                  <div
+                    key={a.id}
+                    onClick={() => handleAuthorAdd(a.id)}
+                    className="searchable-select__option searchable-select__option--dark"
+                  >
                     {formatAuthorName(a)}
                   </div>
                 ))}
@@ -1390,16 +1094,7 @@ function BookFormPage() {
   const detailsSection = (
     <Section dark style={{ padding: '80px 24px' }}>
       <Container>
-        <h2 style={{
-          fontFamily: TYPOGRAPHY.sectionHeading.fontFamily,
-          fontSize: 'clamp(28px, 3vw, 40px)',
-          fontWeight: TYPOGRAPHY.sectionHeading.fontWeight,
-          lineHeight: TYPOGRAPHY.sectionHeading.lineHeight,
-          letterSpacing: TYPOGRAPHY.sectionHeading.letterSpacing,
-          color: COLORS.white,
-          margin: '0 0 48px 0',
-          textAlign: 'center',
-        }}>
+        <h2 className="book-form-section-title">
           Physical Details
         </h2>
 
@@ -1493,16 +1188,7 @@ function BookFormPage() {
   const pricingSection = (
     <Section dark style={{ padding: '80px 24px' }}>
       <Container>
-        <h2 style={{
-          fontFamily: TYPOGRAPHY.sectionHeading.fontFamily,
-          fontSize: 'clamp(28px, 3vw, 40px)',
-          fontWeight: TYPOGRAPHY.sectionHeading.fontWeight,
-          lineHeight: TYPOGRAPHY.sectionHeading.lineHeight,
-          letterSpacing: TYPOGRAPHY.sectionHeading.letterSpacing,
-          color: COLORS.white,
-          margin: '0 0 48px 0',
-          textAlign: 'center',
-        }}>
+        <h2 className="book-form-section-title">
           Purchase & Pricing
         </h2>
 
@@ -1593,16 +1279,7 @@ function BookFormPage() {
   const contentSection = (
     <Section dark style={{ padding: '80px 24px' }}>
       <Container>
-        <h2 style={{
-          fontFamily: TYPOGRAPHY.sectionHeading.fontFamily,
-          fontSize: 'clamp(28px, 3vw, 40px)',
-          fontWeight: TYPOGRAPHY.sectionHeading.fontWeight,
-          lineHeight: TYPOGRAPHY.sectionHeading.lineHeight,
-          letterSpacing: TYPOGRAPHY.sectionHeading.letterSpacing,
-          color: COLORS.white,
-          margin: '0 0 48px 0',
-          textAlign: 'center',
-        }}>
+        <h2 className="book-form-section-title">
           Content & Metadata
         </h2>
 
@@ -1614,8 +1291,8 @@ function BookFormPage() {
             placeholder="https://..."
             dark
           />
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, marginBottom: 16, fontSize: 14, color: '#86868b', cursor: 'pointer' }}>
-            <input type="checkbox" checked={formData.thumb_image === `images/books/${formData.isbn}.webp`}
+          <label className="book-form-check-label" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, marginBottom: 16 }}>
+            <input type="checkbox" className="book-form-checkbox" checked={formData.thumb_image === `images/books/${formData.isbn}.webp`}
               onChange={(e) => {
                 if (e.target.checked) {
                   updateField('thumb_image', `images/books/${formData.isbn}.webp`);
@@ -1666,47 +1343,17 @@ function BookFormPage() {
           />
 
           <div style={{ marginBottom: '24px' }}>
-            <label style={{
-              fontFamily: TYPOGRAPHY.bodyEmphasis.fontFamily,
-              fontSize: TYPOGRAPHY.bodyEmphasis.fontSize,
-              fontWeight: TYPOGRAPHY.bodyEmphasis.fontWeight,
-              lineHeight: TYPOGRAPHY.bodyEmphasis.lineHeight,
-              letterSpacing: TYPOGRAPHY.bodyEmphasis.letterSpacing,
-              color: COLORS.white,
-              marginBottom: '12px',
-              display: 'block',
-            }}>
+            <label className="book-form-label book-form-label--dark" style={{ marginBottom: '12px' }}>
               Tags
             </label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
               {formData.tags.map(tag => (
-                <span
-                  key={tag}
-                  style={{
-                    padding: '4px 12px',
-                    background: 'rgba(38, 38, 40, 0.7)',
-                    color: COLORS.white,
-                    borderRadius: '980px',
-                    fontFamily: TYPOGRAPHY.caption.fontFamily,
-                    fontSize: TYPOGRAPHY.caption.fontSize,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
+                <span key={tag} className="book-form-chip book-form-chip--tag">
                   {tag}
                   <button
                     type="button"
                     onClick={() => handleTagRemove(tag)}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: COLORS.white32,
-                      cursor: 'pointer',
-                      padding: '0',
-                      fontSize: '16px',
-                      lineHeight: 1,
-                    }}
+                    className="book-form-chip-remove"
                   >
                     ×
                   </button>
@@ -1723,18 +1370,7 @@ function BookFormPage() {
                   e.currentTarget.value = '';
                 }
               }}
-              style={{
-                fontFamily: TYPOGRAPHY.body.fontFamily,
-                fontSize: TYPOGRAPHY.body.fontSize,
-                background: 'rgba(39, 39, 41, 0.6)',
-                color: COLORS.white,
-                border: 'none',
-                borderRadius: '8px',
-                padding: '12px 16px',
-                width: '100%',
-                outline: 'none',
-                boxSizing: 'border-box',
-              }}
+              className="book-form-input book-form-input--dark"
             />
           </div>
 
@@ -1747,24 +1383,11 @@ function BookFormPage() {
             <input
               type="checkbox"
               id="registered"
+              className="book-form-checkbox"
               checked={formData.registered}
               onChange={(e) => updateField('registered', e.target.checked)}
-              style={{
-                width: '20px',
-                height: '20px',
-                accentColor: COLORS.appleBlue,
-                cursor: 'pointer',
-              }}
             />
-            <label 
-              htmlFor="registered"
-              style={{
-                fontFamily: TYPOGRAPHY.body.fontFamily,
-                fontSize: TYPOGRAPHY.body.fontSize,
-                color: COLORS.white,
-                cursor: 'pointer',
-              }}
-            >
+            <label htmlFor="registered" className="book-form-check-label">
               Registered in library system
             </label>
           </div>
@@ -1779,38 +1402,18 @@ function BookFormPage() {
             <input
               type="checkbox"
               id="in_wish"
+              className="book-form-checkbox"
               checked={formData.in_wish}
               onChange={(e) => updateField('in_wish', e.target.checked)}
-              style={{
-                width: '20px',
-                height: '20px',
-                accentColor: COLORS.appleBlue,
-                cursor: 'pointer',
-              }}
             />
-            <label 
-              htmlFor="in_wish"
-              style={{
-                fontFamily: TYPOGRAPHY.body.fontFamily,
-                fontSize: TYPOGRAPHY.body.fontSize,
-                color: COLORS.white,
-                cursor: 'pointer',
-              }}
-            >
+            <label htmlFor="in_wish" className="book-form-check-label">
               {t('bookForm.wishlist')}
             </label>
           </div>
           )}
 
           <div style={{ marginBottom: '24px' }}>
-            <label style={{
-              fontFamily: TYPOGRAPHY.bodyEmphasis.fontFamily,
-              fontSize: TYPOGRAPHY.bodyEmphasis.fontSize,
-              fontWeight: TYPOGRAPHY.bodyEmphasis.fontWeight,
-              color: COLORS.white,
-              marginBottom: '12px',
-              display: 'block',
-            }}>
+            <label className="book-form-label book-form-label--dark" style={{ marginBottom: '12px' }}>
               Read State
             </label>
             <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
@@ -1819,18 +1422,7 @@ function BookFormPage() {
                   key={state}
                   type="button"
                   onClick={() => updateField('read_state', state)}
-                  style={{
-                    padding: '8px 20px',
-                    borderRadius: '980px',
-                    border: `1px solid ${formData.read_state === state ? COLORS.appleBlue : 'rgba(255, 255, 255, 0.2)'}`,
-                    background: formData.read_state === state ? COLORS.appleBlue : 'transparent',
-                    color: COLORS.white,
-                    fontFamily: TYPOGRAPHY.caption.fontFamily,
-                    fontSize: TYPOGRAPHY.caption.fontSize,
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    textTransform: 'capitalize',
-                  }}
+                  className={`book-form-state-btn${formData.read_state === state ? ' is-active' : ''}`}
                 >
                   {state}
                 </button>
@@ -1846,15 +1438,7 @@ function BookFormPage() {
     <Section dark style={{ padding: '60px 24px', minHeight: 'auto' }}>
       <Container style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '24px' }}>
         {submitSuccess && (
-          <div style={{
-            padding: '16px 32px',
-            background: 'rgba(52, 199, 89, 0.15)',
-            borderRadius: '8px',
-            color: '#34c759',
-            fontFamily: TYPOGRAPHY.body.fontFamily,
-            fontSize: TYPOGRAPHY.body.fontSize,
-            fontWeight: 600,
-          }}>
+          <div className="book-form-success">
             ✓ Book {mode === 'create' ? 'created' : 'updated'} successfully!
           </div>
         )}
@@ -1878,23 +1462,17 @@ function BookFormPage() {
           </AppleButton>
         </div>
 
-        <p style={{
-          fontFamily: TYPOGRAPHY.caption.fontFamily,
-          fontSize: TYPOGRAPHY.caption.fontSize,
-          color: 'rgba(255, 255, 255, 0.48)',
-          letterSpacing: TYPOGRAPHY.caption.letterSpacing,
-          marginTop: '16px',
-        }}>
-          All fields marked with <span style={{ color: COLORS.appleBlue }}>*</span> are required
+        <p className="book-form-required-note">
+          All fields marked with <span className="book-form-required">*</span> are required
         </p>
       </Container>
     </Section>
   );
 
-  if (loadingBook) return <div style={{ padding: '40px', textAlign: 'center', color: '#666' }}>Loading book data...</div>;
+  if (loadingBook) return <div className="book-form-loading">Loading book data...</div>;
 
   return (
-    <div className="section light" style={{ 
+    <div className="section light book-form-page" style={{
       fontFamily: TYPOGRAPHY.fontText,
       minHeight: '100vh',
       margin: 0,
@@ -1911,27 +1489,9 @@ function BookFormPage() {
       </form>
 
       {showPublisherModal && createPortal(
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 1000,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: 'rgba(0,0,0,0.4)',
-        }} onClick={() => setShowPublisherModal(false)}>
-          <div style={{
-            background: '#fff',
-            borderRadius: '20px',
-            padding: '24px 28px',
-            width: Math.min(560, window.innerWidth - 32),
-            maxHeight: '80vh',
-            overflowY: 'auto',
-          }} onClick={e => e.stopPropagation()}>
-            <h3 style={{
-              fontFamily: TYPOGRAPHY.tileHeading.fontFamily,
-              fontSize: TYPOGRAPHY.tileHeading.fontSize,
-              fontWeight: TYPOGRAPHY.tileHeading.fontWeight,
-              lineHeight: TYPOGRAPHY.tileHeading.lineHeight,
-              color: COLORS.nearBlack,
-              margin: '0 0 24px 0',
-            }}>New Publisher</h3>
+        <div className="glass-modal-overlay" onClick={() => setShowPublisherModal(false)}>
+          <div className="glass-modal" onClick={e => e.stopPropagation()}>
+            <h3 className="glass-modal-title">New Publisher</h3>
 
             <AppleInput
               label="Publisher Name"
@@ -1982,27 +1542,9 @@ function BookFormPage() {
       )}
 
       {showBookshelfModal && createPortal(
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 1000,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: 'rgba(0,0,0,0.4)',
-        }} onClick={() => setShowBookshelfModal(false)}>
-          <div style={{
-            background: '#fff',
-            borderRadius: '20px',
-            padding: '24px 28px',
-            width: Math.min(560, window.innerWidth - 32),
-            maxHeight: '80vh',
-            overflowY: 'auto',
-          }} onClick={e => e.stopPropagation()}>
-            <h3 style={{
-              fontFamily: TYPOGRAPHY.tileHeading.fontFamily,
-              fontSize: TYPOGRAPHY.tileHeading.fontSize,
-              fontWeight: TYPOGRAPHY.tileHeading.fontWeight,
-              lineHeight: TYPOGRAPHY.tileHeading.lineHeight,
-              color: COLORS.nearBlack,
-              margin: '0 0 24px 0',
-            }}>New Bookshelf</h3>
+        <div className="glass-modal-overlay" onClick={() => setShowBookshelfModal(false)}>
+          <div className="glass-modal" onClick={e => e.stopPropagation()}>
+            <h3 className="glass-modal-title">New Bookshelf</h3>
 
             <AppleInput
               label="Bookshelf Name"
@@ -2045,27 +1587,9 @@ function BookFormPage() {
       )}
 
       {showCategoryModal && createPortal(
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 1000,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: 'rgba(0,0,0,0.4)',
-        }} onClick={() => setShowCategoryModal(false)}>
-          <div style={{
-            background: '#fff',
-            borderRadius: '20px',
-            padding: '24px 28px',
-            width: Math.min(560, window.innerWidth - 32),
-            maxHeight: '80vh',
-            overflowY: 'auto',
-          }} onClick={e => e.stopPropagation()}>
-            <h3 style={{
-              fontFamily: TYPOGRAPHY.tileHeading.fontFamily,
-              fontSize: TYPOGRAPHY.tileHeading.fontSize,
-              fontWeight: TYPOGRAPHY.tileHeading.fontWeight,
-              lineHeight: TYPOGRAPHY.tileHeading.lineHeight,
-              color: COLORS.nearBlack,
-              margin: '0 0 24px 0',
-            }}>New Category</h3>
+        <div className="glass-modal-overlay" onClick={() => setShowCategoryModal(false)}>
+          <div className="glass-modal" onClick={e => e.stopPropagation()}>
+            <h3 className="glass-modal-title">New Category</h3>
 
             <AppleInput
               label="Category Name"
@@ -2082,7 +1606,6 @@ function BookFormPage() {
               onChange={(v) => setCategoryFormData(prev => ({ ...prev, parent: v || '' }))}
               options={categories.map(c => ({ id: c.id, name: c.name }))}
               placeholder="None (root category)"
-              dark
             />
 
             <AppleInput
@@ -2117,27 +1640,9 @@ function BookFormPage() {
       )}
 
       {showBrandModal && createPortal(
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 1000,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: 'rgba(0,0,0,0.4)',
-        }} onClick={() => setShowBrandModal(false)}>
-          <div style={{
-            background: '#fff',
-            borderRadius: '20px',
-            padding: '24px 28px',
-            width: Math.min(560, window.innerWidth - 32),
-            maxHeight: '80vh',
-            overflowY: 'auto',
-          }} onClick={e => e.stopPropagation()}>
-            <h3 style={{
-              fontFamily: TYPOGRAPHY.tileHeading.fontFamily,
-              fontSize: TYPOGRAPHY.tileHeading.fontSize,
-              fontWeight: TYPOGRAPHY.tileHeading.fontWeight,
-              lineHeight: TYPOGRAPHY.tileHeading.lineHeight,
-              color: COLORS.nearBlack,
-              margin: '0 0 24px 0',
-            }}>New Brand</h3>
+        <div className="glass-modal-overlay" onClick={() => setShowBrandModal(false)}>
+          <div className="glass-modal" onClick={e => e.stopPropagation()}>
+            <h3 className="glass-modal-title">New Brand</h3>
 
             <AppleInput
               label="Brand Name"
@@ -2180,27 +1685,9 @@ function BookFormPage() {
       )}
 
       {showAuthorModal && createPortal(
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 1000,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: 'rgba(0,0,0,0.4)',
-        }} onClick={() => setShowAuthorModal(false)}>
-          <div style={{
-            background: '#fff',
-            borderRadius: '20px',
-            padding: '24px 28px',
-            width: Math.min(560, window.innerWidth - 32),
-            maxHeight: '80vh',
-            overflowY: 'auto',
-          }} onClick={e => e.stopPropagation()}>
-            <h3 style={{
-              fontFamily: TYPOGRAPHY.tileHeading.fontFamily,
-              fontSize: TYPOGRAPHY.tileHeading.fontSize,
-              fontWeight: TYPOGRAPHY.tileHeading.fontWeight,
-              lineHeight: TYPOGRAPHY.tileHeading.lineHeight,
-              color: COLORS.nearBlack,
-              margin: '0 0 24px 0',
-            }}>New Author</h3>
+        <div className="glass-modal-overlay" onClick={() => setShowAuthorModal(false)}>
+          <div className="glass-modal" onClick={e => e.stopPropagation()}>
+            <h3 className="glass-modal-title">New Author</h3>
 
             <AppleInput
               label="Author Name (Required)"
@@ -2219,42 +1706,12 @@ function BookFormPage() {
               style={{ marginBottom: '16px' }}
             />
 
-            <div style={{ marginBottom: '16px', width: '100%' }}>
-              <label style={{
-                fontFamily: TYPOGRAPHY.bodyEmphasis.fontFamily,
-                fontSize: TYPOGRAPHY.bodyEmphasis.fontSize,
-                fontWeight: TYPOGRAPHY.bodyEmphasis.fontWeight,
-                lineHeight: TYPOGRAPHY.bodyEmphasis.lineHeight,
-                letterSpacing: TYPOGRAPHY.bodyEmphasis.letterSpacing,
-                color: COLORS.nearBlack,
-                marginBottom: '8px',
-                display: 'block',
-              }}>Nation</label>
+            <div className="book-form-field" style={{ marginBottom: '16px' }}>
+              <label className="book-form-label">Nation</label>
               <select
                 value={authorFormData.nation}
                 onChange={(e) => setAuthorFormData(prev => ({ ...prev, nation: e.target.value }))}
-                style={{
-                  fontFamily: TYPOGRAPHY.body.fontFamily,
-                  fontSize: TYPOGRAPHY.body.fontSize,
-                  fontWeight: TYPOGRAPHY.body.fontWeight,
-                  lineHeight: TYPOGRAPHY.body.lineHeight,
-                  letterSpacing: TYPOGRAPHY.body.letterSpacing,
-                  color: COLORS.nearBlack,
-                  background: 'rgba(255,255,255,0.55)',
-                  border: 'none',
-                  borderRadius: '8px',
-                  padding: '12px 16px',
-                  width: '100%',
-                  outline: 'none',
-                  cursor: 'pointer',
-                  appearance: 'none',
-                  WebkitAppearance: 'none',
-                  backgroundImage: `url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L6 6L11 1' stroke='%231d1d1f' stroke-width='1.5'/%3E%3C/svg%3E")`,
-                  backgroundRepeat: 'no-repeat',
-                  backgroundPosition: 'right 16px center',
-                  paddingRight: '40px',
-                  boxSizing: 'border-box',
-                }}
+                className="book-form-input book-form-select"
               >
                 {nations.map(n => (
                   <option key={n} value={n}>{n}</option>
@@ -2262,42 +1719,12 @@ function BookFormPage() {
               </select>
             </div>
 
-            <div style={{ marginBottom: '16px', width: '100%' }}>
-              <label style={{
-                fontFamily: TYPOGRAPHY.bodyEmphasis.fontFamily,
-                fontSize: TYPOGRAPHY.bodyEmphasis.fontSize,
-                fontWeight: TYPOGRAPHY.bodyEmphasis.fontWeight,
-                lineHeight: TYPOGRAPHY.bodyEmphasis.lineHeight,
-                letterSpacing: TYPOGRAPHY.bodyEmphasis.letterSpacing,
-                color: COLORS.nearBlack,
-                marginBottom: '8px',
-                display: 'block',
-              }}>Dynasty</label>
+            <div className="book-form-field" style={{ marginBottom: '16px' }}>
+              <label className="book-form-label">Dynasty</label>
               <select
                 value={authorFormData.dynasty}
                 onChange={(e) => setAuthorFormData(prev => ({ ...prev, dynasty: e.target.value }))}
-                style={{
-                  fontFamily: TYPOGRAPHY.body.fontFamily,
-                  fontSize: TYPOGRAPHY.body.fontSize,
-                  fontWeight: TYPOGRAPHY.body.fontWeight,
-                  lineHeight: TYPOGRAPHY.body.lineHeight,
-                  letterSpacing: TYPOGRAPHY.body.letterSpacing,
-                  color: COLORS.nearBlack,
-                  background: 'rgba(255,255,255,0.55)',
-                  border: 'none',
-                  borderRadius: '8px',
-                  padding: '12px 16px',
-                  width: '100%',
-                  outline: 'none',
-                  cursor: 'pointer',
-                  appearance: 'none',
-                  WebkitAppearance: 'none',
-                  backgroundImage: `url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L6 6L11 1' stroke='%231d1d1f' stroke-width='1.5'/%3E%3C/svg%3E")`,
-                  backgroundRepeat: 'no-repeat',
-                  backgroundPosition: 'right 16px center',
-                  paddingRight: '40px',
-                  boxSizing: 'border-box',
-                }}
+                className="book-form-input book-form-select"
               >
                 <option value="">None</option>
                 {dynasties.map(d => (
@@ -2345,27 +1772,9 @@ function BookFormPage() {
       )}
 
       {showSeriesModal && createPortal(
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 1000,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: 'rgba(0,0,0,0.4)',
-        }} onClick={() => setShowSeriesModal(false)}>
-          <div style={{
-            background: '#fff',
-            borderRadius: '20px',
-            padding: '24px 28px',
-            width: Math.min(560, window.innerWidth - 32),
-            maxHeight: '80vh',
-            overflowY: 'auto',
-          }} onClick={e => e.stopPropagation()}>
-            <h3 style={{
-              fontFamily: TYPOGRAPHY.tileHeading.fontFamily,
-              fontSize: TYPOGRAPHY.tileHeading.fontSize,
-              fontWeight: TYPOGRAPHY.tileHeading.fontWeight,
-              lineHeight: TYPOGRAPHY.tileHeading.lineHeight,
-              color: COLORS.nearBlack,
-              margin: '0 0 24px 0',
-            }}>New Series</h3>
+        <div className="glass-modal-overlay" onClick={() => setShowSeriesModal(false)}>
+          <div className="glass-modal" onClick={e => e.stopPropagation()}>
+            <h3 className="glass-modal-title">New Series</h3>
 
             <AppleInput
               label="Series Name"
@@ -2408,18 +1817,10 @@ function BookFormPage() {
       )}
 
 
-      <footer style={{
-        background: COLORS.pureBlack,
-        color: 'rgba(255, 255, 255, 0.48)',
-        padding: '40px 24px',
-        textAlign: 'center',
-        fontFamily: TYPOGRAPHY.micro.fontFamily,
-        fontSize: TYPOGRAPHY.micro.fontSize,
-        letterSpacing: TYPOGRAPHY.micro.letterSpacing,
-      }}>
+      <footer className="book-form-footer">
         <Container>
-          <p style={{ margin: '0 0 8px 0' }}>Personal Library Management System</p>
-          <p style={{ margin: 0, opacity: 0.6 }}>Designed with Apple Design System principles</p>
+          <p>Personal Library Management System</p>
+          <p>Designed with Apple Design System principles</p>
         </Container>
       </footer>
     </div>

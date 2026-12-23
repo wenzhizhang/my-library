@@ -23,7 +23,9 @@ const BookListRow = ({
   const { isAuthenticated } = useAuth();
   const [showConfirm, setShowConfirm] = useState(false);
 
-  const handleView = () => navigate(`${LIBRARY_PATH}/books/${book.id}`);
+  const handleView = () => navigate(`${LIBRARY_PATH}/books/${book.id}`, {
+    state: { from: window.location.pathname + window.location.search },
+  });
 
   const handleEdit = (e) => {
     e.stopPropagation();
@@ -94,22 +96,12 @@ const BookListRow = ({
       </tr>
 
       {showConfirm && (
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 10001,
-          background: 'rgba(0,0,0,0.4)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
-        }} onClick={() => setShowConfirm(false)}>
-          <div style={{
-            background: '#fff',
-            borderRadius: 20, padding: '24px 28px',
-            width: Math.min(380, window.innerWidth - 32),
-            boxShadow: '0 25px 50px rgba(0,0,0,0.25)',
-            textAlign: 'center',
-          }} onClick={(e) => e.stopPropagation()}>
+        <div className="glass-modal-overlay" style={{ zIndex: 10001 }} onClick={() => setShowConfirm(false)}>
+          <div className="glass-modal glass-modal-sm" onClick={(e) => e.stopPropagation()}>
             <h3 style={{ margin: '0 0 8px', fontSize: 18 }}>
               {t('common.deleteConfirm')}
             </h3>
-            <p style={{ color: '#86868b', margin: '0 0 20px', fontSize: 15 }}>
+            <p className="glass-modal-text">
               {t('common.cannotUndo')}
             </p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>

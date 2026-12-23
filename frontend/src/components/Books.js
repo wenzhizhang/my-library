@@ -122,11 +122,11 @@ const Books = () => {
 
   const listColumns = ['', 'ISBN', t('books.sortTitle'), 'Author', 'Publisher', 'Category', 'Actions'];
 
-  const renderItem = (book, viewMode, cols) => {
+  const renderItem = (book, viewMode) => {
     if (viewMode === 'list') {
       return <BookListRow key={book.id} book={book} onDeleted={fetchBooks} />;
     }
-    return <BookCard key={book.id} book={book} onDelete={fetchBooks} compact={cols === '4' || cols === '5'} />;
+    return <BookCard key={book.id} book={book} onDelete={fetchBooks} />;
   };
 
   // Advanced search toolbar
@@ -186,7 +186,7 @@ const Books = () => {
     </>
   );
 
-  if (loading) return <div className="loading">{t('common.loading')}</div>;
+  if (loading && books.length === 0) return <div className="loading">{t('common.loading')}</div>;
 
   return (
     <>

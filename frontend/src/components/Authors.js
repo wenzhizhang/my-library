@@ -246,7 +246,7 @@ const Authors = () => {
     );
   };
 
-  if (loading) return <div className="loading">{t('common.loading')}</div>;
+  if (loading && authors.length === 0) return <div className="loading">{t('common.loading')}</div>;
 
   return (
     <>
@@ -280,66 +280,56 @@ const Authors = () => {
 
       {/* Create / Edit Modal */}
       {modalOpen && (
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 10000,
-          background: 'rgba(0,0,0,0.4)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
-        }} onClick={() => setModalOpen(false)}>
-          <div style={{
-            background: '#fff',
-            borderRadius: 20, padding: '24px 28px',
-            width: Math.min(560, window.innerWidth - 32),
-            maxHeight: '90vh', overflow: 'auto',
-            boxShadow: '0 25px 50px rgba(0,0,0,0.25)',
-          }} onClick={(e) => e.stopPropagation()}>
+        <div className="glass-modal-overlay" style={{ zIndex: 10000 }} onClick={() => setModalOpen(false)}>
+          <div className="glass-modal" onClick={(e) => e.stopPropagation()}>
             <h2 style={{ margin: '0 0 20px', fontSize: 22, fontWeight: 600 }}>
               {editingAuthor ? t('common.editEntity') + ' ' + t('authors.title') : t('common.createEntity') + ' ' + t('authors.title')}
             </h2>
             <form onSubmit={handleSave}>
               <div style={{ marginBottom: 14 }}>
-                <label style={{ display: 'block', marginBottom: 4, fontSize: 13, fontWeight: 600, color: '#1d1d1f' }}>
+                <label className="glass-label">
                   {t('authors.name')} <span style={{ color: '#ff3b30' }}>*</span>
                 </label>
                 <input type="text" value={formData.name} required
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  style={inputStyle} placeholder="e.g. 曹雪芹" />
+                  className="glass-input" placeholder="e.g. 曹雪芹" />
               </div>
               <div style={{ marginBottom: 14 }}>
-                <label style={labelStyle}>{t('authors.nameCn')}</label>
+                <label className="glass-label">{t('authors.nameCn')}</label>
                 <input type="text" value={formData.name_cn}
                   onChange={(e) => setFormData({ ...formData, name_cn: e.target.value })}
-                  style={inputStyle} placeholder="e.g. 曹雪芹" />
+                  className="glass-input" placeholder="e.g. 曹雪芹" />
               </div>
               <div style={{ display: 'flex', gap: 12, marginBottom: 14 }}>
                 <div style={{ flex: 1 }}>
-                  <label style={labelStyle}>{t('authors.nation')}</label>
+                  <label className="glass-label">{t('authors.nation')}</label>
                   <select value={formData.nation}
                     onChange={(e) => setFormData({ ...formData, nation: e.target.value })}
-                    style={inputStyle}>
+                    className="glass-input">
                     {nations.map(n => <option key={n} value={n}>{n}</option>)}
                   </select>
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={labelStyle}>{t('authors.dynasty')}</label>
+                  <label className="glass-label">{t('authors.dynasty')}</label>
                   <select value={formData.dynasty}
                     onChange={(e) => setFormData({ ...formData, dynasty: e.target.value })}
-                    style={inputStyle}>
+                    className="glass-input">
                     <option value="">{t('common.none')}</option>
                     {dynasties.map(d => <option key={d} value={d}>{d}</option>)}
                   </select>
                 </div>
               </div>
               <div style={{ marginBottom: 14 }}>
-                <label style={labelStyle}>{t('authors.introduction')}</label>
+                <label className="glass-label">{t('authors.introduction')}</label>
                 <textarea value={formData.intro} rows={4}
                   onChange={(e) => setFormData({ ...formData, intro: e.target.value })}
-                  style={{ ...inputStyle, resize: 'vertical' }} placeholder="Author biography..." />
+                  className="glass-input glass-textarea" placeholder="Author biography..." />
               </div>
               <div style={{ marginBottom: 20 }}>
-                <label style={labelStyle}>{t('authors.photoUrl')}</label>
+                <label className="glass-label">{t('authors.photoUrl')}</label>
                 <input type="text" value={formData.photo}
                   onChange={(e) => setFormData({ ...formData, photo: e.target.value })}
-                  style={inputStyle} placeholder="https://..." />
+                  className="glass-input" placeholder="https://..." />
               </div>
               <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
                 <button type="button" className="btn-pill-link"
@@ -356,22 +346,12 @@ const Authors = () => {
 
       {/* Delete Confirmation */}
       {confirmDelete && (
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 10001,
-          background: 'rgba(0,0,0,0.4)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
-        }} onClick={() => setConfirmDelete(null)}>
-          <div style={{
-            background: '#fff',
-            borderRadius: 20, padding: '24px 28px',
-            width: Math.min(560, window.innerWidth - 32),
-            boxShadow: '0 25px 50px rgba(0,0,0,0.25)',
-            textAlign: 'center',
-          }} onClick={(e) => e.stopPropagation()}>
+        <div className="glass-modal-overlay" style={{ zIndex: 10001 }} onClick={() => setConfirmDelete(null)}>
+          <div className="glass-modal" style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ margin: '0 0 8px', fontSize: 18 }}>
               {t('common.deleteConfirm')} &quot;{confirmDelete.name_cn || confirmDelete.name}&quot;?
             </h3>
-            <p style={{ color: '#86868b', margin: '0 0 20px', fontSize: 15 }}>
+            <p className="glass-modal-text">
               {t('common.cannotUndo')}
             </p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
@@ -384,22 +364,6 @@ const Authors = () => {
       )}
     </>
   );
-};
-
-const labelStyle = {
-  display: 'block', marginBottom: 4, fontSize: 13, fontWeight: 600, color: '#1d1d1f',
-};
-
-const inputStyle = {
-  width: '100%',
-  boxSizing: 'border-box',
-  border: 'none',
-  borderRadius: 8,
-  padding: '12px 16px',
-  background: 'rgba(0,0,0,0.04)',
-  fontSize: 16,
-  fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif',
-  outline: 'none',
 };
 
 export default Authors;

@@ -437,7 +437,9 @@
     "saving": "儲存中…",
     "saveFailed": "儲存失敗，請重試。",
     "authRequired": "需要登入後才能儲存背景設定。",
-    "currentBackground": "目前背景"
+    "currentBackground": "目前背景",
+    "uiSection": "介面風格",
+    "uiHint": "在 Liquid Glass 介面與改動前的經典介面之間切換，選擇會儲存在目前裝置。"
   },
   "wishlist": {
     "empty": "心願單中暫無圖書。新增圖書並標記為心願單即可。"

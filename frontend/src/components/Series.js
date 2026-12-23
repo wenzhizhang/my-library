@@ -213,7 +213,7 @@ const Series = () => {
     );
   };
 
-  if (loading) {
+  if (loading && series.length === 0) {
     return <div className="loading">Loading...</div>;
   }
 
@@ -249,43 +249,27 @@ const Series = () => {
 
       {/* ── Create / Edit Modal ─────────────────────────────── */}
       {modalOpen && (
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 10000,
-          background: 'rgba(0,0,0,0.4)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
-        }} onClick={() => setModalOpen(false)}>
-          <div style={{
-            background: '#fff',
-            borderRadius: 20, padding: '24px 28px',
-            width: Math.min(560, window.innerWidth - 32),
-            maxHeight: '90vh', overflow: 'auto',
-            boxShadow: '0 25px 50px rgba(0,0,0,0.25)',
-          }} onClick={(e) => e.stopPropagation()}>
+        <div className="glass-modal-overlay" style={{ zIndex: 10000 }} onClick={() => setModalOpen(false)}>
+          <div className="glass-modal" onClick={(e) => e.stopPropagation()}>
             <h2 style={{ margin: '0 0 20px', fontSize: 22, fontWeight: 600 }}>
               {editingItem ? t('series.edit') : t('series.create')}
             </h2>
             <form onSubmit={handleSave}>
               <div style={{ marginBottom: 14 }}>
-                <label style={{ display: 'block', marginBottom: 4, fontSize: 13, fontWeight: 600, color: '#1d1d1f' }}>
+                <label className="glass-label">
                   {t('common.name')} <span style={{ color: '#ff3b30' }}>*</span>
                 </label>
                 <input type="text" value={formData.name} required
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  style={{
-                    width: '100%', padding: '10px 12px', borderRadius: 12, border: '1px solid #d2d2d7',
-                    fontSize: 15, outline: 'none', boxSizing: 'border-box',
-                  }} placeholder="Series name" />
+                  className="glass-input" placeholder="Series name" />
               </div>
               <div style={{ marginBottom: 14 }}>
-                <label style={{ display: 'block', marginBottom: 4, fontSize: 13, fontWeight: 600, color: '#1d1d1f' }}>
+                <label className="glass-label">
                   {t('common.introduction')}
                 </label>
                 <textarea value={formData.intro} rows={4}
                   onChange={(e) => setFormData({ ...formData, intro: e.target.value })}
-                  style={{
-                    width: '100%', padding: '10px 12px', borderRadius: 12, border: '1px solid #d2d2d7',
-                    fontSize: 15, outline: 'none', boxSizing: 'border-box', resize: 'vertical',
-                  }} placeholder="Series introduction..." />
+                  className="glass-input glass-textarea" placeholder="Series introduction..." />
               </div>
               <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
                 <button type="button" className="btn-pill-link"
@@ -302,22 +286,12 @@ const Series = () => {
 
       {/* ── Delete Confirmation ─────────────────────────────── */}
       {confirmDelete && (
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 10001,
-          background: 'rgba(0,0,0,0.4)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
-        }} onClick={() => setConfirmDelete(null)}>
-          <div style={{
-            background: '#fff',
-            borderRadius: 20, padding: '24px 28px',
-            width: Math.min(560, window.innerWidth - 32),
-            boxShadow: '0 25px 50px rgba(0,0,0,0.25)',
-            textAlign: 'center',
-          }} onClick={(e) => e.stopPropagation()}>
+        <div className="glass-modal-overlay" style={{ zIndex: 10001 }} onClick={() => setConfirmDelete(null)}>
+          <div className="glass-modal" style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ margin: '0 0 8px', fontSize: 18 }}>
               Delete "{confirmDelete.name}"?
             </h3>
-            <p style={{ color: '#86868b', margin: '0 0 20px', fontSize: 15 }}>
+            <p className="glass-modal-text">
               {t('common.cannotUndo')}
             </p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>

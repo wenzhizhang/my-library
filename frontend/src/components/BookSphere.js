@@ -16,7 +16,9 @@ export default function BookSphere({ books }) {
         b.authors && b.authors.length ? b.authors.join(', ') : null,
         b.isbn ? `ISBN ${b.isbn}` : null,
       ].filter(Boolean).join(' · ')}
-      onSelect={(b) => navigate(`${LIBRARY_PATH}/books/${b.id}`)}
+      onSelect={(b) => navigate(`${LIBRARY_PATH}/books/${b.id}`, {
+        state: { from: window.location.pathname + window.location.search },
+      })}
     />
   );
 }

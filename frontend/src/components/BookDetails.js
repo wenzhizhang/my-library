@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../AuthContext';
 import { useTranslation } from 'react-i18next';
@@ -98,8 +98,17 @@ const InfoItem = ({ label, value, full = false, className = '' }) => {
 const BookDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { t } = useTranslation();
   const { isAuthenticated } = useAuth();
+
+  const backToList = () => {
+    if (location.state?.from) {
+      navigate(-1);
+    } else {
+      navigate(`${LIBRARY_PATH}/books`);
+    }
+  };
 
   const [book, setBook] = useState(null);
   const [similarBooks, setSimilarBooks] = useState([]);
@@ -215,7 +224,7 @@ const BookDetails = () => {
           </p>
           <button
             className="bd-back"
-            onClick={() => navigate(`${LIBRARY_PATH}/books`)}
+            onClick={backToList}
           >
             <span className="bd-back-arrow">←</span> {t('books.backToList')}
           </button>
@@ -237,7 +246,7 @@ const BookDetails = () => {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             <button
               className="btn-pill-link"
-              onClick={() => navigate(`${LIBRARY_PATH}/books`)}
+              onClick={backToList}
             >
               {t('books.backToList')}
             </button>
@@ -261,7 +270,9 @@ const BookDetails = () => {
               <>
                 <button
                   className="btn-pill-link"
-                  onClick={() => navigate(`${LIBRARY_PATH}/books/edit/${id}`)}
+                  onClick={() => navigate(`${LIBRARY_PATH}/books/edit/${id}`, {
+                    state: location.state,
+                  })}
                 >
                   {t('bookDetails.edit')}
                 </button>

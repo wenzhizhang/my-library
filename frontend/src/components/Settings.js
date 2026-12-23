@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { useBackground } from '../BackgroundContext';
 import { LIBRARY_PATH } from '../config';
+import UiThemeSwitcher from './UiThemeSwitcher';
 import './Settings.css';
 
 const Settings = () => {
@@ -18,6 +19,12 @@ const Settings = () => {
     <div className="settings-page">
       <div className="container">
         <h1 className="settings-title">{t('settings.title')}</h1>
+
+        <section className="settings-section">
+          <h2 className="settings-section-title">{t('settings.uiSection')}</h2>
+          <p className="settings-section-hint">{t('settings.uiHint')}</p>
+          <UiThemeSwitcher />
+        </section>
 
         <section className="settings-section">
           <h2 className="settings-section-title">{t('settings.backgroundSection')}</h2>

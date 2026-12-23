@@ -69,10 +69,12 @@ const Wishlist = () => {
 
   const listColumns = ['', 'ISBN', t('books.sortTitle'), 'Author', 'Publisher', ''];
 
-  const renderItem = (book, viewMode, cols) => {
+  const renderItem = (book, viewMode) => {
     if (viewMode === 'list') {
       return (
-        <tr key={book.id} onClick={() => navigate(`${LIBRARY_PATH}/books/${book.id}`)}>
+        <tr key={book.id} onClick={() => navigate(`${LIBRARY_PATH}/books/${book.id}`, {
+          state: { from: window.location.pathname + window.location.search },
+        })}>
           <td style={{ width: 48, padding: '6px 8px' }}>
             {book.thumb_image ? (
               <img src={`${MEDIA_BASE_URL}/${book.thumb_image}`} alt="" style={{ width: 40, height: 52, borderRadius: 3, objectFit: 'cover', display: 'block' }} />
@@ -98,10 +100,10 @@ const Wishlist = () => {
         </tr>
       );
     }
-    return <BookCard key={book.id} book={book} compact={cols === '4' || cols === '5'} />;
+    return <BookCard key={book.id} book={book} />;
   };
 
-  if (loading) return <div className="loading">{t('common.loading')}</div>;
+  if (loading && books.length === 0) return <div className="loading">{t('common.loading')}</div>;
 
   return (
     <PageLayout

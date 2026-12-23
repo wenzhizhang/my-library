@@ -92,11 +92,11 @@ const BookshelfDetails = () => {
 
   const listColumns = ['', 'ISBN', t('books.sortTitle'), 'Author', 'Publisher', 'Category', 'Actions'];
 
-  const renderItem = (book, viewMode, cols) => {
+  const renderItem = (book, viewMode) => {
     if (viewMode === 'list') {
       return <BookListRow key={book.id} book={book} onDeleted={() => fetchBooks(bookPage)} />;
     }
-    return <BookCard key={book.id} book={book} compact={cols === '4' || cols === '5'} />;
+    return <BookCard key={book.id} book={book} />;
   };
 
   if (loading) {

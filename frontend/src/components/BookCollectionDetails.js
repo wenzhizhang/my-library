@@ -134,7 +134,7 @@ const BookCollectionDetails = () => {
 
   const listColumns = ['', 'ISBN', t('books.sortTitle'), 'Author', 'Publisher', 'Category', 'Actions'];
 
-  const renderItem = (book, viewMode, cols) => {
+  const renderItem = (book, viewMode) => {
     if (viewMode === 'list') {
       return (
         <BookListRow
@@ -156,7 +156,6 @@ const BookCollectionDetails = () => {
         showCheckbox={manageMode}
         checked={selectedIds.has(book.id)}
         onCheckChange={handleCheckChange}
-        compact={cols === '4' || cols === '5'}
       />
     );
   };

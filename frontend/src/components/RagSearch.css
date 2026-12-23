@@ -1,38 +1,39 @@
-.ragsearch-section {
+/* Liquid Glass theme — scoped to non-classic UI. */
+:where(html:not(.ui-classic)) .ragsearch-section {
   padding: 24px 16px 48px;
 }
 
-.ragsearch-container {
+:where(html:not(.ui-classic)) .ragsearch-container {
   max-width: 960px;
   margin: 0 auto;
 }
 
-.ragsearch-header {
+:where(html:not(.ui-classic)) .ragsearch-header {
   display: flex;
   align-items: center;
   gap: 12px;
   margin-bottom: 8px;
 }
 
-.ragsearch-emoji {
+:where(html:not(.ui-classic)) .ragsearch-emoji {
   font-size: 28px;
 }
 
-.ragsearch-title {
+:where(html:not(.ui-classic)) .ragsearch-title {
   font-size: 28px;
   font-weight: 700;
   margin: 0;
   color: #1d1d1f;
 }
 
-.ragsearch-subtitle {
+:where(html:not(.ui-classic)) .ragsearch-subtitle {
   font-size: 14px;
   color: #86868b;
   margin: 0 0 24px 0;
 }
 
 /* ── Search box ── */
-.ragsearch-box {
+:where(html:not(.ui-classic)) .ragsearch-box {
   background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(12px);
   border-radius: 16px;
@@ -41,12 +42,12 @@
   margin-bottom: 24px;
 }
 
-.ragsearch-input-row {
+:where(html:not(.ui-classic)) .ragsearch-input-row {
   display: flex;
   gap: 8px;
 }
 
-.ragsearch-input {
+:where(html:not(.ui-classic)) .ragsearch-input {
   flex: 1;
   padding: 14px 18px;
   font-size: 16px;
@@ -58,16 +59,16 @@
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.ragsearch-input:focus {
+:where(html:not(.ui-classic)) .ragsearch-input:focus {
   border-color: #0071e3;
   box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15);
 }
 
-.ragsearch-input::placeholder {
+:where(html:not(.ui-classic)) .ragsearch-input::placeholder {
   color: #8e8e93;
 }
 
-.ragsearch-btn {
+:where(html:not(.ui-classic)) .ragsearch-btn {
   padding: 14px 28px;
   font-size: 15px;
   font-weight: 600;
@@ -80,28 +81,28 @@
   white-space: nowrap;
 }
 
-.ragsearch-btn:hover {
+:where(html:not(.ui-classic)) .ragsearch-btn:hover {
   background: #005fc7;
 }
 
-.ragsearch-btn:active {
+:where(html:not(.ui-classic)) .ragsearch-btn:active {
   transform: scale(0.97);
 }
 
-.ragsearch-btn:disabled {
+:where(html:not(.ui-classic)) .ragsearch-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
 /* ── Slider ── */
-.ragsearch-slider-row {
+:where(html:not(.ui-classic)) .ragsearch-slider-row {
   display: flex;
   align-items: center;
   gap: 12px;
   margin-top: 14px;
 }
 
-.ragsearch-slider-label {
+:where(html:not(.ui-classic)) .ragsearch-slider-label {
   font-size: 12px;
   font-weight: 500;
   color: #6e6e73;
@@ -109,7 +110,7 @@
   min-width: 52px;
 }
 
-.ragsearch-slider {
+:where(html:not(.ui-classic)) .ragsearch-slider {
   flex: 1;
   height: 4px;
   -webkit-appearance: none;
@@ -120,7 +121,7 @@
   cursor: pointer;
 }
 
-.ragsearch-slider::-webkit-slider-thumb {
+:where(html:not(.ui-classic)) .ragsearch-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 16px;
@@ -131,7 +132,7 @@
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
 }
 
-.ragsearch-slider-value {
+:where(html:not(.ui-classic)) .ragsearch-slider-value {
   font-size: 12px;
   font-weight: 600;
   color: #0071e3;
@@ -140,7 +141,7 @@
 }
 
 /* ── Status bar ── */
-.ragsearch-status {
+:where(html:not(.ui-classic)) .ragsearch-status {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -150,7 +151,7 @@
   min-height: 20px;
 }
 
-.ragsearch-status-dot {
+:where(html:not(.ui-classic)) .ragsearch-status-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -158,11 +159,11 @@
   display: inline-block;
 }
 
-.ragsearch-status-dot.off {
+:where(html:not(.ui-classic)) .ragsearch-status-dot.off {
   background: #8e8e93;
 }
 
-.ragsearch-model-badge {
+:where(html:not(.ui-classic)) .ragsearch-model-badge {
   margin-left: auto;
   font-size: 11px;
   padding: 2px 8px;
@@ -172,13 +173,13 @@
 }
 
 /* ── Results ── */
-.ragsearch-results {
+:where(html:not(.ui-classic)) .ragsearch-results {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.ragsearch-result-card {
+:where(html:not(.ui-classic)) .ragsearch-result-card {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -192,13 +193,13 @@
   border: 1px solid rgba(0, 0, 0, 0.04);
 }
 
-.ragsearch-result-card:hover {
+:where(html:not(.ui-classic)) .ragsearch-result-card:hover {
   background: rgba(255, 255, 255, 0.95);
   transform: translateY(-1px);
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
 }
 
-.ragsearch-result-score {
+:where(html:not(.ui-classic)) .ragsearch-result-score {
   flex-shrink: 0;
   width: 48px;
   height: 48px;
@@ -214,18 +215,18 @@
   line-height: 1.2;
 }
 
-.ragsearch-result-score-label {
+:where(html:not(.ui-classic)) .ragsearch-result-score-label {
   font-size: 9px;
   font-weight: 500;
   color: #6e6e73;
 }
 
-.ragsearch-result-body {
+:where(html:not(.ui-classic)) .ragsearch-result-body {
   flex: 1;
   min-width: 0;
 }
 
-.ragsearch-result-title {
+:where(html:not(.ui-classic)) .ragsearch-result-title {
   font-size: 15px;
   font-weight: 600;
   color: #1d1d1f;
@@ -235,7 +236,7 @@
   text-overflow: ellipsis;
 }
 
-.ragsearch-result-authors {
+:where(html:not(.ui-classic)) .ragsearch-result-authors {
   font-size: 13px;
   color: #86868b;
   white-space: nowrap;
@@ -243,24 +244,24 @@
   text-overflow: ellipsis;
 }
 
-.ragsearch-empty {
+:where(html:not(.ui-classic)) .ragsearch-empty {
   text-align: center;
   padding: 60px 20px;
   color: #8e8e93;
 }
 
-.ragsearch-empty-icon {
+:where(html:not(.ui-classic)) .ragsearch-empty-icon {
   font-size: 48px;
   margin-bottom: 12px;
 }
 
-.ragsearch-empty-text {
+:where(html:not(.ui-classic)) .ragsearch-empty-text {
   font-size: 16px;
   font-weight: 500;
   margin: 0 0 6px;
 }
 
-.ragsearch-empty-hint {
+:where(html:not(.ui-classic)) .ragsearch-empty-hint {
   font-size: 13px;
   color: #aeaeb2;
   margin: 0;
@@ -271,7 +272,7 @@
   to { transform: rotate(360deg); }
 }
 
-.ragsearch-loading {
+:where(html:not(.ui-classic)) .ragsearch-loading {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -281,7 +282,7 @@
   font-size: 14px;
 }
 
-.ragsearch-spinner {
+:where(html:not(.ui-classic)) .ragsearch-spinner {
   width: 20px;
   height: 20px;
   border: 2.5px solid #e8e8ed;
@@ -291,11 +292,117 @@
 }
 
 /* ── Error ── */
-.ragsearch-error {
+:where(html:not(.ui-classic)) .ragsearch-error {
   text-align: center;
   padding: 20px;
   color: #ff3b30;
   font-size: 14px;
   background: rgba(255, 59, 48, 0.06);
   border-radius: 12px;
+}
+
+/* ============================================================
+   Liquid Glass restyle
+   ============================================================ */
+:where(html:not(.ui-classic)) .ragsearch-title {
+  color: var(--lg-ink);
+  font-family: var(--lg-font-display);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+:where(html:not(.ui-classic)) .ragsearch-subtitle {
+  color: var(--lg-ink-2);
+}
+
+:where(html:not(.ui-classic)) .ragsearch-box {
+  background: var(--lg-glass);
+  border: 1px solid var(--lg-glass-border);
+  border-radius: 26px;
+  box-shadow: var(--lg-shadow), var(--lg-glass-edge);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  padding: 24px;
+}
+
+:where(html:not(.ui-classic)) .ragsearch-input {
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.52);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  color: var(--lg-ink);
+}
+
+:where(html:not(.ui-classic)) .ragsearch-input:focus {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(10, 132, 255, 0.55);
+  box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.16);
+}
+
+:where(html:not(.ui-classic)) .ragsearch-input::placeholder {
+  color: rgba(11, 18, 32, 0.38);
+}
+
+:where(html:not(.ui-classic)) .ragsearch-btn {
+  border-radius: 999px;
+  background: var(--lg-accent-gradient);
+  box-shadow: 0 8px 22px rgba(10, 132, 255, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+:where(html:not(.ui-classic)) .ragsearch-btn:hover {
+  background: var(--lg-accent-gradient-hover);
+}
+
+:where(html:not(.ui-classic)) .ragsearch-slider-label,:where(html:not(.ui-classic)) .ragsearch-status {
+  color: var(--lg-ink-2);
+}
+
+:where(html:not(.ui-classic)) .ragsearch-slider {
+  background: rgba(11, 18, 32, 0.16);
+}
+
+:where(html:not(.ui-classic)) .ragsearch-slider::-webkit-slider-thumb {
+  background: var(--lg-accent);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 8px rgba(31, 38, 135, 0.25);
+}
+
+:where(html:not(.ui-classic)) .ragsearch-slider-value,:where(html:not(.ui-classic)) .ragsearch-model-badge {
+  color: var(--lg-accent-deep);
+}
+
+:where(html:not(.ui-classic)) .ragsearch-model-badge {
+  border-radius: 999px;
+  background: rgba(10, 132, 255, 0.12);
+}
+
+:where(html:not(.ui-classic)) .ragsearch-result-card {
+  background: var(--lg-glass);
+  border: 1px solid var(--lg-glass-border);
+  border-radius: 20px;
+  box-shadow: 0 4px 16px rgba(31, 38, 135, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+
+:where(html:not(.ui-classic)) .ragsearch-result-card:hover {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.76), rgba(255, 255, 255, 0.46));
+  box-shadow: 0 12px 30px rgba(31, 38, 135, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+:where(html:not(.ui-classic)) .ragsearch-result-score {
+  border-radius: 14px;
+  background: rgba(10, 132, 255, 0.12);
+  color: var(--lg-accent-deep);
+}
+
+@media (max-width: 768px) {
+  :where(html:not(.ui-classic)) .ragsearch-box,:where(html:not(.ui-classic)) .ragsearch-result-card {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(255, 255, 255, 0.76);
+  }
 }
