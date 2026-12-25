@@ -38,11 +38,15 @@ object Spacing {
  * Corner radii, from one family: small on inner elements, larger on the container that holds them.
  * Buttons and text fields share `medium` so nothing reads as a different design language.
  */
+internal val CardCornerRadius = 16.dp
+
+internal val MediumCornerRadius = 12.dp
+
 internal val AppShapes =
   Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
+    extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    medium = RoundedCornerShape(MediumCornerRadius),
+    large = RoundedCornerShape(CardCornerRadius),
+    extraLarge = RoundedCornerShape(20.dp),
   )

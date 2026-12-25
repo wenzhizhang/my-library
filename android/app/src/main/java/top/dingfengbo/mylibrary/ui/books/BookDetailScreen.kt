@@ -22,18 +22,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,7 +40,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,14 +53,26 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import top.dingfengbo.mylibrary.R
 import top.dingfengbo.mylibrary.ui.common.AppTopBar
+import top.dingfengbo.mylibrary.api.models.BookCard
 import top.dingfengbo.mylibrary.api.models.BookResponse
 import top.dingfengbo.mylibrary.data.AppContainer
 import top.dingfengbo.mylibrary.theme.IdentifierTextStyle
+import top.dingfengbo.mylibrary.theme.MediumCornerRadius
 import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.theme.statusColors
 import top.dingfengbo.mylibrary.ui.common.DetailLoadError
 import top.dingfengbo.mylibrary.ui.common.DetailSkeleton
+import top.dingfengbo.mylibrary.ui.common.GlassAlertDialog
+import top.dingfengbo.mylibrary.ui.common.GlassButton
+import top.dingfengbo.mylibrary.ui.common.GlassButtonTone
+import top.dingfengbo.mylibrary.ui.common.GlassCard
+import top.dingfengbo.mylibrary.ui.common.GlassIconButton
+import top.dingfengbo.mylibrary.ui.common.GlassNotice
+import top.dingfengbo.mylibrary.ui.common.GlassOutlinedButton
+import top.dingfengbo.mylibrary.ui.common.GlassTag
+import top.dingfengbo.mylibrary.ui.common.GlassTone
 import top.dingfengbo.mylibrary.ui.common.errorMessage
+import top.dingfengbo.mylibrary.ui.common.glassSurface
 import top.dingfengbo.mylibrary.ui.common.rememberHaptics
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,7 +82,7 @@ fun BookDetailScreen(
     bookId: Int,
     onBack: () -> Unit,
     onEdit: (Int) -> Unit,
-    onOpenBook: (Int) -> Unit,
+    onOpenBook: (Int, CardMorphOrigin) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: BookDetailViewModel = viewModel {
         BookDetailViewModel(container.bookRepository, container.libraryEvents, bookId)
@@ -101,6 +110,7 @@ fun BookDetailScreen(
     }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             AppTopBar(
                 title = {
@@ -112,7 +122,7 @@ fun BookDetailScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    GlassIconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.common_back),
@@ -121,7 +131,7 @@ fun BookDetailScreen(
                 },
                 actions = {
                     if (ui.book != null) {
-                        IconButton(onClick = { onEdit(bookId) }) {
+                        GlassIconButton(onClick = { onEdit(bookId) }) {
                             Icon(
                                 imageVector = Icons.Default.Edit,
                                 contentDescription = stringResource(R.string.book_detail_edit),
@@ -163,20 +173,48 @@ fun BookDetailScreen(
 
     if (confirmingDelete) {
         val title = ui.book?.let { it.titleCn.ifBlank { it.title } }.orEmpty()
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { confirmingDelete = false },
             title = { Text(stringResource(R.string.book_detail_delete_confirm_title)) },
             text = { Text(stringResource(R.string.book_detail_delete_confirm_message, title)) },
             confirmButton = {
-                TextButton(onClick = {
-                    confirmingDelete = false
-                    viewModel.delete()
-                }) { Text(stringResource(R.string.book_detail_delete)) }
+                GlassButton(
+                    tone = GlassButtonTone.Danger,
+                    onClick = {
+                        confirmingDelete = false
+                        viewModel.delete()
+                    },
+                ) { Text(stringResource(R.string.book_detail_delete)) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmingDelete = false }) { Text(stringResource(R.string.common_cancel)) }
             },
         )
+    }
+}
+
+@Composable
+internal fun SimilarBookContent(
+    card: BookCard,
+    sharedCount: Int?,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.padding(Spacing.xs)) {
+        BookCover(card.thumbImage, Modifier.fillMaxWidth().aspectRatio(1f))
+        Spacer(Modifier.height(Spacing.xs))
+        Text(
+            text = card.titleCn?.takeIf { it.isNotBlank() } ?: card.title.orEmpty(),
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        sharedCount?.let { count ->
+            Text(
+                text = stringResource(R.string.book_detail_shared_tags, count),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -189,7 +227,7 @@ private fun BookDetailContent(
     similar: List<top.dingfengbo.mylibrary.data.model.SimilarBookHit>,
     onArchive: () -> Unit,
     onDelete: () -> Unit,
-    onOpenBook: (Int) -> Unit,
+    onOpenBook: (Int, CardMorphOrigin) -> Unit,
     onCopyIsbn: (String) -> Unit,
     contentPadding: PaddingValues,
 ) {
@@ -199,7 +237,14 @@ private fun BookDetailContent(
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         item {
-            Row(Modifier.fillMaxWidth()) {
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.extraLarge,
+                tone = GlassTone.Strong,
+                elevation = 16.dp,
+                contentPadding = PaddingValues(Spacing.lg),
+            ) {
+                Row(Modifier.fillMaxWidth()) {
                 BookCover(book.thumbImage, Modifier.size(120.dp))
                 Spacer(Modifier.width(Spacing.lg))
                 Column(Modifier.weight(1f)) {
@@ -229,6 +274,7 @@ private fun BookDetailContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                }
                 }
             }
         }
@@ -295,28 +341,46 @@ private fun BookDetailContent(
         if (similar.isNotEmpty()) {
             item { SectionHeader(R.string.book_detail_similar) }
             item {
+                val cornerPx = with(LocalDensity.current) { MediumCornerRadius.toPx() }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     items(similar, key = { it.id ?: 0 }) { hit ->
+                        val bounds = remember(hit.id) { CardBounds() }
+                        val card = BookCard(
+                            id = hit.id,
+                            title = hit.title,
+                            titleCn = hit.titleCn,
+                            thumbImage = hit.thumbImage,
+                        )
                         Column(
-                            Modifier.width(84.dp).clickable(enabled = hit.id != null) {
-                                hit.id?.let(onOpenBook)
-                            }
-                        ) {
-                            BookCover(hit.thumbImage, Modifier.fillMaxWidth().aspectRatio(1f))
-                            Spacer(Modifier.height(Spacing.xs))
-                            Text(
-                                text = hit.titleCn?.takeIf { it.isNotBlank() } ?: hit.title.orEmpty(),
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            hit.sharedCount?.let { count ->
-                                Text(
-                                    text = stringResource(R.string.book_detail_shared_tags, count),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            Modifier
+                                .width(98.dp)
+                                .onGloballyPositioned { bounds.rect = it.boundsInRoot() }
+                                .glassSurface(
+                                    shape = MaterialTheme.shapes.medium,
+                                    tone = GlassTone.Regular,
+                                    elevation = 8.dp,
                                 )
-                            }
+                                .clickable(enabled = hit.id != null) {
+                                    hit.id?.let { id ->
+                                        onOpenBook(
+                                            id,
+                                            CardMorphOrigin(
+                                                bookId = id,
+                                                bounds = bounds.rect,
+                                                cornerRadiusPx = cornerPx,
+                                                card = card,
+                                                layout = CardMorphLayout.Similar,
+                                                sharedCount = hit.sharedCount,
+                                            ),
+                                        )
+                                    }
+                                }
+                        ) {
+                            SimilarBookContent(
+                                card = card,
+                                sharedCount = hit.sharedCount,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
                 }
@@ -324,17 +388,19 @@ private fun BookDetailContent(
         }
 
         item {
-            Column(Modifier.fillMaxWidth().padding(top = Spacing.lg)) {
+            Column(Modifier.fillMaxWidth().padding(top = Spacing.lg, bottom = Spacing.lg)) {
                 if (actionError != null) {
-                    Text(
-                        text = errorMessage(actionError) ?: "",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                    GlassNotice(color = MaterialTheme.colorScheme.error) {
+                        Text(
+                            text = errorMessage(actionError) ?: "",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                     Spacer(Modifier.height(Spacing.sm))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                    OutlinedButton(
+                    GlassOutlinedButton(
                         onClick = onArchive,
                         // `archived` is this screen's own flag: the loaded book only stops saying
                         // `archived = false` after a reload, which used to leave the button armed
@@ -342,9 +408,10 @@ private fun BookDetailContent(
                         enabled = !working && !archived && book.archived != true,
                         modifier = Modifier.weight(1f),
                     ) { Text(stringResource(R.string.book_detail_archive)) }
-                    Button(
+                    GlassButton(
                         onClick = onDelete,
                         enabled = !working,
+                        tone = GlassButtonTone.Danger,
                         modifier = Modifier.weight(1f),
                     ) {
                         Icon(
@@ -393,17 +460,7 @@ private fun StatusChips(book: BookResponse, archived: Boolean) {
 
 @Composable
 private fun StatusChip(label: String, tint: Color) {
-    Surface(
-        color = tint.copy(alpha = 0.16f),
-        contentColor = tint,
-        shape = MaterialTheme.shapes.small,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
-        )
-    }
+    GlassTag(text = label, color = tint)
 }
 
 /** The reading-state tints from the palette; anything the backend adds reads as "no state yet". */
@@ -420,15 +477,12 @@ private fun readStateTint(state: String): Color =
 /** A section title with its divider, for sections whose body is not a list of detail rows. */
 @Composable
 private fun SectionHeader(titleRes: Int) {
-    Column(Modifier.fillMaxWidth().padding(top = Spacing.lg, bottom = Spacing.xs)) {
-        HorizontalDivider()
-        Spacer(Modifier.height(Spacing.sm))
-        Text(
-            text = stringResource(titleRes),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
+    Text(
+        text = stringResource(titleRes),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.fillMaxWidth().padding(top = Spacing.lg, bottom = Spacing.xs),
+    )
 }
 
 /**
@@ -447,21 +501,26 @@ private fun DetailSection(
 ) {
     val visible = entries.filter { !it.second.isNullOrBlank() }
     if (visible.isEmpty()) return
-    Column(Modifier.fillMaxWidth().padding(top = Spacing.lg, bottom = Spacing.xs)) {
-        HorizontalDivider()
-        Spacer(Modifier.height(Spacing.sm))
+    Column(Modifier.fillMaxWidth().padding(top = Spacing.lg)) {
         Text(
             text = stringResource(titleRes),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = Spacing.xs, bottom = Spacing.xs),
         )
-        Spacer(Modifier.height(Spacing.xs))
-        visible.forEach { (labelRes, value) ->
-            DetailRow(
-                labelRes = labelRes,
-                value = value,
-                onCopy = if (labelRes == R.string.book_detail_field_isbn) onCopyIsbn else null,
-            )
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            tone = GlassTone.Regular,
+            elevation = 8.dp,
+            contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs),
+        ) {
+            visible.forEach { (labelRes, value) ->
+                DetailRow(
+                    labelRes = labelRes,
+                    value = value,
+                    onCopy = if (labelRes == R.string.book_detail_field_isbn) onCopyIsbn else null,
+                )
+            }
         }
     }
 }

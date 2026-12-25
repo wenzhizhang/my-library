@@ -32,6 +32,17 @@ interface BooksApi {
     }
 
     /**
+    * enum for parameter sortOrder
+    */
+    @Serializable
+    enum class SortOrderApiBooksArchivedGet(val value: kotlin.String) {
+        @SerialName(value = "asc") ASC("asc"),
+        @SerialName(value = "desc") DESC("desc")
+    ;
+        override fun toString(): String = value
+    }
+
+    /**
      * GET api/books/archived
      * List archived books (archived&#x3D;true, paginated)
      * No in_wish filter — a book that is both wishlisted and archived shows up here.
@@ -44,7 +55,7 @@ interface BooksApi {
      * @return [BookListPage]
      */
     @GET("api/books/archived")
-    suspend fun apiBooksArchivedGet(@Query("page") page: kotlin.Int? = 1, @Query("limit") limit: kotlin.Int? = 10, @Query("sort_by") sortBy: SortByApiBooksArchivedGet? = SortByApiBooksArchivedGet.TITLE): BookListPage
+    suspend fun apiBooksArchivedGet(@Query("page") page: kotlin.Int? = 1, @Query("limit") limit: kotlin.Int? = 10, @Query("sort_by") sortBy: SortByApiBooksArchivedGet? = SortByApiBooksArchivedGet.TITLE, @Query("sort_order") sortOrder: SortOrderApiBooksArchivedGet? = null): BookListPage
 
     /**
      * PUT api/books/{book_id}/archive
@@ -130,6 +141,17 @@ interface BooksApi {
     }
 
     /**
+    * enum for parameter sortOrder
+    */
+    @Serializable
+    enum class SortOrderApiBooksGet(val value: kotlin.String) {
+        @SerialName(value = "asc") ASC("asc"),
+        @SerialName(value = "desc") DESC("desc")
+    ;
+        override fun toString(): String = value
+    }
+
+    /**
      * GET api/books
      * List books (paginated)
      * Returns books with in_wish&#x3D;false AND archived&#x3D;false only. Items are the slim card shape (not BookResponse).
@@ -152,7 +174,7 @@ interface BooksApi {
      * @return [BookListPage]
      */
     @GET("api/books")
-    suspend fun apiBooksGet(@Query("page") page: kotlin.Int? = 1, @Query("limit") limit: kotlin.Int? = 10, @Query("sort_by") sortBy: SortByApiBooksGet? = SortByApiBooksGet.TITLE, @Query("isbn") isbn: kotlin.String? = null, @Query("title") title: kotlin.String? = null, @Query("author") author: kotlin.String? = null, @Query("publisher") publisher: kotlin.String? = null, @Query("tag") tag: kotlin.String? = null, @Query("q") q: kotlin.String? = null, @Query("min_price") minPrice: java.math.BigDecimal? = null, @Query("max_price") maxPrice: java.math.BigDecimal? = null, @Query("purchase_year") purchaseYear: kotlin.Int? = null, @Query("purchase_month") purchaseMonth: kotlin.Int? = null): BookListPage
+    suspend fun apiBooksGet(@Query("page") page: kotlin.Int? = 1, @Query("limit") limit: kotlin.Int? = 10, @Query("sort_by") sortBy: SortByApiBooksGet? = SortByApiBooksGet.TITLE, @Query("sort_order") sortOrder: SortOrderApiBooksGet? = null, @Query("isbn") isbn: kotlin.String? = null, @Query("title") title: kotlin.String? = null, @Query("author") author: kotlin.String? = null, @Query("publisher") publisher: kotlin.String? = null, @Query("tag") tag: kotlin.String? = null, @Query("q") q: kotlin.String? = null, @Query("min_price") minPrice: java.math.BigDecimal? = null, @Query("max_price") maxPrice: java.math.BigDecimal? = null, @Query("purchase_year") purchaseYear: kotlin.Int? = null, @Query("purchase_month") purchaseMonth: kotlin.Int? = null): BookListPage
 
     /**
      * POST api/books
@@ -215,6 +237,17 @@ interface BooksApi {
     }
 
     /**
+    * enum for parameter sortOrder
+    */
+    @Serializable
+    enum class SortOrderApiBooksWishlistGet(val value: kotlin.String) {
+        @SerialName(value = "asc") ASC("asc"),
+        @SerialName(value = "desc") DESC("desc")
+    ;
+        override fun toString(): String = value
+    }
+
+    /**
      * GET api/books/wishlist
      * List wishlist books (in_wish&#x3D;true, paginated)
      * 
@@ -227,6 +260,6 @@ interface BooksApi {
      * @return [BookListPage]
      */
     @GET("api/books/wishlist")
-    suspend fun apiBooksWishlistGet(@Query("page") page: kotlin.Int? = 1, @Query("limit") limit: kotlin.Int? = 10, @Query("sort_by") sortBy: SortByApiBooksWishlistGet? = SortByApiBooksWishlistGet.CREATED_AT): BookListPage
+    suspend fun apiBooksWishlistGet(@Query("page") page: kotlin.Int? = 1, @Query("limit") limit: kotlin.Int? = 10, @Query("sort_by") sortBy: SortByApiBooksWishlistGet? = SortByApiBooksWishlistGet.CREATED_AT, @Query("sort_order") sortOrder: SortOrderApiBooksWishlistGet? = null): BookListPage
 
 }

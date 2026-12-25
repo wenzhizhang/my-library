@@ -28,20 +28,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,7 +52,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
+import top.dingfengbo.mylibrary.ui.common.GlassSpinner
 import top.dingfengbo.mylibrary.R
 import top.dingfengbo.mylibrary.data.LibraryEvents.ListRequest
 import top.dingfengbo.mylibrary.ui.common.AppTopBar
@@ -74,18 +75,27 @@ import top.dingfengbo.mylibrary.data.MediaUrls
 import top.dingfengbo.mylibrary.data.model.CatalogEntity
 import top.dingfengbo.mylibrary.data.model.BookScope
 import top.dingfengbo.mylibrary.data.model.BookSort
+import top.dingfengbo.mylibrary.data.model.BookSortOrder
+import top.dingfengbo.mylibrary.theme.CardCornerRadius
 import top.dingfengbo.mylibrary.theme.NumericTextStyle
 import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.ui.common.BookListSkeleton
 import top.dingfengbo.mylibrary.ui.common.EmptyState
 import top.dingfengbo.mylibrary.ui.common.ErrorState
+import top.dingfengbo.mylibrary.ui.common.GlassBottomSheet
+import top.dingfengbo.mylibrary.ui.common.GlassFilterChip
+import top.dingfengbo.mylibrary.ui.common.GlassSegmentedControl
+import top.dingfengbo.mylibrary.ui.common.GlassSheetItem
+import top.dingfengbo.mylibrary.ui.common.GlassIconButton
+import top.dingfengbo.mylibrary.ui.common.GlassTone
 import top.dingfengbo.mylibrary.ui.common.errorMessage
+import top.dingfengbo.mylibrary.ui.common.glassSurface
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookListScreen(
     container: AppContainer,
-    onOpenBook: (Int) -> Unit,
+    onOpenBook: (Int, CardMorphOrigin) -> Unit,
     onCreateBook: () -> Unit,
     onOpenCatalog: (CatalogEntity) -> Unit,
     onOpenCollections: () -> Unit,
@@ -101,6 +111,8 @@ fun BookListScreen(
     // Search is a mode the button below opens, not a fixture at the top of the list.
     var searchActive by rememberSaveable { mutableStateOf(false) }
     val searchFocus = remember { FocusRequester() }
+    val density = LocalDensity.current
+    val cardCornerPx = with(density) { CardCornerRadius.toPx() }
     val leaveSearch = {
         searchActive = false
         viewModel.onSearchTextChange("")
@@ -150,14 +162,14 @@ fun BookListScreen(
                     // The listings are switched from Mine now, so a listing the reader is standing in
                     // needs a way back to the whole library that is not the system back gesture.
                     when {
-                        searchActive -> IconButton(onClick = leaveSearch) {
+                        searchActive -> GlassIconButton(onClick = leaveSearch) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.common_back),
                             )
                         }
 
-                        ui.scope != BookScope.All -> IconButton(
+                        ui.scope != BookScope.All -> GlassIconButton(
                             onClick = { viewModel.onScopeChange(BookScope.All) },
                         ) {
                             Icon(
@@ -168,7 +180,7 @@ fun BookListScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { catalogMenu = true }) {
+                    GlassIconButton(onClick = { catalogMenu = true }) {
                         Icon(
                             imageVector = Icons.Default.Menu,
                             contentDescription = stringResource(R.string.catalog_menu),
@@ -197,24 +209,36 @@ fun BookListScreen(
 
             // The sort control takes the whole row. Sharing it with the two buttons below wrapped
             // "Added" and "Series" onto two lines on a 320dp screen.
-            SingleChoiceSegmentedButtonRow(
+            GlassSegmentedControl(
+                options = BookSort.entries,
+                selected = ui.query.sort,
+                onSelect = viewModel::onSortChange,
+                onReselect = viewModel::onSortChange,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
-            ) {
-                val sorts = BookSort.entries
-                sorts.forEachIndexed { index, sort ->
-                    SegmentedButton(
-                        selected = ui.query.sort == sort,
-                        onClick = { viewModel.onSortChange(sort) },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = sorts.size),
-                    ) {
-                        Text(stringResource(sort.labelRes), style = MaterialTheme.typography.labelMedium)
+                label = { sort -> stringResource(sort.labelRes) },
+                trailing = { sort ->
+                    if (sort == ui.query.sort) {
+                        val ascending = ui.query.order == BookSortOrder.Ascending
+                        Icon(
+                            imageVector = if (ascending) Icons.Default.KeyboardArrowUp
+                            else Icons.Default.KeyboardArrowDown,
+                            contentDescription = stringResource(
+                                if (ascending) R.string.books_sort_ascending
+                                else R.string.books_sort_descending
+                            ),
+                            tint = LocalContentColor.current,
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
-                }
-            }
+                },
+            )
 
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.sm),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
                 Text(
                     text = pluralStringResource(R.plurals.books_count, ui.totalBooks, ui.totalBooks),
@@ -225,17 +249,25 @@ fun BookListScreen(
                 )
                 // The list/grid switch belongs with the other "how am I looking at this" choices,
                 // not in the bar of destinations.
-                TextButton(onClick = viewModel::onToggleView) {
-                    Text(stringResource(if (ui.grid) R.string.books_view_list else R.string.books_view_grid))
+                GlassFilterChip(selected = false, onClick = viewModel::onToggleView) {
+                    Text(
+                        text = stringResource(if (ui.grid) R.string.books_view_list else R.string.books_view_grid),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
                 }
                 if (ui.supportsFilters) {
-                    TextButton(onClick = { viewModel.onFilterSheetOpenChange(true) }) {
+                    GlassFilterChip(
+                        selected = ui.query.hasFilters,
+                        onClick = { viewModel.onFilterSheetOpenChange(true) },
+                    ) {
                         Text(
-                            if (ui.query.hasFilters) {
-                                stringResource(R.string.books_filter_active, ui.query.filterCount)
-                            } else {
-                                stringResource(R.string.books_filter)
-                            }
+                            text =
+                                if (ui.query.hasFilters) {
+                                    stringResource(R.string.books_filter_active, ui.query.filterCount)
+                                } else {
+                                    stringResource(R.string.books_filter)
+                                },
+                            style = MaterialTheme.typography.labelMedium,
                         )
                     }
                 }
@@ -272,26 +304,39 @@ fun BookListScreen(
                     )
                 } else {
                     LazyVerticalGrid(
-                        columns = if (ui.grid) GridCells.Adaptive(minSize = 108.dp) else GridCells.Fixed(1),
+                        columns = if (ui.grid) GridCells.Adaptive(minSize = 112.dp) else GridCells.Fixed(1),
                         state = gridState,
                         contentPadding = PaddingValues(Spacing.md),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         items(ui.books, key = { it.id ?: 0 }) { book ->
+                            val bounds = remember(book.id) { CardBounds() }
+                            val open = {
+                                val id = book.id
+                                if (id != null) {
+                                    onOpenBook(
+                                        id,
+                                        CardMorphOrigin(
+                                            bookId = id,
+                                            bounds = bounds.rect,
+                                            cornerRadiusPx = cardCornerPx,
+                                            card = book,
+                                            layout =
+                                                if (ui.grid) CardMorphLayout.Grid
+                                                else CardMorphLayout.Row,
+                                        ),
+                                    )
+                                }
+                            }
+                            val cardModifier = Modifier
+                                .animateItem()
+                                .onGloballyPositioned { bounds.rect = it.boundsInRoot() }
                             if (ui.grid) {
-                                BookGridItem(
-                                    book = book,
-                                    onClick = { book.id?.let(onOpenBook) },
-                                    modifier = Modifier.animateItem(),
-                                )
+                                BookGridItem(book = book, onClick = open, modifier = cardModifier)
                             } else {
-                                BookRowItem(
-                                    book = book,
-                                    onClick = { book.id?.let(onOpenBook) },
-                                    modifier = Modifier.animateItem(),
-                                )
+                                BookRowItem(book = book, onClick = open, modifier = cardModifier)
                             }
                         }
 
@@ -300,7 +345,7 @@ fun BookListScreen(
                                 // A load-more spinner stays inline and small: the rows above it are
                                 // still the point of the screen.
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                                    CircularProgressIndicator(Modifier.size(Spacing.xl), strokeWidth = 2.dp)
+                                    GlassSpinner(Modifier.size(Spacing.xl), strokeWidth = 2.dp)
                                 }
                             }
                         }
@@ -319,35 +364,32 @@ fun BookListScreen(
     }
 
     if (catalogMenu) {
-        ModalBottomSheet(onDismissRequest = { catalogMenu = false }) {
-            Column(Modifier.fillMaxWidth().padding(bottom = Spacing.xxl)) {
-                listOf(
-                    stringResource(R.string.collections_title) to onOpenCollections,
-                    stringResource(R.string.plans_title) to onOpenPlans,
-                ).forEach { (label, open) ->
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                catalogMenu = false
-                                open()
-                            }
-                            .padding(horizontal = Spacing.xl, vertical = Spacing.md),
-                    )
-                }
+        GlassBottomSheet(onDismissRequest = { catalogMenu = false }) {
+            Column(
+                Modifier.fillMaxWidth().padding(top = Spacing.xs, bottom = Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                GlassSheetItem(
+                    label = stringResource(R.string.collections_title),
+                    onClick = {
+                        catalogMenu = false
+                        onOpenCollections()
+                    },
+                )
+                GlassSheetItem(
+                    label = stringResource(R.string.plans_title),
+                    onClick = {
+                        catalogMenu = false
+                        onOpenPlans()
+                    },
+                )
                 CatalogEntity.entries.forEach { entity ->
-                    Text(
-                        text = stringResource(entity.titleRes),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                catalogMenu = false
-                                onOpenCatalog(entity)
-                            }
-                            .padding(horizontal = Spacing.xl, vertical = Spacing.md),
+                    GlassSheetItem(
+                        label = stringResource(entity.titleRes),
+                        onClick = {
+                            catalogMenu = false
+                            onOpenCatalog(entity)
+                        },
                     )
                 }
             }
@@ -394,17 +436,22 @@ private fun ListStatus(
 
 @Composable
 internal fun BookRowItem(book: BookCard, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
+    BookRowContent(
+        book = book,
         modifier = modifier
             .fillMaxWidth()
-            // Clickable before the padding, so the whole row is the touch target and the ripple
-            // reaches the edges; Spacing.xs keeps the cover on the same 16dp gutter as the
-            // skeleton, which gets the rest from the grid's own content padding.
-            .clickable(onClick = onClick)
-            .padding(Spacing.xs),
+            .glassSurface(shape = MaterialTheme.shapes.large, tone = GlassTone.Regular, elevation = 10.dp)
+            .clickable(onClick = onClick),
+    )
+}
+
+@Composable
+internal fun BookRowContent(book: BookCard, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.padding(horizontal = Spacing.md, vertical = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BookCover(book.thumbImage, Modifier.size(56.dp))
+        BookCover(book.thumbImage, Modifier.size(60.dp))
         Spacer(Modifier.width(Spacing.md))
         Column(Modifier.weight(1f)) {
             BookTitles(book)
@@ -414,15 +461,30 @@ internal fun BookRowItem(book: BookCard, onClick: () -> Unit, modifier: Modifier
 
 @Composable
 internal fun BookGridItem(book: BookCard, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.clickable(onClick = onClick).padding(Spacing.xs)) {
+    BookGridContent(
+        book = book,
+        modifier = modifier
+            .fillMaxWidth()
+            .glassSurface(shape = MaterialTheme.shapes.large, tone = GlassTone.Regular, elevation = 10.dp)
+            .clickable(onClick = onClick),
+    )
+}
+
+@Composable
+internal fun BookGridContent(book: BookCard, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.padding(Spacing.sm)) {
         BookCover(book.thumbImage, Modifier.fillMaxWidth().aspectRatio(1f))
         Spacer(Modifier.height(Spacing.sm))
         BookTitles(book, compact = true)
     }
 }
 
+internal class CardBounds {
+    var rect: Rect = Rect.Zero
+}
+
 @Composable
-private fun BookTitles(book: BookCard, compact: Boolean = false) {
+internal fun BookTitles(book: BookCard, compact: Boolean = false) {
     Text(
         text = book.displayTitle(),
         style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium,

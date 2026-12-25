@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,11 +31,6 @@ import top.dingfengbo.mylibrary.ui.books.ReadState
 /**
  * Row for the slim book shapes (`BookSimple`, `ReadingPlanBookSimple`) that collection and plan
  * endpoints return — the full `BookCard` row does not fit them.
- *
- * @param readState the API's own value ("unread", "reading"…); only reading plans carry one, so it
- *   is optional and the row is otherwise identical in both lists.
- * @param removing the remove is already in flight. The action helper in the view model drops a
- *   second remove, so the row has to say so rather than look like it ignored the tap.
  */
 @Composable
 fun SimpleBookRow(
@@ -52,20 +45,62 @@ fun SimpleBookRow(
     removing: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier
+    SimpleBookRowContent(
+        title = title,
+        titleCn = titleCn,
+        thumbImage = thumbImage,
+        authors = authors,
+        readState = readState,
+        modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(enabled = id != null, onClick = onClick)
-            .padding(vertical = Spacing.sm),
+            .heightIn(min = 56.dp)
+            .glassSurface(shape = MaterialTheme.shapes.large, tone = GlassTone.Regular, elevation = 8.dp)
+            .clickable(enabled = id != null, onClick = onClick),
+        trailing = if (onRemove != null) {
+            {
+                if (removing) {
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                        GlassSpinner(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    }
+                } else {
+                    GlassIconButton(onClick = onRemove, size = 40.dp) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = stringResource(R.string.picker_remove),
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        } else {
+            null
+        },
+    )
+}
+
+/** The row body without its glass shell, shared by the list row and the card-to-page hand-off. */
+@Composable
+fun SimpleBookRowContent(
+    title: String?,
+    titleCn: String?,
+    thumbImage: String?,
+    authors: List<String>?,
+    readState: String? = null,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier.padding(horizontal = Spacing.md, vertical = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BookCover(thumbImage, Modifier.size(44.dp))
+        BookCover(thumbImage, Modifier.size(48.dp))
         Spacer(Modifier.width(Spacing.md))
         Column(Modifier.weight(1f)) {
             Text(
                 text = titleCn?.takeIf { it.isNotBlank() } ?: title.orEmpty(),
                 style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -88,21 +123,7 @@ fun SimpleBookRow(
                 )
             }
         }
-        if (onRemove != null) {
-            if (removing) {
-                // Same footprint as the button it replaces: the row does not resize mid-request.
-                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                }
-            } else {
-                IconButton(onClick = onRemove) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.picker_remove),
-                    )
-                }
-            }
-        }
+        trailing?.invoke()
     }
 }
 

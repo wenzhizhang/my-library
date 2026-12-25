@@ -22,12 +22,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -117,7 +114,7 @@ fun RefPickerDialog(
     val showError = !loading && error != null
     val showEmpty = !loading && error == null && results.isEmpty() && !offerCreate
 
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         // The kind goes in the title: "作者" alone does not say what the dialog wants from the
         // reader, and the same dialog serves seven different lists.
@@ -144,7 +141,7 @@ fun RefPickerDialog(
                     Box(
                         Modifier.fillMaxWidth().padding(Spacing.lg),
                         contentAlignment = Alignment.Center,
-                    ) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
+                    ) { GlassSpinner(Modifier.size(20.dp), strokeWidth = 2.dp) }
                 }
                 AnimatedVisibility(showError, enter = enter, exit = exit) {
                     ErrorState(
@@ -183,7 +180,6 @@ fun RefPickerDialog(
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                             }
-                            HorizontalDivider()
                         }
                     }
                     if (picked.isNotEmpty()) {
@@ -248,7 +244,9 @@ fun RefPickerDialog(
         },
         confirmButton = {
             if (multi) {
-                TextButton(onClick = { onConfirm(picked) }) { Text(stringResource(R.string.ref_done)) }
+                GlassButton(onClick = { onConfirm(picked) }) {
+                    Text(stringResource(R.string.ref_done))
+                }
             }
         },
         dismissButton = {
@@ -270,7 +268,7 @@ private fun NewEntityDialog(
     var error by remember { mutableStateOf<Throwable?>(null) }
     val scope = rememberCoroutineScope()
 
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.ref_create_title, stringResource(titleRes))) },
         text = {
@@ -280,12 +278,12 @@ private fun NewEntityDialog(
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
                 fieldLabelRes.forEachIndexed { index, labelRes ->
-                    OutlinedTextField(
+                    GlassTextField(
                         value = values[index],
                         onValueChange = { text ->
                             values = values.toMutableList().also { it[index] = text }
                         },
-                        label = { Text(stringResource(labelRes)) },
+                        label = stringResource(labelRes),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -300,7 +298,7 @@ private fun NewEntityDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            GlassButton(
                 enabled = values.all { it.isNotBlank() } && !working,
                 onClick = {
                     working = true
@@ -314,7 +312,11 @@ private fun NewEntityDialog(
             ) {
                 // In-flight lives in the button that started it, so the dialog keeps its height.
                 if (working) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    GlassSpinner(
+                        Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = LocalContentColor.current,
+                    )
                 } else {
                     Text(stringResource(R.string.ref_create_confirm))
                 }

@@ -5,6 +5,9 @@ import top.dingfengbo.mylibrary.api.apis.BooksApi
 import top.dingfengbo.mylibrary.api.apis.BooksApi.SortByApiBooksArchivedGet
 import top.dingfengbo.mylibrary.api.apis.BooksApi.SortByApiBooksGet
 import top.dingfengbo.mylibrary.api.apis.BooksApi.SortByApiBooksWishlistGet
+import top.dingfengbo.mylibrary.api.apis.BooksApi.SortOrderApiBooksArchivedGet
+import top.dingfengbo.mylibrary.api.apis.BooksApi.SortOrderApiBooksGet
+import top.dingfengbo.mylibrary.api.apis.BooksApi.SortOrderApiBooksWishlistGet
 import top.dingfengbo.mylibrary.api.apis.ISBNApi
 import top.dingfengbo.mylibrary.api.models.BookCreation
 import top.dingfengbo.mylibrary.api.models.BookResponse
@@ -14,6 +17,7 @@ import top.dingfengbo.mylibrary.data.model.BookPage
 import top.dingfengbo.mylibrary.data.model.BookQuery
 import top.dingfengbo.mylibrary.data.model.BookScope
 import top.dingfengbo.mylibrary.data.model.BookSort
+import top.dingfengbo.mylibrary.data.model.BookSortOrder
 import top.dingfengbo.mylibrary.data.model.SimilarBookHit
 import top.dingfengbo.mylibrary.data.net.ApiErrors
 
@@ -38,6 +42,7 @@ class BookRepository(
                 page = page,
                 limit = limit,
                 sortBy = query.sort.forAll(),
+                sortOrder = query.order.forAll(),
                 isbn = null,
                 title = query.title.orNull(),
                 author = query.author.orNull(),
@@ -51,10 +56,20 @@ class BookRepository(
             )
 
             BookScope.Wishlist ->
-                api.apiBooksWishlistGet(page = page, limit = limit, sortBy = query.sort.forWishlist())
+                api.apiBooksWishlistGet(
+                    page = page,
+                    limit = limit,
+                    sortBy = query.sort.forWishlist(),
+                    sortOrder = query.order.forWishlist(),
+                )
 
             BookScope.Archived ->
-                api.apiBooksArchivedGet(page = page, limit = limit, sortBy = query.sort.forArchived())
+                api.apiBooksArchivedGet(
+                    page = page,
+                    limit = limit,
+                    sortBy = query.sort.forArchived(),
+                    sortOrder = query.order.forArchived(),
+                )
         }
         BookPage(
             books = result.books.orEmpty(),
@@ -114,6 +129,21 @@ class BookRepository(
         BookSort.Title -> SortByApiBooksArchivedGet.TITLE
         BookSort.CreatedAt -> SortByApiBooksArchivedGet.CREATED_AT
         BookSort.Series -> SortByApiBooksArchivedGet.BOOK_SERIES
+    }
+
+    private fun BookSortOrder.forAll(): SortOrderApiBooksGet = when (this) {
+        BookSortOrder.Ascending -> SortOrderApiBooksGet.ASC
+        BookSortOrder.Descending -> SortOrderApiBooksGet.DESC
+    }
+
+    private fun BookSortOrder.forWishlist(): SortOrderApiBooksWishlistGet = when (this) {
+        BookSortOrder.Ascending -> SortOrderApiBooksWishlistGet.ASC
+        BookSortOrder.Descending -> SortOrderApiBooksWishlistGet.DESC
+    }
+
+    private fun BookSortOrder.forArchived(): SortOrderApiBooksArchivedGet = when (this) {
+        BookSortOrder.Ascending -> SortOrderApiBooksArchivedGet.ASC
+        BookSortOrder.Descending -> SortOrderApiBooksArchivedGet.DESC
     }
 
     companion object {

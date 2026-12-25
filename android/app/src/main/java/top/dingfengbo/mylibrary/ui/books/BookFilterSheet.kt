@@ -9,15 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +23,10 @@ import top.dingfengbo.mylibrary.R
 import top.dingfengbo.mylibrary.data.model.BookQuery
 import top.dingfengbo.mylibrary.theme.NumericTextStyle
 import top.dingfengbo.mylibrary.theme.Spacing
+import top.dingfengbo.mylibrary.ui.common.GlassBottomSheet
+import top.dingfengbo.mylibrary.ui.common.GlassButton
+import top.dingfengbo.mylibrary.ui.common.GlassOutlinedButton
+import top.dingfengbo.mylibrary.ui.common.GlassTextField
 
 /**
  * Advanced filters for the "all books" listing, in a sheet so they cost no screen space while the
@@ -39,7 +36,6 @@ import top.dingfengbo.mylibrary.theme.Spacing
  * apply/reset pair is pinned to the bottom: the reader never has to scroll back up to commit a
  * filter they just set.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookFilterSheet(
     initial: BookQuery,
@@ -47,10 +43,9 @@ fun BookFilterSheet(
     onDismiss: () -> Unit,
 ) {
     var draft by remember(initial) { mutableStateOf(initial) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val active = draft.filterCount
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    GlassBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth()) {
             Text(
                 // The count is the same wording the list's filter button uses, so the number the
@@ -136,17 +131,22 @@ fun BookFilterSheet(
                 }
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = Spacing.lg, vertical = Spacing.md),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                OutlinedButton(onClick = { draft = draft.cleared() }, modifier = Modifier.weight(1f)) {
+                GlassOutlinedButton(
+                    onClick = { draft = draft.cleared() },
+                    modifier = Modifier.weight(1f),
+                ) {
                     Text(stringResource(R.string.books_reset))
                 }
-                Button(onClick = { onApply(draft) }, modifier = Modifier.weight(1f)) {
+                GlassButton(
+                    onClick = { onApply(draft) },
+                    modifier = Modifier.weight(1f),
+                ) {
                     Text(stringResource(R.string.books_apply))
                 }
             }
@@ -178,10 +178,10 @@ private fun FilterField(
     modifier: Modifier = Modifier,
     number: Boolean = false,
 ) {
-    OutlinedTextField(
+    GlassTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(label) },
+        label = label,
         singleLine = true,
         // Filter values are compared against numbers, so they line up as figures rather than prose.
         textStyle = if (number) MaterialTheme.typography.bodyLarge.merge(NumericTextStyle)

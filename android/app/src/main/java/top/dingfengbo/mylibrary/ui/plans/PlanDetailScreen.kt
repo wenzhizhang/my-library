@@ -19,8 +19,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -40,6 +38,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.math.BigDecimal
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import top.dingfengbo.mylibrary.ui.books.CardMorphOrigin
+import top.dingfengbo.mylibrary.ui.books.CardMorphLayout
+import top.dingfengbo.mylibrary.ui.books.CardBounds
+import top.dingfengbo.mylibrary.theme.CardCornerRadius
+import top.dingfengbo.mylibrary.api.models.BookCard
 import top.dingfengbo.mylibrary.R
 import top.dingfengbo.mylibrary.ui.common.AppTopBar
 import top.dingfengbo.mylibrary.data.AppContainer
@@ -47,13 +53,17 @@ import top.dingfengbo.mylibrary.data.model.BookQuery
 import top.dingfengbo.mylibrary.data.model.BookScope
 import top.dingfengbo.mylibrary.theme.NumericTextStyle
 import top.dingfengbo.mylibrary.theme.Spacing
-import top.dingfengbo.mylibrary.theme.statusColors
 import top.dingfengbo.mylibrary.ui.common.BookPickerDialog
 import top.dingfengbo.mylibrary.ui.common.DeleteConfirmDialog
 import top.dingfengbo.mylibrary.ui.common.DetailActionFooter
 import top.dingfengbo.mylibrary.ui.common.DetailLoadError
 import top.dingfengbo.mylibrary.ui.common.DetailSkeleton
 import top.dingfengbo.mylibrary.ui.common.DialogField
+import top.dingfengbo.mylibrary.ui.common.GlassCard
+import top.dingfengbo.mylibrary.ui.common.GlassIconButton
+import top.dingfengbo.mylibrary.ui.common.GlassOutlinedButton
+import top.dingfengbo.mylibrary.ui.common.GlassProgressBar
+import top.dingfengbo.mylibrary.ui.common.GlassTone
 import top.dingfengbo.mylibrary.ui.common.SimpleBookRow
 import top.dingfengbo.mylibrary.ui.common.TextFieldsDialog
 
@@ -63,13 +73,14 @@ fun PlanDetailScreen(
     container: AppContainer,
     planId: Int,
     onBack: () -> Unit,
-    onOpenBook: (Int) -> Unit,
+    onOpenBook: (Int, CardMorphOrigin) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PlanDetailViewModel = viewModel {
         PlanDetailViewModel(container.readingPlanRepository, container.libraryEvents, planId)
     },
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val cardCornerPx = with(LocalDensity.current) { CardCornerRadius.toPx() }
     var editing by remember { mutableStateOf(false) }
     var addingBooks by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
@@ -79,6 +90,7 @@ fun PlanDetailScreen(
     }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             AppTopBar(
                 title = {
@@ -89,7 +101,7 @@ fun PlanDetailScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    GlassIconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.common_back),
@@ -122,56 +134,65 @@ fun PlanDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
                 item {
-                    Column(Modifier.fillMaxWidth()) {
-                        plan.progress?.let { progress ->
-                            PlanProgressLine(progress)
-                            Spacer(Modifier.height(Spacing.xs))
-                        }
-                        val dates = listOfNotNull(plan.startDate?.take(10), plan.endDate?.take(10))
-                            .joinToString(" – ")
-                        if (dates.isNotBlank()) {
-                            Text(
-                                text = dates,
-                                style = MaterialTheme.typography.labelSmall.merge(NumericTextStyle),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        plan.intro?.takeIf { it.isNotBlank() }?.let { intro ->
-                            Spacer(Modifier.height(Spacing.sm))
-                            Text(intro, style = MaterialTheme.typography.bodyMedium)
-                        }
-                        Spacer(Modifier.height(Spacing.sm))
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            val bookCount = plan.totalBooks ?: plan.books?.size ?: 0
-                            Text(
-                                // A plural, not a string: "1 books" in English is a defect the
-                                // reader sees on every one-book collection.
-                                text = pluralStringResource(
-                                    R.plurals.books_count,
-                                    bookCount,
-                                    bookCount,
-                                ),
-                                style = MaterialTheme.typography.labelSmall.merge(NumericTextStyle),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            TextButton(onClick = { addingBooks = true }) {
-                                Icon(
-                                    imageVector = Icons.Default.Add,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                    GlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.extraLarge,
+                        tone = GlassTone.Strong,
+                        elevation = 16.dp,
+                        contentPadding = PaddingValues(Spacing.lg),
+                    ) {
+                        Column(Modifier.fillMaxWidth()) {
+                            plan.progress?.let { progress ->
+                                PlanProgressLine(progress)
+                                Spacer(Modifier.height(Spacing.xs))
+                            }
+                            val dates = listOfNotNull(plan.startDate?.take(10), plan.endDate?.take(10))
+                                .joinToString(" – ")
+                            if (dates.isNotBlank()) {
+                                Text(
+                                    text = dates,
+                                    style = MaterialTheme.typography.labelSmall.merge(NumericTextStyle),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                                Spacer(Modifier.width(Spacing.xs))
-                                Text(stringResource(R.string.collections_add_books))
+                            }
+                            plan.intro?.takeIf { it.isNotBlank() }?.let { intro ->
+                                Spacer(Modifier.height(Spacing.sm))
+                                Text(intro, style = MaterialTheme.typography.bodyMedium)
+                            }
+                            Spacer(Modifier.height(Spacing.sm))
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                val bookCount = plan.totalBooks ?: plan.books?.size ?: 0
+                                Text(
+                                    // A plural, not a string: "1 books" in English is a defect the
+                                    // reader sees on every one-book collection.
+                                    text = pluralStringResource(
+                                        R.plurals.books_count,
+                                        bookCount,
+                                        bookCount,
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall.merge(NumericTextStyle),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                GlassOutlinedButton(onClick = { addingBooks = true }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Add,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(Spacing.xs))
+                                    Text(stringResource(R.string.collections_add_books))
+                                }
                             }
                         }
                     }
                 }
 
                 items(plan.books.orEmpty(), key = { it.id ?: 0 }) { book ->
+                    val bounds = remember(book.id) { CardBounds() }
                     SimpleBookRow(
                         id = book.id,
                         title = book.title,
@@ -179,11 +200,34 @@ fun PlanDetailScreen(
                         thumbImage = book.thumbImage,
                         authors = book.authors,
                         readState = book.readState,
-                        onClick = { book.id?.let(onOpenBook) },
+                        onClick = {
+                            val id = book.id
+                            if (id != null) {
+                                onOpenBook(
+                                    id,
+                                    CardMorphOrigin(
+                                        bookId = id,
+                                        bounds = bounds.rect,
+                                        cornerRadiusPx = cardCornerPx,
+                                        card = BookCard(
+                                            id = id,
+                                            title = book.title,
+                                            titleCn = book.titleCn,
+                                            thumbImage = book.thumbImage,
+                                            authors = book.authors,
+                                        ),
+                                        layout = CardMorphLayout.Simple,
+                                        readState = book.readState,
+                                    ),
+                                )
+                            }
+                        },
                         onRemove = { book.id?.let(viewModel::removeBook) },
                         // Only the row that started the remove says so; the others are untouched.
                         removing = book.id != null && ui.removingBookId == book.id,
-                        modifier = Modifier.animateItem(),
+                        modifier = Modifier
+                            .animateItem()
+                            .onGloballyPositioned { bounds.rect = it.boundsInRoot() },
                     )
                 }
 
@@ -256,9 +300,8 @@ fun PlanDetailScreen(
 private fun PlanProgressLine(progress: BigDecimal) {
     val fraction = progress.toFloat().div(100f).coerceIn(0f, 1f)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        LinearProgressIndicator(
-            progress = { fraction },
-            color = statusColors().read,
+        GlassProgressBar(
+            progress = fraction,
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(Spacing.sm))

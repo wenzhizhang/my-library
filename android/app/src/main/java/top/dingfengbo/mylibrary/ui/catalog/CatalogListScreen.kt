@@ -21,15 +21,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -48,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import top.dingfengbo.mylibrary.ui.common.GlassSpinner
 import top.dingfengbo.mylibrary.R
 import top.dingfengbo.mylibrary.ui.common.AppTopBar
 import top.dingfengbo.mylibrary.data.AppContainer
@@ -58,7 +54,12 @@ import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.ui.common.BookListSkeleton
 import top.dingfengbo.mylibrary.ui.common.EmptyState
 import top.dingfengbo.mylibrary.ui.common.ErrorState
+import top.dingfengbo.mylibrary.ui.common.GlassFab
+import top.dingfengbo.mylibrary.ui.common.GlassIconButton
+import top.dingfengbo.mylibrary.ui.common.GlassTone
+import top.dingfengbo.mylibrary.ui.common.SearchField
 import top.dingfengbo.mylibrary.ui.common.errorMessage
+import top.dingfengbo.mylibrary.ui.common.glassSurface
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,11 +83,12 @@ fun CatalogListScreen(
     }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             AppTopBar(
                 title = { Text(stringResource(entity.titleRes)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    GlassIconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.common_back),
@@ -96,11 +98,11 @@ fun CatalogListScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { creating = true }) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = null)
-                Spacer(Modifier.width(Spacing.sm))
-                Text(stringResource(R.string.catalog_add))
-            }
+            GlassFab(
+                onClick = { creating = true },
+                icon = Icons.Default.Add,
+                label = stringResource(R.string.catalog_add),
+            )
         },
         modifier = modifier,
     ) { padding ->
@@ -112,25 +114,11 @@ fun CatalogListScreen(
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             Column(Modifier.fillMaxSize()) {
-                OutlinedTextField(
-                    value = ui.query,
-                    onValueChange = viewModel::onQueryChange,
-                    placeholder = { Text(stringResource(R.string.catalog_search_hint)) },
-                    singleLine = true,
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (ui.query.isNotEmpty()) {
-                            IconButton(onClick = { viewModel.onQueryChange("") }) {
-                                Icon(
-                                    imageVector = Icons.Default.Clear,
-                                    contentDescription = stringResource(R.string.common_clear),
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Spacing.lg, vertical = Spacing.xs),
+                SearchField(
+                    query = ui.query,
+                    onQueryChange = viewModel::onQueryChange,
+                    hintRes = R.string.catalog_search_hint,
+                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs),
                 )
 
                 LazyColumn(
@@ -179,7 +167,7 @@ fun CatalogListScreen(
                                 Modifier.fillMaxWidth().padding(Spacing.md),
                                 horizontalArrangement = Arrangement.Center,
                             ) {
-                                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                                GlassSpinner(Modifier.size(20.dp), strokeWidth = 2.dp)
                             }
                         }
                     }
@@ -222,21 +210,27 @@ private fun CatalogRow(
     Row(
         modifier
             .fillMaxWidth()
+            .padding(horizontal = Spacing.md, vertical = Spacing.xs)
+            .glassSurface(
+                shape = MaterialTheme.shapes.large,
+                tone = GlassTone.Regular,
+                elevation = 8.dp,
+            )
             .clickable(onClick = onClick)
-            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+            .padding(horizontal = Spacing.md, vertical = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer),
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = entity.markerIcon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(22.dp),
             )
         }

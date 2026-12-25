@@ -22,8 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -95,7 +93,7 @@ fun BookPickerDialog(
     val showError = !loading && error != null
     val showEmpty = !loading && error == null && results.isEmpty()
 
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.picker_books_title)) },
         text = {
@@ -110,7 +108,7 @@ fun BookPickerDialog(
                     Box(
                         Modifier.fillMaxWidth().padding(Spacing.lg),
                         contentAlignment = Alignment.Center,
-                    ) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
+                    ) { GlassSpinner(Modifier.size(20.dp), strokeWidth = 2.dp) }
                 }
                 AnimatedVisibility(showError, enter = enter, exit = exit) {
                     ErrorState(
@@ -197,7 +195,7 @@ fun BookPickerDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            GlassButton(
                 enabled = picked.isNotEmpty(),
                 onClick = { onConfirm(picked.toList()) },
             ) { Text(stringResource(R.string.picker_add_selected, picked.size)) }

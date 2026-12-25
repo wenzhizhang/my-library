@@ -24,6 +24,7 @@ import top.dingfengbo.mylibrary.data.LibraryEvents
 import top.dingfengbo.mylibrary.data.model.BookQuery
 import top.dingfengbo.mylibrary.data.model.BookScope
 import top.dingfengbo.mylibrary.data.model.BookSort
+import top.dingfengbo.mylibrary.data.model.BookSortOrder
 
 /**
  * Runs the list screen's state machine for real: paging, the search debounce, and the rule that
@@ -197,10 +198,57 @@ class BookListViewModelTest {
 
         viewModel.onSortChange(BookSort.Series)
         awaitRequests(2)
+        val url = server.takeRequest().requestUrl!!
 
         assertEquals(BookSort.Series, viewModel.ui.value.query.sort)
-        assertEquals("book_series", server.takeRequest().requestUrl!!.queryParameter("sort_by"))
+        assertEquals(BookSortOrder.Ascending, viewModel.ui.value.query.order)
+        assertEquals("book_series", url.queryParameter("sort_by"))
+        assertEquals("asc", url.queryParameter("sort_order"))
     }
+
+    @Test
+    fun `reselecting the current sort toggles direction and switching resets to the field default`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            page(books = emptyList(), totalPages = 1, totalBooks = 0) // initial
+            val viewModel = viewModel()
+            awaitRequests(1)
+            val initial = server.takeRequest().requestUrl!!
+            assertEquals("title", initial.queryParameter("sort_by"))
+            assertEquals("asc", initial.queryParameter("sort_order"))
+
+            page(books = emptyList(), totalPages = 1, totalBooks = 0)
+            viewModel.onSortChange(BookSort.Title)
+            awaitRequests(2)
+            val toggled = server.takeRequest().requestUrl!!
+            assertEquals(BookSortOrder.Descending, viewModel.ui.value.query.order)
+            assertEquals("title", toggled.queryParameter("sort_by"))
+            assertEquals("desc", toggled.queryParameter("sort_order"))
+
+            page(books = emptyList(), totalPages = 1, totalBooks = 0)
+            viewModel.onSortChange(BookSort.Title)
+            awaitRequests(3)
+            val toggledBack = server.takeRequest().requestUrl!!
+            assertEquals(BookSortOrder.Ascending, viewModel.ui.value.query.order)
+            assertEquals("asc", toggledBack.queryParameter("sort_order"))
+
+            page(books = emptyList(), totalPages = 1, totalBooks = 0)
+            viewModel.onSortChange(BookSort.CreatedAt)
+            awaitRequests(4)
+            val createdAt = server.takeRequest().requestUrl!!
+            assertEquals(BookSort.CreatedAt, viewModel.ui.value.query.sort)
+            assertEquals(BookSortOrder.Descending, viewModel.ui.value.query.order)
+            assertEquals("created_at", createdAt.queryParameter("sort_by"))
+            assertEquals("desc", createdAt.queryParameter("sort_order"))
+
+            page(books = emptyList(), totalPages = 1, totalBooks = 0)
+            viewModel.onSortChange(BookSort.Series)
+            awaitRequests(5)
+            val series = server.takeRequest().requestUrl!!
+            assertEquals(BookSort.Series, viewModel.ui.value.query.sort)
+            assertEquals(BookSortOrder.Ascending, viewModel.ui.value.query.order)
+            assertEquals("book_series", series.queryParameter("sort_by"))
+            assertEquals("asc", series.queryParameter("sort_order"))
+        }
 
     @Test
     fun `a reset from the filter sheet keeps the term the search box shows`() = runTest(mainDispatcherRule.dispatcher) {

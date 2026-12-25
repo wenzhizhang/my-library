@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,15 +25,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,9 +46,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import top.dingfengbo.mylibrary.ui.common.GlassSpinner
 import top.dingfengbo.mylibrary.R
 import top.dingfengbo.mylibrary.data.AuthRepository
 import top.dingfengbo.mylibrary.theme.Spacing
+import top.dingfengbo.mylibrary.ui.common.GlassBrandMark
+import top.dingfengbo.mylibrary.ui.common.GlassButton
+import top.dingfengbo.mylibrary.ui.common.GlassCard
+import top.dingfengbo.mylibrary.ui.common.GlassNotice
+import top.dingfengbo.mylibrary.ui.common.GlassSegmentedControl
+import top.dingfengbo.mylibrary.ui.common.GlassTextField
+import top.dingfengbo.mylibrary.ui.common.GlassTone
 import top.dingfengbo.mylibrary.ui.common.errorMessage
 
 @Composable
@@ -104,181 +107,187 @@ internal fun AuthContent(
                 .safeDrawingPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Spacing.xxl, vertical = Spacing.xxxl),
+                .padding(horizontal = Spacing.xl, vertical = Spacing.xxl),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // This screen is the first thing the app says, so it introduces the app before asking for
-        // anything: the name at display weight, then one line about what is behind it.
+        // anything: brand mark, name at display weight, then one line about what is behind it.
+        GlassBrandMark(size = 76.dp)
+        Spacer(Modifier.height(Spacing.lg))
         Text(
             text = stringResource(R.string.app_name),
             style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(Spacing.sm))
         Text(
             text = stringResource(R.string.auth_tagline),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Spacer(Modifier.height(Spacing.xxxl))
-
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            SegmentedButton(
-                selected = ui.mode == AuthMode.Login,
-                onClick = { onModeChange(AuthMode.Login) },
-                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.auth_login_tab))
-            }
-            SegmentedButton(
-                selected = ui.mode == AuthMode.Register,
-                onClick = { onModeChange(AuthMode.Register) },
-                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.auth_register_tab))
-            }
-        }
-
         Spacer(Modifier.height(Spacing.xxl))
 
-        if (expired) {
-            Surface(
-                color = MaterialTheme.colorScheme.errorContainer,
-                shape = MaterialTheme.shapes.small,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(Modifier.padding(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Warning,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.size(20.dp),
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            tone = GlassTone.Strong,
+            elevation = 20.dp,
+            contentPadding = PaddingValues(Spacing.xl),
+        ) {
+            GlassSegmentedControl(
+                options = listOf(AuthMode.Login, AuthMode.Register),
+                selected = ui.mode,
+                onSelect = onModeChange,
+                label = { mode ->
+                    stringResource(
+                        if (mode == AuthMode.Login) R.string.auth_login_tab
+                        else R.string.auth_register_tab
                     )
-                    Spacer(Modifier.width(Spacing.md))
-                    Text(
-                        text = stringResource(R.string.auth_expired),
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        style = MaterialTheme.typography.bodyMedium,
+                },
+            )
+
+            if (expired) {
+                Spacer(Modifier.height(Spacing.md))
+                GlassNotice(color = MaterialTheme.colorScheme.error) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(Modifier.width(Spacing.sm))
+                        Text(
+                            text = stringResource(R.string.auth_expired),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(Spacing.lg))
+
+            GlassTextField(
+                value = ui.username,
+                onValueChange = onUsernameChange,
+                label = stringResource(R.string.auth_username),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Spacer(Modifier.height(Spacing.md))
+
+            GlassTextField(
+                value = ui.password,
+                onValueChange = onPasswordChange,
+                label = stringResource(R.string.auth_password),
+                singleLine = true,
+                visualTransformation =
+                    if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = if (ui.mode == AuthMode.Login) ImeAction.Done else ImeAction.Next,
+                    ),
+                trailingIcon = {
+                    TextButton(
+                        onClick = { passwordVisible = !passwordVisible },
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                        modifier = Modifier.heightIn(min = 34.dp),
+                    ) {
+                        Text(
+                            text =
+                                stringResource(
+                                    if (passwordVisible) R.string.auth_hide_password
+                                    else R.string.auth_show_password
+                                ),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            // Second password only exists while registering, so it grows in and out rather than
+            // making the button jump under the reader's thumb.
+            AnimatedVisibility(
+                visible = ui.mode == AuthMode.Register,
+                enter = fadeIn(tween(200)) + expandVertically(tween(250)),
+                exit = fadeOut(tween(150)) + shrinkVertically(tween(200)),
+            ) {
+                Column {
+                    Spacer(Modifier.height(Spacing.md))
+                    GlassTextField(
+                        value = ui.confirmPassword,
+                        onValueChange = onConfirmPasswordChange,
+                        label = stringResource(R.string.auth_confirm_password),
+                        singleLine = true,
+                        isError = ui.passwordMismatch,
+                        supportingText = mismatchSupport,
+                        visualTransformation =
+                            if (passwordVisible) VisualTransformation.None
+                            else PasswordVisualTransformation(),
+                        keyboardOptions =
+                            KeyboardOptions(
+                                keyboardType = KeyboardType.Password,
+                                imeAction = ImeAction.Done,
+                            ),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
-            Spacer(Modifier.height(Spacing.md))
-        }
 
-        OutlinedTextField(
-            value = ui.username,
-            onValueChange = onUsernameChange,
-            label = { Text(stringResource(R.string.auth_username)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            modifier = Modifier.fillMaxWidth(),
-        )
+            // What is left once the fields have had their say: connectivity, the server, a rejected
+            // pair. It belongs to the form, not to one input, so it sits with the button that
+            // produced it.
+            errorMessage(ui.error)?.let { message ->
+                Spacer(Modifier.height(Spacing.md))
+                GlassNotice(color = MaterialTheme.colorScheme.error) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(Modifier.width(Spacing.sm))
+                        Text(
+                            text = message,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
 
-        Spacer(Modifier.height(Spacing.md))
+            Spacer(Modifier.height(Spacing.xl))
 
-        OutlinedTextField(
-            value = ui.password,
-            onValueChange = onPasswordChange,
-            label = { Text(stringResource(R.string.auth_password)) },
-            singleLine = true,
-            visualTransformation =
-                if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-            keyboardOptions =
-                KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = if (ui.mode == AuthMode.Login) ImeAction.Done else ImeAction.Next,
-                ),
-            trailingIcon = {
-                TextButton(
-                    onClick = { passwordVisible = !passwordVisible },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
+            GlassButton(
+                onClick = onSubmit,
+                enabled = ui.canSubmit,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (ui.submitting) {
+                    GlassSpinner(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = LocalContentColor.current,
+                    )
+                } else {
                     Text(
                         stringResource(
-                            if (passwordVisible) R.string.auth_hide_password
-                            else R.string.auth_show_password
+                            if (ui.mode == AuthMode.Login) R.string.auth_login_action
+                            else R.string.auth_register_action
                         )
                     )
                 }
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        // Second password only exists while registering, so it grows in and out rather than making
-        // the button jump under the reader's thumb.
-        AnimatedVisibility(
-            visible = ui.mode == AuthMode.Register,
-            enter = fadeIn(tween(200)) + expandVertically(tween(250)),
-            exit = fadeOut(tween(150)) + shrinkVertically(tween(200)),
-        ) {
-            Column {
-                Spacer(Modifier.height(Spacing.md))
-                OutlinedTextField(
-                    value = ui.confirmPassword,
-                    onValueChange = onConfirmPasswordChange,
-                    label = { Text(stringResource(R.string.auth_confirm_password)) },
-                    singleLine = true,
-                    isError = ui.passwordMismatch,
-                    supportingText = mismatchSupport,
-                    visualTransformation =
-                        if (passwordVisible) VisualTransformation.None
-                        else PasswordVisualTransformation(),
-                    keyboardOptions =
-                        KeyboardOptions(
-                            keyboardType = KeyboardType.Password,
-                            imeAction = ImeAction.Done,
-                        ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-
-        // What is left once the fields have had their say: connectivity, the server, a rejected pair.
-        // It belongs to the form, not to one input, so it sits with the button that produced it.
-        errorMessage(ui.error)?.let { message ->
-            Spacer(Modifier.height(Spacing.md))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Warning,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(Modifier.width(Spacing.md))
-                Text(
-                    text = message,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        }
-
-        Spacer(Modifier.height(Spacing.xxl))
-
-        Button(
-            onClick = onSubmit,
-            enabled = ui.canSubmit,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) {
-            if (ui.submitting) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                )
-            } else {
-                Text(
-                    stringResource(
-                        if (ui.mode == AuthMode.Login) R.string.auth_login_action
-                        else R.string.auth_register_action
-                    )
-                )
             }
         }
     }

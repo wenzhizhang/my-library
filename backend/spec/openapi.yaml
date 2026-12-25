@@ -990,6 +990,7 @@ paths:
         - { name: page, in: query, schema: { type: integer, default: 1 } }
         - { name: limit, in: query, schema: { type: integer, default: 10 } }
         - { name: sort_by, in: query, schema: { type: string, default: title, enum: [title, created_at, book_series] }, description: "Any other value falls back to ordering by id" }
+        - { name: sort_order, in: query, schema: { type: string, enum: [asc, desc] }, description: "Sort direction; omitted or invalid values keep the field default (title asc, created_at desc, book_series asc)" }
         - { name: isbn, in: query, schema: { type: string } }
         - { name: title, in: query, schema: { type: string } }
         - { name: author, in: query, schema: { type: string } }
@@ -1080,6 +1081,7 @@ paths:
         - { name: page, in: query, schema: { type: integer, default: 1 } }
         - { name: limit, in: query, schema: { type: integer, default: 10 } }
         - { name: sort_by, in: query, schema: { type: string, default: created_at, enum: [title, created_at, book_series] } }
+        - { name: sort_order, in: query, schema: { type: string, enum: [asc, desc] }, description: "Sort direction; omitted or invalid values keep the field default (title asc, created_at desc, book_series asc)" }
       responses:
         "200":
           description: Paginated wishlist (total_pages is 1, not 0, when empty)
@@ -1097,6 +1099,7 @@ paths:
         - { name: page, in: query, schema: { type: integer, default: 1 } }
         - { name: limit, in: query, schema: { type: integer, default: 10 } }
         - { name: sort_by, in: query, schema: { type: string, default: title, enum: [title, created_at, book_series] } }
+        - { name: sort_order, in: query, schema: { type: string, enum: [asc, desc] }, description: "Sort direction; omitted or invalid values keep the field default (title asc, created_at desc, book_series asc)" }
       responses:
         "200":
           description: Paginated archived books

@@ -19,6 +19,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,20 +28,16 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -73,6 +70,13 @@ import top.dingfengbo.mylibrary.ui.common.AppTopBar
 import top.dingfengbo.mylibrary.theme.IdentifierTextStyle
 import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.ui.common.EmptyState
+import top.dingfengbo.mylibrary.ui.common.GlassButton
+import top.dingfengbo.mylibrary.ui.common.GlassCard
+import top.dingfengbo.mylibrary.ui.common.GlassIconButton
+import top.dingfengbo.mylibrary.ui.common.GlassNotice
+import top.dingfengbo.mylibrary.ui.common.GlassTextField
+import top.dingfengbo.mylibrary.ui.common.GlassTone
+import top.dingfengbo.mylibrary.ui.common.glassSurface
 import top.dingfengbo.mylibrary.ui.common.rememberHaptics
 
 /**
@@ -85,7 +89,6 @@ import top.dingfengbo.mylibrary.ui.common.rememberHaptics
  * itself, the hint sitting on its own surface, and the manual field permanently parked below —
  * where a reader whose camera cannot read the code needs it without hunting.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IsbnScanScreen(
     onScanned: (String) -> Unit,
@@ -137,11 +140,12 @@ fun IsbnScanScreen(
     }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             AppTopBar(
                 title = { Text(stringResource(R.string.scan_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    GlassIconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.common_back),
@@ -157,33 +161,30 @@ fun IsbnScanScreen(
                 if (granted) {
                     BarcodePreview(onBarcode = deliver)
                     ScanOverlay()
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                        shape = MaterialTheme.shapes.medium,
+                    Row(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(horizontal = Spacing.lg, vertical = Spacing.xl),
+                            .padding(horizontal = Spacing.lg, vertical = Spacing.xl)
+                            .glassSurface(
+                                shape = CircleShape,
+                                tone = GlassTone.Strong,
+                                elevation = 12.dp,
+                            )
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                     ) {
-                        Row(
-                            modifier = Modifier.padding(
-                                horizontal = Spacing.md,
-                                vertical = Spacing.sm,
-                            ),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = stringResource(R.string.scan_hint),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.scan_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
                     }
                 } else {
                     EmptyState(
@@ -285,43 +286,54 @@ private fun ManualEntry(
             .imePadding()
             .fillMaxWidth()
             .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        Text(
-            text = stringResource(R.string.scan_manual),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = value,
-                onValueChange = onValueChange,
-                label = { Text(stringResource(R.string.book_detail_field_isbn)) },
-                singleLine = true,
-                isError = invalid,
-                textStyle = MaterialTheme.typography.bodyLarge.merge(IdentifierTextStyle),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(Spacing.sm))
-            Button(onClick = onConfirm) { Text(stringResource(R.string.scan_manual_confirm)) }
-        }
-        if (invalid) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Warning,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(16.dp),
-                )
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            tone = GlassTone.Strong,
+            elevation = 18.dp,
+            contentPadding = PaddingValues(Spacing.lg),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Text(
-                    text = stringResource(R.string.scan_manual_invalid),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    text = stringResource(R.string.scan_manual),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    GlassTextField(
+                        value = value,
+                        onValueChange = onValueChange,
+                        label = stringResource(R.string.book_detail_field_isbn),
+                        singleLine = true,
+                        isError = invalid,
+                        textStyle = MaterialTheme.typography.bodyLarge.merge(IdentifierTextStyle),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(Spacing.sm))
+                    GlassButton(onClick = onConfirm) { Text(stringResource(R.string.scan_manual_confirm)) }
+                }
+                if (invalid) {
+                    GlassNotice(color = MaterialTheme.colorScheme.error) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.scan_manual_invalid),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
+                }
             }
         }
     }

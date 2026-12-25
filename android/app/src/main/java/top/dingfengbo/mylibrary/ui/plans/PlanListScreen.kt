@@ -19,12 +19,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -44,20 +40,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import top.dingfengbo.mylibrary.ui.common.GlassSpinner
 import top.dingfengbo.mylibrary.R
 import top.dingfengbo.mylibrary.ui.common.AppTopBar
 import top.dingfengbo.mylibrary.api.models.ReadingPlanSummary
 import top.dingfengbo.mylibrary.data.AppContainer
 import top.dingfengbo.mylibrary.theme.NumericTextStyle
 import top.dingfengbo.mylibrary.theme.Spacing
-import top.dingfengbo.mylibrary.theme.statusColors
 import top.dingfengbo.mylibrary.ui.common.BookListSkeleton
 import top.dingfengbo.mylibrary.ui.common.DialogField
 import top.dingfengbo.mylibrary.ui.common.EmptyState
 import top.dingfengbo.mylibrary.ui.common.ErrorState
+import top.dingfengbo.mylibrary.ui.common.GlassFab
+import top.dingfengbo.mylibrary.ui.common.GlassIconButton
+import top.dingfengbo.mylibrary.ui.common.GlassProgressBar
+import top.dingfengbo.mylibrary.ui.common.GlassTone
 import top.dingfengbo.mylibrary.ui.common.SearchField
 import top.dingfengbo.mylibrary.ui.common.TextFieldsDialog
 import top.dingfengbo.mylibrary.ui.common.errorMessage
+import top.dingfengbo.mylibrary.ui.common.glassSurface
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,11 +81,12 @@ fun PlanListScreen(
     }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             AppTopBar(
                 title = { Text(stringResource(R.string.plans_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    GlassIconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.common_back),
@@ -94,11 +96,11 @@ fun PlanListScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { creating = true }) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Spacer(Modifier.width(Spacing.sm))
-                Text(stringResource(R.string.plans_create))
-            }
+            GlassFab(
+                onClick = { creating = true },
+                icon = Icons.Default.Add,
+                label = stringResource(R.string.plans_create),
+            )
         },
         modifier = modifier,
     ) { padding ->
@@ -150,7 +152,7 @@ fun PlanListScreen(
                             ui.loadingMore -> Box(
                                 Modifier.fillMaxWidth().padding(Spacing.md),
                                 contentAlignment = Alignment.Center,
-                            ) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
+                            ) { GlassSpinner(Modifier.size(20.dp), strokeWidth = 2.dp) }
                         }
                     }
                 }
@@ -193,16 +195,22 @@ private fun PlanRow(
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = Spacing.md, vertical = Spacing.xs)
+            .glassSurface(
+                shape = MaterialTheme.shapes.large,
+                tone = GlassTone.Regular,
+                elevation = 8.dp,
+            )
             .clickable(enabled = plan.id != null, onClick = onClick)
-            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+            .padding(horizontal = Spacing.md, vertical = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Collections and plans are one tap apart, so a row says which kind it is before the name.
         Icon(
             imageVector = Icons.Default.DateRange,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(20.dp),
         )
         Spacer(Modifier.width(Spacing.md))
@@ -216,9 +224,8 @@ private fun PlanRow(
             if (fraction != null && percentText != null) {
                 Spacer(Modifier.height(Spacing.xs))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    LinearProgressIndicator(
-                        progress = { fraction },
-                        color = statusColors().read,
+                    GlassProgressBar(
+                        progress = fraction,
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(Spacing.sm))

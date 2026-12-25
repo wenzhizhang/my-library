@@ -2,5 +2,5 @@
 <resources>
     <!-- Matches DarkColors.background. A night-qualified resource means the pre-draw window follows
          the system without needing a second platform theme. -->
-    <color name="window_background">#0F1512</color>
+    <color name="window_background">#07101F</color>
 </resources>

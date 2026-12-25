@@ -35,18 +35,10 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -65,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import top.dingfengbo.mylibrary.ui.common.GlassSpinner
 import top.dingfengbo.mylibrary.R
 import top.dingfengbo.mylibrary.ui.common.AppTopBar
 import top.dingfengbo.mylibrary.data.AppContainer
@@ -73,8 +66,17 @@ import top.dingfengbo.mylibrary.theme.NumericTextStyle
 import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.ui.common.DetailSkeleton
 import top.dingfengbo.mylibrary.ui.common.ErrorState
+import top.dingfengbo.mylibrary.ui.common.GlassButton
+import top.dingfengbo.mylibrary.ui.common.GlassCard
+import top.dingfengbo.mylibrary.ui.common.GlassFilterChip
+import top.dingfengbo.mylibrary.ui.common.GlassIconButton
+import top.dingfengbo.mylibrary.ui.common.GlassNotice
+import top.dingfengbo.mylibrary.ui.common.GlassOutlinedButton
+import top.dingfengbo.mylibrary.ui.common.GlassTextField
+import top.dingfengbo.mylibrary.ui.common.GlassTone
 import top.dingfengbo.mylibrary.ui.common.RefPickerDialog
 import top.dingfengbo.mylibrary.ui.common.errorMessage
+import top.dingfengbo.mylibrary.ui.common.glassSurface
 
 /** Declaration order is the order the sections appear in, top to bottom. */
 enum class FormSection(val titleRes: Int) {
@@ -95,7 +97,6 @@ enum class FormSection(val titleRes: Int) {
  * can skip to the group it wants — and the save action rides at the bottom of the screen, because a
  * form this long should never demand a scroll back to the top to commit.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookFormScreen(
     container: AppContainer,
@@ -136,6 +137,7 @@ fun BookFormScreen(
     }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             AppTopBar(
                 title = {
@@ -146,7 +148,7 @@ fun BookFormScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    GlassIconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.common_back),
@@ -230,10 +232,10 @@ fun BookFormScreen(
                 // Top-aligned: the field carries a supporting line the scan button should not be
                 // centred against.
                 Row(verticalAlignment = Alignment.Top) {
-                    OutlinedTextField(
+                    GlassTextField(
                         value = form.isbn,
                         onValueChange = { value -> viewModel.edit { it.copy(isbn = value) } },
-                        label = { Text(stringResource(R.string.book_detail_field_isbn)) },
+                        label = stringResource(R.string.book_detail_field_isbn),
                         singleLine = true,
                         isError = ui.lookup is LookupOutcome.Failed,
                         // Monospace: an ISBN is data to be read digit by digit, not prose.
@@ -244,7 +246,7 @@ fun BookFormScreen(
                         supportingText = ui.lookup?.let { outcome -> { LookupStatus(outcome) } },
                         trailingIcon = if (ui.lookup == LookupOutcome.Running) {
                             {
-                                CircularProgressIndicator(
+                                GlassSpinner(
                                     modifier = Modifier.size(20.dp),
                                     strokeWidth = 2.dp,
                                 )
@@ -256,7 +258,7 @@ fun BookFormScreen(
                     // edit writes back is the record, and a scan there used to replace it.
                     if (!ui.isEdit) {
                         Spacer(Modifier.width(Spacing.sm))
-                        OutlinedButton(onClick = onOpenScanner) {
+                        GlassOutlinedButton(onClick = onOpenScanner) {
                             Icon(
                                 imageVector = Icons.Default.Search,
                                 contentDescription = null,
@@ -270,7 +272,7 @@ fun BookFormScreen(
             }
 
             item {
-                Button(
+                GlassButton(
                     onClick = viewModel::lookupIsbn,
                     enabled = form.isbn.isNotBlank() && ui.lookup != LookupOutcome.Running,
                     modifier = Modifier.fillMaxWidth(),
@@ -280,19 +282,19 @@ fun BookFormScreen(
             }
 
             item {
-                OutlinedTextField(
+                GlassTextField(
                     value = form.titleCn,
                     onValueChange = { value -> viewModel.edit { it.copy(titleCn = value) } },
-                    label = { Text(stringResource(R.string.form_title_cn)) },
+                    label = stringResource(R.string.form_title_cn),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             item {
-                OutlinedTextField(
+                GlassTextField(
                     value = form.title,
                     onValueChange = { value -> viewModel.edit { it.copy(title = value) } },
-                    label = { Text(stringResource(R.string.form_title_original)) },
+                    label = stringResource(R.string.form_title_original),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -480,12 +482,17 @@ private fun SaveBar(
     onSave: () -> Unit,
 ) {
     val error = errorMessage(submitError)
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 3.dp) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+    ) {
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            tone = GlassTone.Strong,
+            elevation = 18.dp,
+            contentPadding = PaddingValues(Spacing.lg),
         ) {
             val message = error
                 ?: if (requiredHint) stringResource(R.string.form_required_hint) else null
@@ -493,6 +500,7 @@ private fun SaveBar(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    modifier = Modifier.padding(bottom = Spacing.sm),
                 ) {
                     Icon(
                         imageVector = if (error != null) Icons.Default.Warning else Icons.Default.Info,
@@ -511,13 +519,17 @@ private fun SaveBar(
                     )
                 }
             }
-            Button(
+            GlassButton(
                 onClick = onSave,
                 enabled = canSubmit,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 if (submitting) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    GlassSpinner(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = LocalContentColor.current,
+                    )
                     Spacer(Modifier.width(Spacing.sm))
                 }
                 Text(stringResource(R.string.form_save))
@@ -580,13 +592,8 @@ private fun LookupStatus(outcome: LookupOutcome) {
 /** "ISBN and a title are required", stated once, before the fields it is about. */
 @Composable
 private fun RequiredNote(text: String) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = MaterialTheme.shapes.small,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    GlassNotice(color = MaterialTheme.colorScheme.primary) {
         Row(
-            modifier = Modifier.padding(Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
@@ -614,11 +621,11 @@ private fun TextFieldRow(
     onChange: (String) -> Unit,
 ) {
     val numeric = keyboard == KeyboardType.Number || keyboard == KeyboardType.Decimal
-    OutlinedTextField(
+    GlassTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(stringResource(labelRes)) },
-        placeholder = hint?.let { { Text(stringResource(it)) } },
+        label = stringResource(labelRes),
+        placeholder = hint?.let { stringResource(it) },
         singleLine = true,
         // Figures that end up in a column — prices, counts — use tabular digits.
         textStyle = if (numeric) MaterialTheme.typography.bodyLarge.merge(NumericTextStyle)
@@ -630,10 +637,11 @@ private fun TextFieldRow(
 
 @Composable
 private fun MultilineRow(labelRes: Int, value: String, onChange: (String) -> Unit) {
-    OutlinedTextField(
+    GlassTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(stringResource(labelRes)) },
+        label = stringResource(labelRes),
+        singleLine = false,
         minLines = 3,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -653,7 +661,7 @@ private fun PickerRow(labelRes: Int, chosen: List<RefChoice>, onClick: () -> Uni
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(Spacing.xs))
-        OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        GlassOutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = chosen.takeIf { it.isNotEmpty() }?.joinToString("、") { it.label }
                     ?: stringResource(R.string.ref_pick),
@@ -692,16 +700,17 @@ private fun ReadStateRow(current: String, onChange: (String) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             ReadState.entries.forEach { state ->
-                FilterChip(
+                GlassFilterChip(
                     selected = current == state.value,
                     onClick = { onChange(state.value) },
-                    label = { Text(stringResource(state.labelRes)) },
-                )
+                ) {
+                    Text(stringResource(state.labelRes))
+                }
             }
             // Legacy rows hold values outside the four the web client writes (for example 在读);
             // showing it as a chip keeps an edit from silently rewriting the field.
             if (current.isNotBlank() && ReadState.labelResFor(current) == null) {
-                FilterChip(selected = true, onClick = {}, label = { Text(current) })
+                GlassFilterChip(selected = true, onClick = {}) { Text(current) }
             }
         }
     }
@@ -758,17 +767,22 @@ private fun SectionHeader(
         label = "section-chevron",
     )
     Column(modifier.fillMaxWidth()) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
+                .glassSurface(
+                    shape = MaterialTheme.shapes.medium,
+                    tone = GlassTone.Regular,
+                    elevation = 6.dp,
+                )
                 .clickable(
                     enabled = onToggle != null,
                     onClickLabel = stringResource(
                         if (open) R.string.form_collapse else R.string.form_expand
                     ),
-                ) { onToggle?.invoke(!open) },
+                ) { onToggle?.invoke(!open) }
+                .padding(horizontal = Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(

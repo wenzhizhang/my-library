@@ -1,23 +1,21 @@
 package top.dingfengbo.mylibrary.ui.common
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import top.dingfengbo.mylibrary.R
 
 /**
- * The app's one search box: a magnifier that says what the field is for, and a clear button,
- * because retyping a query to widen the results is the common move.
- *
- * Shared by the lists and the pickers so a search looks the same wherever the reader meets one.
+ * The app's one search box: glass capsule, magnifier that says what the field is for, and a clear
+ * button, because retyping a query to widen the results is the common move.
  */
 @Composable
 fun SearchField(
@@ -26,22 +24,30 @@ fun SearchField(
     hintRes: Int,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedTextField(
+    GlassTextField(
         value = query,
         onValueChange = onQueryChange,
-        placeholder = { Text(stringResource(hintRes)) },
-        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+        placeholder = stringResource(hintRes),
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+        },
         trailingIcon = {
             if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }) {
+                GlassIconButton(onClick = { onQueryChange("") }, size = 36.dp) {
                     Icon(
                         imageVector = Icons.Default.Clear,
                         contentDescription = stringResource(R.string.common_clear),
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
         },
         singleLine = true,
+        shape = CircleShape,
         modifier = modifier.fillMaxWidth(),
     )
 }

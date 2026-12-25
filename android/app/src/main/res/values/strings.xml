@@ -5,6 +5,8 @@
     <string name="common_back">返回</string>
     <string name="common_cancel">取消</string>
     <string name="common_yes">是</string>
+    <string name="common_quick_actions">快捷操作</string>
+    <string name="common_close">关闭</string>
     <string name="common_clear">清除</string>
 
     <!-- Auth -->
@@ -38,6 +40,8 @@
     <string name="books_sort_title">书名</string>
     <string name="books_sort_created">入库时间</string>
     <string name="books_sort_series">书系</string>
+    <string name="books_sort_ascending">升序</string>
+    <string name="books_sort_descending">降序</string>
     <string name="books_filter">筛选</string>
     <string name="books_filter_active">筛选 (%1$d)</string>
     <string name="books_filter_sheet_title">筛选条件</string>
@@ -278,6 +282,8 @@
     <string name="stats_unit_books">本</string>
     <string name="stats_chart_caption">条形长度表示每组的册数</string>
     <string name="stats_chart_caption_amount">条形为册数，右侧金额为当期购买总价</string>
+    <string name="stats_show_all">展开全部（%1$d）</string>
+    <string name="stats_show_less">收起</string>
 
     <!-- Export: what each choice gives the reader -->
     <string name="export_format_sql_help">SQL INSERT 语句，可直接导入数据库</string>
@@ -298,4 +304,17 @@
     <string name="mine_title">我的</string>
     <!-- 骨架屏对屏幕阅读器说的话。 -->
     <string name="common_loading">正在载入…</string>
+
+    <!-- Home / welcome -->
+    <string name="home_title">首页</string>
+    <string name="home_greeting_morning">早上好，%1$s</string>
+    <string name="home_greeting_afternoon">下午好，%1$s</string>
+    <string name="home_greeting_evening">晚上好，%1$s</string>
+    <string name="home_greeting_night">夜深了，%1$s</string>
+    <string name="home_headline">欢迎回到你的图书馆</string>
+    <string name="home_open_library">进入我的书架</string>
+    <string name="home_quote_1">今天也留一点时间给阅读。</string>
+    <string name="home_quote_2">把想读的书放进书架，让计划慢慢发生。</string>
+    <string name="home_quote_3">书架不必很大，装得下想读的就好。</string>
+    <string name="home_quote_4">每一本读完的书，都是一段安静的旅程。</string>
 </resources>

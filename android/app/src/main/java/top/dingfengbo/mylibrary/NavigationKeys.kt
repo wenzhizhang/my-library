@@ -4,6 +4,8 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import top.dingfengbo.mylibrary.data.model.CatalogEntity
 
+@Serializable data object Home : NavKey
+
 @Serializable data object BookList : NavKey
 
 @Serializable data class BookDetail(val bookId: Int) : NavKey

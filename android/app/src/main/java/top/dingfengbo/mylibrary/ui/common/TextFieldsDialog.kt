@@ -6,12 +6,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,23 +56,23 @@ fun TextFieldsDialog(
         !field.date || isDateOrBlank(values.getOrElse(index) { "" })
     }
 
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(titleRes)) },
         text = {
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
                 fields.forEachIndexed { index, field ->
                     val value = values.getOrElse(index) { "" }
                     val badDate = field.date && !isDateOrBlank(value)
-                    OutlinedTextField(
+                    GlassTextField(
                         value = value,
                         onValueChange = { text ->
                             values = values.toMutableList().also { it[index] = text }
                         },
-                        label = { Text(stringResource(field.labelRes)) },
+                        label = stringResource(field.labelRes),
                         singleLine = !field.multiline,
                         minLines = if (field.multiline) 3 else 1,
                         isError = badDate,
@@ -108,7 +104,7 @@ fun TextFieldsDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            GlassButton(
                 enabled = values.firstOrNull()?.isNotBlank() == true && !working && datesValid,
                 onClick = {
                     working = true
@@ -122,7 +118,11 @@ fun TextFieldsDialog(
             ) {
                 // In-flight lives in the button that started it, so the dialog keeps its height.
                 if (working) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    GlassSpinner(
+                        Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = LocalContentColor.current,
+                    )
                 } else {
                     Text(stringResource(R.string.form_save))
                 }

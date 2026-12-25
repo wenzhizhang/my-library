@@ -1,8 +1,10 @@
 package top.dingfengbo.mylibrary.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -31,12 +34,8 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -70,6 +69,11 @@ import top.dingfengbo.mylibrary.data.auth.Session
 import top.dingfengbo.mylibrary.theme.IdentifierTextStyle
 import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.ui.common.ErrorState
+import top.dingfengbo.mylibrary.ui.common.GlassAlertDialog
+import top.dingfengbo.mylibrary.ui.common.GlassButton
+import top.dingfengbo.mylibrary.ui.common.GlassButtonTone
+import top.dingfengbo.mylibrary.ui.common.GlassCard
+import top.dingfengbo.mylibrary.ui.common.GlassTone
 import top.dingfengbo.mylibrary.ui.common.SkeletonBlock
 import top.dingfengbo.mylibrary.ui.common.errorMessage
 
@@ -168,13 +172,9 @@ fun SettingsScreen(
                 NavigationRow(Icons.Default.Share, R.string.export_title, onOpenExport)
             }
 
-            Button(
+            GlassButton(
                 onClick = { confirmingSignOut = true },
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                    ),
+                tone = GlassButtonTone.Danger,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(
@@ -189,17 +189,17 @@ fun SettingsScreen(
     }
 
     if (confirmingSignOut) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { confirmingSignOut = false },
             title = { Text(stringResource(R.string.settings_logout_confirm_title)) },
             text = { Text(stringResource(R.string.settings_logout_confirm_message)) },
             confirmButton = {
-                TextButton(
+                GlassButton(
                     onClick = {
                         confirmingSignOut = false
                         scope.launch { onSignOut() }
                     },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    tone = GlassButtonTone.Danger,
                 ) {
                     Text(stringResource(R.string.settings_logout_confirm_ok))
                 }
@@ -213,7 +213,7 @@ fun SettingsScreen(
     }
 }
 
-/** A labelled group of rows: the label is what marks where one group ends and the next begins. */
+/** A labelled group of rows: the label marks the group, the glass card holds its rows. */
 @Composable
 private fun Section(
     titleRes: Int,
@@ -233,11 +233,19 @@ private fun Section(
             )
         }
         Spacer(Modifier.height(Spacing.sm))
-        Column(
-            Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-            content = content,
-        )
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            tone = GlassTone.Regular,
+            elevation = 10.dp,
+            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+        ) {
+            Column(
+                Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                content = content,
+            )
+        }
     }
 }
 
@@ -265,6 +273,14 @@ private fun RowShell(
             // 48dp is the smallest thing a thumb hits reliably, and the padding sits inside the tap
             // target so the whole row is live rather than just the text.
             .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .then(
+                if (selected && (onSelect != null || onClick != null || onToggle != null)) {
+                    Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                } else {
+                    Modifier
+                }
+            )
             .then(
                 when {
                     // A switch row is one control: the whole row toggles and carries the label, so the
@@ -283,7 +299,7 @@ private fun RowShell(
                     else -> Modifier
                 }
             )
-            .padding(vertical = Spacing.sm, horizontal = Spacing.xs),
+            .padding(vertical = Spacing.sm, horizontal = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         when {

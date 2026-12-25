@@ -1,6 +1,7 @@
 package top.dingfengbo.mylibrary.ui.stats
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,23 +14,31 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,8 +51,12 @@ import top.dingfengbo.mylibrary.api.models.NameCount
 import top.dingfengbo.mylibrary.data.AppContainer
 import top.dingfengbo.mylibrary.theme.NumericTextStyle
 import top.dingfengbo.mylibrary.theme.Spacing
+import top.dingfengbo.mylibrary.theme.glassPalette
 import top.dingfengbo.mylibrary.ui.common.EmptyState
 import top.dingfengbo.mylibrary.ui.common.ErrorState
+import top.dingfengbo.mylibrary.ui.common.GlassCard
+import top.dingfengbo.mylibrary.ui.common.GlassIconButton
+import top.dingfengbo.mylibrary.ui.common.GlassTone
 import top.dingfengbo.mylibrary.ui.common.SkeletonBlock
 import top.dingfengbo.mylibrary.ui.common.errorMessage
 
@@ -55,7 +68,6 @@ import top.dingfengbo.mylibrary.ui.common.errorMessage
  * scale moving when a "1" is replaced by an "8". Each chart also says what it is showing, because a
  * bar chart with no unit is a picture, not information.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatsScreen(
     container: AppContainer,
@@ -66,11 +78,12 @@ fun StatsScreen(
     val ui by viewModel.ui.collectAsStateWithLifecycle()
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             AppTopBar(
                 title = { Text(stringResource(R.string.stats_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    GlassIconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.common_back),
@@ -162,20 +175,28 @@ fun StatsScreen(
 @Composable
 private fun OverviewSection(stats: ApiStatsBooksGet200Response) {
     val overview = stats.overview
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().padding(bottom = Spacing.sm)) {
         Text(
             text = stringResource(R.string.stats_overview),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = Spacing.xs, bottom = Spacing.xs),
         )
-        Spacer(Modifier.height(Spacing.sm))
-        StatRow(R.string.stats_total_books, overview?.totalBooks?.toString())
-        StatRow(R.string.catalog_authors, overview?.totalAuthors?.toString())
-        StatRow(R.string.catalog_publishers, overview?.totalPublishers?.toString())
-        StatRow(R.string.catalog_categories, overview?.totalCategories?.toString())
-        StatRow(R.string.stats_avg_price, overview?.avgPrice?.toPlainString())
-        StatRow(R.string.stats_avg_purchase_price, overview?.avgPurchasePrice?.toPlainString())
-        StatRow(R.string.stats_total_spent, overview?.totalSpent?.toPlainString())
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            tone = GlassTone.Strong,
+            elevation = 14.dp,
+            contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm),
+        ) {
+            StatRow(R.string.stats_total_books, overview?.totalBooks?.toString())
+            StatRow(R.string.catalog_authors, overview?.totalAuthors?.toString())
+            StatRow(R.string.catalog_publishers, overview?.totalPublishers?.toString())
+            StatRow(R.string.catalog_categories, overview?.totalCategories?.toString())
+            StatRow(R.string.stats_avg_price, overview?.avgPrice?.toPlainString())
+            StatRow(R.string.stats_avg_purchase_price, overview?.avgPurchasePrice?.toPlainString())
+            StatRow(R.string.stats_total_spent, overview?.totalSpent?.toPlainString())
+        }
     }
 }
 
@@ -200,9 +221,14 @@ private fun StatRow(labelRes: Int, value: String?) {
 /** One bar: a label, the length, and an optional second figure (a sum, on the purchase charts). */
 private data class ChartRow(val label: String, val count: Int, val extra: String?)
 
+private const val CollapsedRows = 6
+
 /**
  * A horizontal bar chart drawn with layout rather than a charting library: the payload is already
  * "label + count", and bar length is just a fraction of the row.
+ *
+ * Charts with more than [CollapsedRows] entries rank them by count and show the top six until the
+ * reader expands the full list, so one long-tail section cannot push the rest of the page away.
  *
  * [amount] switches the second column from a count to a count plus a sum of money, and with it the
  * caption: the reader has to be told which of the two numbers they are looking at.
@@ -210,6 +236,10 @@ private data class ChartRow(val label: String, val count: Int, val extra: String
 @Composable
 private fun ChartSection(titleRes: Int, rows: List<ChartRow>, amount: Boolean = false) {
     if (rows.isEmpty()) return
+    var expanded by rememberSaveable(titleRes) { mutableStateOf(false) }
+    val collapsible = rows.size > CollapsedRows
+    val ordered = if (collapsible) rows.sortedByDescending { it.count } else rows
+    val visible = if (collapsible && !expanded) ordered.take(CollapsedRows) else ordered
     val max = rows.maxOf { it.count }.coerceAtLeast(1)
 
     ChartFrame(
@@ -217,7 +247,7 @@ private fun ChartSection(titleRes: Int, rows: List<ChartRow>, amount: Boolean = 
         captionRes =
             if (amount) R.string.stats_chart_caption_amount else R.string.stats_chart_caption,
     ) {
-        rows.forEach { row ->
+        visible.forEach { row ->
             val count = row.count
             Row(
                 Modifier.fillMaxWidth().padding(vertical = Spacing.xs),
@@ -230,11 +260,28 @@ private fun ChartSection(titleRes: Int, rows: List<ChartRow>, amount: Boolean = 
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.width(96.dp),
                 )
-                Box(Modifier.weight(1f)) {
+                val palette = glassPalette()
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(14.dp)
+                        .clip(CircleShape)
+                        .background(
+                            MaterialTheme.colorScheme.onSurface.copy(
+                                alpha = if (palette.isDark) 0.14f else 0.08f
+                            )
+                        )
+                ) {
                     Box(
-                        Modifier.fillMaxWidth(fraction = count.toFloat() / max)
+                        Modifier
+                            .fillMaxWidth(fraction = count.toFloat() / max)
                             .height(14.dp)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                            .clip(CircleShape)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(palette.accentStart, palette.accentMid, palette.accentEnd)
+                                )
+                            ),
                     )
                 }
                 Spacer(Modifier.width(Spacing.md))
@@ -248,6 +295,36 @@ private fun ChartSection(titleRes: Int, rows: List<ChartRow>, amount: Boolean = 
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.widthIn(min = 88.dp),
+                )
+            }
+        }
+        if (collapsible) {
+            Spacer(Modifier.height(Spacing.xs))
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button) { expanded = !expanded }
+                        .padding(vertical = Spacing.xs),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text =
+                        if (expanded) stringResource(R.string.stats_show_less)
+                        else stringResource(R.string.stats_show_all, rows.size),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.width(4.dp))
+                Icon(
+                    imageVector =
+                        if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
                 )
             }
         }
@@ -265,9 +342,13 @@ private fun BarSection(titleRes: Int, rows: List<NameCount>?) {
 /** A chart's heading: what it counts, in what unit, and the line that says how to read it. */
 @Composable
 private fun ChartFrame(titleRes: Int, captionRes: Int, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
-        HorizontalDivider()
-        Spacer(Modifier.height(Spacing.lg))
+    GlassCard(
+        modifier = Modifier.fillMaxWidth().padding(top = Spacing.md),
+        shape = MaterialTheme.shapes.extraLarge,
+        tone = GlassTone.Regular,
+        elevation = 10.dp,
+        contentPadding = PaddingValues(Spacing.lg),
+    ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(titleRes),

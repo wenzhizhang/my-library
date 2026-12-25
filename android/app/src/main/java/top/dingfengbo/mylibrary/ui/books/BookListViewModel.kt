@@ -99,7 +99,7 @@ class BookListViewModel(
     }
 
     fun onSortChange(sort: BookSort) {
-        _ui.update { it.copy(query = it.query.copy(sort = sort)) }
+        _ui.update { it.copy(query = it.query.withSort(sort)) }
         reload()
     }
 

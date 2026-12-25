@@ -17,6 +17,7 @@ import top.dingfengbo.mylibrary.api.infrastructure.ApiClient
 import top.dingfengbo.mylibrary.data.model.BookQuery
 import top.dingfengbo.mylibrary.data.model.BookScope
 import top.dingfengbo.mylibrary.data.model.BookSort
+import top.dingfengbo.mylibrary.data.model.BookSortOrder
 
 /**
  * Pins the wire contract of the list call: which endpoint, which query keys, and what happens to
@@ -73,6 +74,7 @@ class BookRepositoryQueryTest {
                 purchaseYear = "2010",
                 purchaseMonth = "9",
                 sort = BookSort.Series,
+                order = BookSortOrder.Descending,
             ),
             page = 2,
         )
@@ -83,6 +85,7 @@ class BookRepositoryQueryTest {
         assertEquals("2", url.queryParameter("page"))
         assertEquals("20", url.queryParameter("limit"))
         assertEquals("book_series", url.queryParameter("sort_by"))
+        assertEquals("desc", url.queryParameter("sort_order"))
         assertEquals("琴", url.queryParameter("q"))
         assertEquals("红楼", url.queryParameter("title"))
         assertEquals("苏轼", url.queryParameter("author"))
@@ -106,6 +109,7 @@ class BookRepositoryQueryTest {
         assertNull(url.queryParameter("min_price"))
         assertNull(url.queryParameter("purchase_year"))
         assertEquals("title", url.queryParameter("sort_by"))
+        assertEquals("asc", url.queryParameter("sort_order"))
     }
 
     @Test
@@ -115,10 +119,14 @@ class BookRepositoryQueryTest {
         val wishlist = server.takeRequest().requestUrl!!
         assertEquals("/api/books/wishlist", wishlist.encodedPath)
         assertEquals("created_at", wishlist.queryParameter("sort_by"))
+        assertEquals("desc", wishlist.queryParameter("sort_order"))
 
         enqueuePage()
         repository().page(scope = BookScope.Archived, query = BookQuery(), page = 1)
-        assertEquals("/api/books/archived", server.takeRequest().requestUrl!!.encodedPath)
+        val archived = server.takeRequest().requestUrl!!
+        assertEquals("/api/books/archived", archived.encodedPath)
+        assertEquals("title", archived.queryParameter("sort_by"))
+        assertEquals("asc", archived.queryParameter("sort_order"))
     }
 
     @Test

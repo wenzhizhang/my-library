@@ -9,23 +9,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,12 +36,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import top.dingfengbo.mylibrary.ui.common.GlassSpinner
 import top.dingfengbo.mylibrary.R
 import top.dingfengbo.mylibrary.data.model.CatalogEntity
 import top.dingfengbo.mylibrary.data.model.EntityAttribute
 import top.dingfengbo.mylibrary.data.model.EntityEdit
 import top.dingfengbo.mylibrary.theme.NumericTextStyle
 import top.dingfengbo.mylibrary.theme.Spacing
+import top.dingfengbo.mylibrary.ui.common.GlassAlertDialog
+import top.dingfengbo.mylibrary.ui.common.GlassButton
+import top.dingfengbo.mylibrary.ui.common.GlassTextField
 import top.dingfengbo.mylibrary.ui.common.errorMessage
 
 /**
@@ -104,12 +103,12 @@ fun CatalogEditDialog(
         )
     }
 
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.catalog_edit_title, stringResource(entity.titleRes))) },
         text = {
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
                 sections.filter { it.second.isNotEmpty() }
@@ -128,7 +127,7 @@ fun CatalogEditDialog(
                     }
 
                 if (working) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    GlassSpinner(Modifier.size(20.dp), strokeWidth = 2.dp)
                 }
                 error?.let {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -149,7 +148,7 @@ fun CatalogEditDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            GlassButton(
                 enabled = !working,
                 onClick = {
                     // Save stays live and answers with the reason instead of going grey with no
@@ -207,21 +206,22 @@ private fun AttributeField(
     onDraftChange: (EntityEdit) -> Unit,
 ) {
     when (attribute) {
-        EntityAttribute.Intro -> OutlinedTextField(
+        EntityAttribute.Intro -> GlassTextField(
             value = draft.intro,
             onValueChange = { onDraftChange(draft.copy(intro = it)) },
-            label = { Text(stringResource(attribute.labelRes())) },
+            label = stringResource(attribute.labelRes()),
+            singleLine = false,
             minLines = 3,
             modifier = Modifier.fillMaxWidth(),
         )
 
         // ponytail: numeric parent id; swap for a category picker if it annoys.
-        EntityAttribute.Parent -> OutlinedTextField(
+        EntityAttribute.Parent -> GlassTextField(
             value = draft.parent,
             onValueChange = { value ->
                 onDraftChange(draft.copy(parent = value.filter { it.isDigit() }))
             },
-            label = { Text(stringResource(attribute.labelRes())) },
+            label = stringResource(attribute.labelRes()),
             supportingText = { Text(stringResource(R.string.catalog_parent_hint)) },
             singleLine = true,
             // Tabular figures: an id is a number that has to line up with the ids it refers to.
@@ -241,10 +241,10 @@ private fun AttributeField(
                     } else {
                         null
                     }
-                OutlinedTextField(
+                GlassTextField(
                     value = draft.valueOf(attribute),
                     onValueChange = { onDraftChange(draft.withValue(attribute, it)) },
-                    label = { Text(stringResource(attribute.labelRes())) },
+                    label = stringResource(attribute.labelRes()),
                     isError = nameError,
                     supportingText = requiredSupport,
                     singleLine = true,
@@ -279,14 +279,20 @@ private fun ChoiceField(
     var expanded by remember { mutableStateOf(false) }
 
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(
+        GlassTextField(
             value = value,
             onValueChange = {},
             readOnly = true,
-            label = { Text(stringResource(labelRes)) },
+            label = stringResource(labelRes),
             singleLine = true,
             // The chevron is what separates a picker from a field you are expected to type in.
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            trailingIcon = {
+                Icon(
+                    imageVector = Icons.Default.KeyboardArrowDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
             modifier = Modifier
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                 .fillMaxWidth(),

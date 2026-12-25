@@ -4,6 +4,8 @@ Covers the main book list (`GET /api/books/`) and related-object book lists
 (author, publisher) that expose `sort_by` for their detail pages.
 """
 
+from datetime import datetime
+
 from models import Author, Book, BookSeries, Publisher
 
 
@@ -102,6 +104,77 @@ def test_book_list_default_sort_unchanged(client, db):
     assert resp.status_code == 200, resp.text
     titles = [b["title"] for b in resp.json()["books"]]
     assert titles == ["Alpha", "Zed"]
+
+
+def test_sort_order_reverses_title(client, db):
+    _book(client, db, "Zulu", title_cn="贝塔")
+    _book(client, db, "Alpha", title_cn="阿尔法")
+    _book(client, db, "Bravo", title_cn="")
+    db.commit()
+
+    asc = client.get("/api/books/", params={"sort_by": "title", "sort_order": "asc"})
+    desc = client.get("/api/books/", params={"sort_by": "title", "sort_order": "desc"})
+    assert asc.status_code == 200, asc.text
+    assert desc.status_code == 200, desc.text
+    assert [b["title"] for b in asc.json()["books"]] == ["Bravo", "Zulu", "Alpha"]
+    assert [b["title"] for b in desc.json()["books"]] == ["Alpha", "Zulu", "Bravo"]
+
+
+def test_sort_order_created_at_defaults_to_newest_and_toggles(client, db):
+    old = _book(client, db, "Old")
+    old.created_at = datetime(2024, 1, 1)
+    new = _book(client, db, "New")
+    new.created_at = datetime(2025, 1, 1)
+    db.commit()
+
+    default = client.get("/api/books/", params={"sort_by": "created_at"})
+    asc = client.get("/api/books/", params={"sort_by": "created_at", "sort_order": "asc"})
+    desc = client.get("/api/books/", params={"sort_by": "created_at", "sort_order": "desc"})
+    assert [b["title"] for b in default.json()["books"]] == ["New", "Old"]
+    assert [b["title"] for b in asc.json()["books"]] == ["Old", "New"]
+    assert [b["title"] for b in desc.json()["books"]] == ["New", "Old"]
+
+
+def test_sort_order_reverses_series_and_keeps_no_series_last(client, db):
+    alpha = _series(client, db, "Alpha Series")
+    beta = _series(client, db, "Beta Series")
+    _book(client, db, "No Series 1")
+    _book(client, db, "Alpha 2", series=alpha)
+    _book(client, db, "Alpha 1", series=alpha)
+    _book(client, db, "Beta 1", series=beta)
+    _book(client, db, "No Series 2")
+    db.commit()
+
+    resp = client.get(
+        "/api/books/",
+        params={"page": 1, "limit": 20, "sort_by": "book_series", "sort_order": "desc"},
+    )
+    assert resp.status_code == 200, resp.text
+    titles = [b["title"] for b in resp.json()["books"]]
+    assert titles == ["Beta 1", "Alpha 2", "Alpha 1", "No Series 2", "No Series 1"]
+
+
+def test_sort_order_works_for_wishlist_and_archived(client, db):
+    wish_a = _book(client, db, "Alpha")
+    wish_a.in_wish = True
+    wish_b = _book(client, db, "Zed")
+    wish_b.in_wish = True
+    archived_a = _book(client, db, "Gamma")
+    archived_a.archived = True
+    archived_b = _book(client, db, "Beta")
+    archived_b.archived = True
+    db.commit()
+
+    wishlist = client.get(
+        "/api/books/wishlist",
+        params={"sort_by": "title", "sort_order": "desc"},
+    )
+    archived = client.get(
+        "/api/books/archived",
+        params={"sort_by": "title", "sort_order": "desc"},
+    )
+    assert [b["title"] for b in wishlist.json()["books"]] == ["Zed", "Alpha"]
+    assert [b["title"] for b in archived.json()["books"]] == ["Gamma", "Beta"]
 
 
 def test_author_books_search_q(client, db):

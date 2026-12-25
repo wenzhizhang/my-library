@@ -5,6 +5,8 @@
     <string name="common_back">Back</string>
     <string name="common_cancel">Cancel</string>
     <string name="common_yes">Yes</string>
+    <string name="common_quick_actions">Quick actions</string>
+    <string name="common_close">Close</string>
     <string name="common_clear">Clear</string>
 
     <!-- Auth -->
@@ -38,6 +40,8 @@
     <string name="books_sort_title">Title</string>
     <string name="books_sort_created">Added</string>
     <string name="books_sort_series">Series</string>
+    <string name="books_sort_ascending">Ascending</string>
+    <string name="books_sort_descending">Descending</string>
     <string name="books_filter">Filter</string>
     <string name="books_filter_active">Filter (%1$d)</string>
     <string name="books_filter_sheet_title">Filters</string>
@@ -278,6 +282,8 @@
     <string name="stats_unit_books">books</string>
     <string name="stats_chart_caption">Bar length is the number of books in each group</string>
     <string name="stats_chart_caption_amount">Bars are book counts; the amount on the right is what was paid in that period</string>
+    <string name="stats_show_all">Show all (%1$d)</string>
+    <string name="stats_show_less">Show less</string>
 
     <!-- Export: what each choice gives the reader -->
     <string name="export_format_sql_help">SQL INSERT statements you can load into a database</string>
@@ -298,4 +304,17 @@
     <string name="mine_title">Mine</string>
     <!-- 骨架屏对屏幕阅读器说的话。 -->
     <string name="common_loading">Loading…</string>
+
+    <!-- Home / welcome -->
+    <string name="home_title">Home</string>
+    <string name="home_greeting_morning">Good morning, %1$s</string>
+    <string name="home_greeting_afternoon">Good afternoon, %1$s</string>
+    <string name="home_greeting_evening">Good evening, %1$s</string>
+    <string name="home_greeting_night">Still up, %1$s?</string>
+    <string name="home_headline">Welcome back to your library</string>
+    <string name="home_open_library">Open my library</string>
+    <string name="home_quote_1">Leave a little time for reading today.</string>
+    <string name="home_quote_2">Shelve what you long to read, and let the plan unfold.</string>
+    <string name="home_quote_3">A shelf only needs room for the books you want to read.</string>
+    <string name="home_quote_4">Every finished book is a quiet journey.</string>
 </resources>

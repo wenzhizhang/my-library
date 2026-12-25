@@ -83,7 +83,7 @@ class Book(Base):
         return f"<Book(id={self.id}, title='{self.title}')>"
 
 
-def apply_book_sort(query, sort_by: str):
+def apply_book_sort(query, sort_by: str, sort_order: Optional[str] = None):
     """Apply ordering to a ``Book`` query.
 
     Supported ``sort_by`` values:
@@ -93,16 +93,27 @@ def apply_book_sort(query, sort_by: str):
       - ``"book_series"``: group by series name (books without a series last),
         title ascending within each series
       - anything else: by id
+
+    ``sort_order`` is ``"asc"`` or ``"desc"``. When omitted — or invalid — the
+    historical default for the field applies (title ascending, added newest
+    first, series ascending).
     """
+    direction = sort_order if sort_order in ("asc", "desc") else None
     if sort_by == "title":
         title_key = func.coalesce(func.nullif(Book.title_cn, ""), Book.title)
+        if direction == "desc":
+            return query.order_by(title_key.desc(), Book.title.desc())
         return query.order_by(title_key, Book.title)
     if sort_by == "created_at":
+        if direction == "asc":
+            return query.order_by(Book.created_at.asc())
         return query.order_by(Book.created_at.desc())
     if sort_by == "book_series":
         query = query.outerjoin(BookSeries, Book.book_series_id == BookSeries.id)
+        if direction == "desc":
+            return query.order_by(BookSeries.name.desc().nulls_last(), Book.title.desc())
         return query.order_by(BookSeries.name.nulls_last(), Book.title)
-    return query.order_by(Book.id)
+    return query.order_by(Book.id.desc() if direction == "desc" else Book.id)
 
 
 def apply_book_q(query, q: Optional[str]):

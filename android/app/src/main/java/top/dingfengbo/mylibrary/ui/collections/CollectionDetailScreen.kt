@@ -18,7 +18,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -37,6 +36,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import top.dingfengbo.mylibrary.ui.books.CardMorphOrigin
+import top.dingfengbo.mylibrary.ui.books.CardMorphLayout
+import top.dingfengbo.mylibrary.ui.books.CardBounds
+import top.dingfengbo.mylibrary.theme.CardCornerRadius
+import top.dingfengbo.mylibrary.api.models.BookCard
 import top.dingfengbo.mylibrary.R
 import top.dingfengbo.mylibrary.ui.common.AppTopBar
 import top.dingfengbo.mylibrary.data.AppContainer
@@ -50,6 +57,10 @@ import top.dingfengbo.mylibrary.ui.common.DetailActionFooter
 import top.dingfengbo.mylibrary.ui.common.DetailLoadError
 import top.dingfengbo.mylibrary.ui.common.DetailSkeleton
 import top.dingfengbo.mylibrary.ui.common.DialogField
+import top.dingfengbo.mylibrary.ui.common.GlassCard
+import top.dingfengbo.mylibrary.ui.common.GlassIconButton
+import top.dingfengbo.mylibrary.ui.common.GlassOutlinedButton
+import top.dingfengbo.mylibrary.ui.common.GlassTone
 import top.dingfengbo.mylibrary.ui.common.SimpleBookRow
 import top.dingfengbo.mylibrary.ui.common.TextFieldsDialog
 
@@ -59,13 +70,14 @@ fun CollectionDetailScreen(
     container: AppContainer,
     collectionId: Int,
     onBack: () -> Unit,
-    onOpenBook: (Int) -> Unit,
+    onOpenBook: (Int, CardMorphOrigin) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CollectionDetailViewModel = viewModel {
         CollectionDetailViewModel(container.collectionRepository, container.libraryEvents, collectionId)
     },
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val cardCornerPx = with(LocalDensity.current) { CardCornerRadius.toPx() }
     var editing by remember { mutableStateOf(false) }
     var addingBooks by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
@@ -75,6 +87,7 @@ fun CollectionDetailScreen(
     }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             AppTopBar(
                 title = {
@@ -85,7 +98,7 @@ fun CollectionDetailScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    GlassIconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.common_back),
@@ -119,8 +132,13 @@ fun CollectionDetailScreen(
             ) {
                 collection.intro?.takeIf { it.isNotBlank() }?.let { intro ->
                     item {
-                        Text(intro, style = MaterialTheme.typography.bodyMedium)
-                        Spacer(Modifier.height(Spacing.sm))
+                        GlassCard(
+                            modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.sm),
+                            tone = GlassTone.Soft,
+                            elevation = 8.dp,
+                        ) {
+                            Text(intro, style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                 }
 
@@ -132,17 +150,40 @@ fun CollectionDetailScreen(
                 }
 
                 items(collection.books.orEmpty(), key = { it.id ?: 0 }) { book ->
+                    val bounds = remember(book.id) { CardBounds() }
                     SimpleBookRow(
                         id = book.id,
                         title = book.title,
                         titleCn = book.titleCn,
                         thumbImage = book.thumbImage,
                         authors = book.authors,
-                        onClick = { book.id?.let(onOpenBook) },
+                        onClick = {
+                            val id = book.id
+                            if (id != null) {
+                                onOpenBook(
+                                    id,
+                                    CardMorphOrigin(
+                                        bookId = id,
+                                        bounds = bounds.rect,
+                                        cornerRadiusPx = cardCornerPx,
+                                        card = BookCard(
+                                            id = id,
+                                            title = book.title,
+                                            titleCn = book.titleCn,
+                                            thumbImage = book.thumbImage,
+                                            authors = book.authors,
+                                        ),
+                                        layout = CardMorphLayout.Simple,
+                                    ),
+                                )
+                            }
+                        },
                         onRemove = { book.id?.let(viewModel::removeBook) },
                         // Only the row that started the remove says so; the others are untouched.
                         removing = book.id != null && ui.removingBookId == book.id,
-                        modifier = Modifier.animateItem(),
+                        modifier = Modifier
+                            .animateItem()
+                            .onGloballyPositioned { bounds.rect = it.boundsInRoot() },
                     )
                 }
 
@@ -213,7 +254,7 @@ private fun CollectionHeader(onCreate: () -> Unit, count: Int) {
             style = MaterialTheme.typography.labelSmall.merge(NumericTextStyle),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        TextButton(onClick = onCreate) {
+        GlassOutlinedButton(onClick = onCreate) {
             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(Spacing.xs))
             Text(stringResource(R.string.collections_add_books))

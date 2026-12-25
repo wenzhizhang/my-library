@@ -97,7 +97,7 @@ def create_book(book: BookCreation, db: Session = Depends(get_db), user_id: int 
     }
 
 @router.get("/")
-def read_books(page: int = 1, limit: int = 10, sort_by: str = "title", filter_params: FilterParams = Depends(), db: Session = Depends(get_db)):
+def read_books(page: int = 1, limit: int = 10, sort_by: str = "title", sort_order: Optional[str] = None, filter_params: FilterParams = Depends(), db: Session = Depends(get_db)):
     offset = (page - 1) * limit
 
     # ✅ 1. 基础 query（加 eager load，避免 N+1）
@@ -112,7 +112,7 @@ def read_books(page: int = 1, limit: int = 10, sort_by: str = "title", filter_pa
     total_pages = (total_books + limit - 1) // limit
 
     # ✅ 4. 排序
-    query = apply_book_sort(query, sort_by)
+    query = apply_book_sort(query, sort_by, sort_order)
 
     # ✅ 5. 分页
     books = query.offset(offset).limit(limit).all()
@@ -192,7 +192,7 @@ def get_similar_books(book_id: int, limit: int = 5, db: Session = Depends(get_db
     }
 
 @router.get("/wishlist")
-def read_wishlist(page: int = 1, limit: int = 10, sort_by: str = "created_at", db: Session = Depends(get_db)):
+def read_wishlist(page: int = 1, limit: int = 10, sort_by: str = "created_at", sort_order: Optional[str] = None, db: Session = Depends(get_db)):
     """Return paginated wishlist books (in_wish=True)."""
     offset = (page - 1) * limit
     query = db.query(Book).options(selectinload(Book.authors), selectinload(Book.publisher), selectinload(Book.category)).filter(Book.in_wish == True, Book.archived == False)
@@ -200,7 +200,7 @@ def read_wishlist(page: int = 1, limit: int = 10, sort_by: str = "created_at", d
     total_books = query.with_entities(Book.id).distinct().count()
     total_pages = (total_books + limit - 1) // limit if total_books > 0 else 1
 
-    query = apply_book_sort(query, sort_by)
+    query = apply_book_sort(query, sort_by, sort_order)
 
     books = query.offset(offset).limit(limit).all()
 
@@ -213,7 +213,7 @@ def read_wishlist(page: int = 1, limit: int = 10, sort_by: str = "created_at", d
     }
 
 @router.get("/archived")
-def read_archived_books(page: int = 1, limit: int = 10, sort_by: str = "title", db: Session = Depends(get_db)):
+def read_archived_books(page: int = 1, limit: int = 10, sort_by: str = "title", sort_order: Optional[str] = None, db: Session = Depends(get_db)):
     offset = (page - 1) * limit
 
     query = db.query(Book).options(selectinload(Book.authors), selectinload(Book.publisher), selectinload(Book.category)).filter(Book.archived == True)
@@ -221,7 +221,7 @@ def read_archived_books(page: int = 1, limit: int = 10, sort_by: str = "title", 
     total_books = query.with_entities(Book.id).distinct().count()
     total_pages = (total_books + limit - 1) // limit
 
-    query = apply_book_sort(query, sort_by)
+    query = apply_book_sort(query, sort_by, sort_order)
 
     books = query.offset(offset).limit(limit).all()
 
