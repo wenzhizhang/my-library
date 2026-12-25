@@ -447,6 +447,9 @@ private fun LibraryBottomBar(
         label = "quick actions expansion",
     ) { open -> if (open) 1f else 0f }
     val settle = progress.coerceIn(0f, 1f)
+    // The plus only takes on the accent while its quick actions are open; closed it is clear glass.
+    val highlight = liquidSmooth(0.04f, 0.6f, settle)
+    val plusContentColor = lerp(MaterialTheme.colorScheme.onSurface, palette.onAccent, highlight)
 
     // Switching tabs sends a drop of the selected glass across the bar; the page only starts its
     // own transition once the drop reaches the midpoint, so the two motions read as one gesture.
@@ -582,6 +585,7 @@ private fun LibraryBottomBar(
                             blendRadius = blendRadius,
                         ),
                     modifier = Modifier.matchParentSize(),
+                    accent = highlight,
                 )
                 CenterSideAction(
                     label = stringResource(R.string.scan_title),
@@ -634,7 +638,7 @@ private fun LibraryBottomBar(
                         .clickable(role = Role.Button) { expanded = !expanded },
                     contentAlignment = Alignment.Center,
                 ) {
-                    CompositionLocalProvider(LocalContentColor provides palette.onAccent) {
+                    CompositionLocalProvider(LocalContentColor provides plusContentColor) {
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = stringResource(

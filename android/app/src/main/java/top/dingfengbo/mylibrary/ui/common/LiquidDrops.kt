@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
@@ -122,7 +123,11 @@ private class Blob(
  * own once the gap exceeds the blend radius.
  */
 @Composable
-fun LiquidDropBackdrop(geometry: LiquidDropGeometry, modifier: Modifier = Modifier) {
+fun LiquidDropBackdrop(
+    geometry: LiquidDropGeometry,
+    modifier: Modifier = Modifier,
+    accent: Float = 1f,
+) {
     LiquidLobesBackdrop(
         lobes =
             listOf(
@@ -132,6 +137,7 @@ fun LiquidDropBackdrop(geometry: LiquidDropGeometry, modifier: Modifier = Modifi
             ),
         blendRadius = geometry.blendRadius,
         modifier = modifier,
+        accent = accent,
     )
 }
 
@@ -239,6 +245,7 @@ private fun LiquidLobesBackdrop(
     lobes: List<LiquidLobe>,
     modifier: Modifier = Modifier,
     blendRadius: Dp = BlendRadius,
+    accent: Float = 1f,
 ) {
     val palette = glassPalette()
     Canvas(modifier) {
@@ -262,7 +269,7 @@ private fun LiquidLobesBackdrop(
                 maxY = blobs.maxOf { it.ry } + blend + 16.dp.toPx(),
             )
         if (contours.isEmpty()) return@Canvas
-        drawLiquidGlass(contours, palette)
+        drawLiquidGlass(contours, palette, accent)
     }
 }
 
@@ -370,12 +377,19 @@ private fun smoothMin(a: Float, b: Float, k: Float): Float {
     return min(a, b) - h * h * k * 0.25f
 }
 
-private fun DrawScope.drawLiquidGlass(contours: List<Path>, palette: GlassPalette) {
-    val shadowAlpha = if (palette.isDark) 0.32f else 0.42f
+private fun DrawScope.drawLiquidGlass(
+    contours: List<Path>,
+    palette: GlassPalette,
+    accent: Float = 1f,
+) {
+    val amount = accent.coerceIn(0f, 1f)
+    val shadowAlpha =
+        if (palette.isDark) 0.34f + (0.32f - 0.34f) * amount
+        else 0.18f + (0.42f - 0.18f) * amount
     val shadowPaint =
         android.graphics.Paint().apply {
             isAntiAlias = true
-            color = palette.accentGlow.copy(alpha = shadowAlpha).toArgb()
+            color = lerp(palette.shadow, palette.accentGlow, amount).copy(alpha = shadowAlpha).toArgb()
             maskFilter = BlurMaskFilter(9.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
         }
     drawIntoCanvas { canvas ->
@@ -388,8 +402,8 @@ private fun DrawScope.drawLiquidGlass(contours: List<Path>, palette: GlassPalett
         }
     }
 
-    val bodyColors = liquidGlassBodyColors(palette, accent = true)
-    val rimColors = liquidGlassRimColors(accent = true)
+    val bodyColors = liquidGlassBodyColors(palette, accent = amount)
+    val rimColors = liquidGlassRimColors(accent = amount)
 
     contours.forEach { path ->
         val bounds = path.getBounds()
@@ -397,7 +411,7 @@ private fun DrawScope.drawLiquidGlass(contours: List<Path>, palette: GlassPalett
             path = path,
             brush = Brush.linearGradient(bodyColors, start = bounds.topLeft, end = bounds.bottomRight),
         )
-        clipPath(path) { drawLiquidGlassGloss(bounds, palette, accent = true) }
+        clipPath(path) { drawLiquidGlassGloss(bounds, palette, accent = amount) }
         drawPath(
             path = path,
             brush = Brush.linearGradient(rimColors, start = bounds.topLeft, end = bounds.bottomRight),

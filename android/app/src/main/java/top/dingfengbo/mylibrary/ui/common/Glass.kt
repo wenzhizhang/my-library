@@ -161,16 +161,28 @@ fun Modifier.glassSurface(
     .border(1.dp, border, shape)
 }
 
+private fun liquidGlassAccentBodyColors(palette: GlassPalette): List<Color> =
+  listOf(
+    palette.accentStart.copy(alpha = 0.74f),
+    palette.accentMid.copy(alpha = 0.68f),
+    palette.accentEnd.copy(alpha = 0.76f),
+  )
+
 internal fun liquidGlassBodyColors(palette: GlassPalette, accent: Boolean): List<Color> =
   if (accent) {
-    listOf(
-      palette.accentStart.copy(alpha = 0.74f),
-      palette.accentMid.copy(alpha = 0.68f),
-      palette.accentEnd.copy(alpha = 0.76f),
-    )
+    liquidGlassAccentBodyColors(palette)
   } else {
     listOf(palette.fillTop, palette.fillBottom)
   }
+
+internal fun liquidGlassBodyColors(palette: GlassPalette, accent: Float): List<Color> {
+  val amount = accent.coerceIn(0f, 1f)
+  if (amount <= 0f) return listOf(palette.fillTop, palette.fillBottom)
+  if (amount >= 1f) return liquidGlassAccentBodyColors(palette)
+  val clear =
+    listOf(palette.fillTop, lerp(palette.fillTop, palette.fillBottom, 0.5f), palette.fillBottom)
+  return clear.zip(liquidGlassAccentBodyColors(palette)) { from, to -> lerp(from, to, amount) }
+}
 
 internal fun liquidGlassRimColors(accent: Boolean): List<Color> =
   listOf(
@@ -178,6 +190,15 @@ internal fun liquidGlassRimColors(accent: Boolean): List<Color> =
     Color.White.copy(alpha = 0.22f),
     Color.White.copy(alpha = if (accent) 0.5f else 0.42f),
   )
+
+internal fun liquidGlassRimColors(accent: Float): List<Color> {
+  val amount = accent.coerceIn(0f, 1f)
+  return listOf(
+    Color.White.copy(alpha = 0.88f + (0.78f - 0.88f) * amount),
+    Color.White.copy(alpha = 0.22f),
+    Color.White.copy(alpha = 0.42f + (0.5f - 0.42f) * amount),
+  )
+}
 
 internal fun liquidAccentGradient(palette: GlassPalette): Brush =
   Brush.linearGradient(
@@ -191,12 +212,21 @@ internal fun liquidAccentGradient(palette: GlassPalette): Brush =
   )
 
 internal fun DrawScope.drawLiquidGlassGloss(bounds: Rect, palette: GlassPalette, accent: Boolean) {
+  drawLiquidGlassGloss(bounds, palette, if (accent) 1f else 0f)
+}
+
+internal fun DrawScope.drawLiquidGlassGloss(bounds: Rect, palette: GlassPalette, accent: Float) {
   if (bounds.width <= 0f || bounds.height <= 0f) return
+  val amount = accent.coerceIn(0f, 1f)
   val maxDimension = maxOf(bounds.width, bounds.height)
   drawRect(
     brush =
       Brush.radialGradient(
-        colors = listOf(Color.White.copy(alpha = if (accent) 0.42f else 0.5f), Color.Transparent),
+        colors =
+          listOf(
+            Color.White.copy(alpha = 0.5f + (0.42f - 0.5f) * amount),
+            Color.Transparent,
+          ),
         center = Offset(bounds.left + bounds.width * 0.28f, bounds.top + bounds.height * 0.04f),
         radius = maxDimension * 0.78f,
       ),
@@ -208,7 +238,7 @@ internal fun DrawScope.drawLiquidGlassGloss(bounds: Rect, palette: GlassPalette,
       Brush.radialGradient(
         colors =
           listOf(
-            (if (accent) palette.accentStart else palette.accentMid)
+            lerp(palette.accentMid, palette.accentStart, amount)
               .copy(alpha = if (palette.isDark) 0.28f else 0.14f),
             Color.Transparent,
           ),
@@ -221,7 +251,11 @@ internal fun DrawScope.drawLiquidGlassGloss(bounds: Rect, palette: GlassPalette,
   drawRect(
     brush =
       Brush.verticalGradient(
-        colors = listOf(Color.White.copy(alpha = if (accent) 0.18f else 0.24f), Color.Transparent),
+        colors =
+          listOf(
+            Color.White.copy(alpha = 0.24f + (0.18f - 0.24f) * amount),
+            Color.Transparent,
+          ),
         startY = bounds.top,
         endY = bounds.top + bounds.height * 0.62f,
       ),
