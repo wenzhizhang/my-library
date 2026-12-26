@@ -15,8 +15,11 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +57,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -77,6 +83,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.pow
 import kotlin.math.sqrt
@@ -84,12 +91,16 @@ import top.dingfengbo.mylibrary.data.AppContainer
 import top.dingfengbo.mylibrary.data.LibraryEvents.ListRequest
 import top.dingfengbo.mylibrary.data.auth.Session
 import top.dingfengbo.mylibrary.data.auth.SessionState
+import top.dingfengbo.mylibrary.data.model.CatalogEntity
+import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.theme.glassPalette
 import top.dingfengbo.mylibrary.ui.common.GlassLoadingOrb
+import top.dingfengbo.mylibrary.ui.common.GlassMenuDialog
 import top.dingfengbo.mylibrary.ui.common.GlassTone
 import top.dingfengbo.mylibrary.ui.common.LiquidDropBackdrop
 import top.dingfengbo.mylibrary.ui.common.LiquidDropGeometry
 import top.dingfengbo.mylibrary.ui.common.LiquidFlowBackdrop
+import top.dingfengbo.mylibrary.ui.common.LiquidFlowHandle
 import top.dingfengbo.mylibrary.ui.common.liquidFlowAccent
 import top.dingfengbo.mylibrary.ui.common.liquidSmooth
 import top.dingfengbo.mylibrary.ui.common.rememberLiquidFlow
@@ -174,11 +185,47 @@ private fun MainNavigation(
 ) {
     val backStack = rememberNavBackStack(Home)
     val current = backStack.lastOrNull()
+    val selectedRoot = rootKeyFor(current)
     val morph = remember { CardMorphState() }
-    // The bar must stay out of the way while the detail container is growing or shrinking: the
-    // morph lives inside the navigation content, and its full-screen bounds depend on the bar
-    // being gone for the whole transition.
-    val showBottomBar = BottomDestinations.any { it.key == current } && !morph.isAnimating
+    var booksMenuOpen by remember { mutableStateOf(false) }
+    var menuFadeTarget by remember { mutableStateOf<String?>(null) }
+    val booksMenuTargets = remember {
+        buildList<NavKey> {
+            add(CollectionList)
+            add(PlanList)
+            CatalogEntity.entries.forEach { add(CatalogList(it)) }
+        }
+    }
+    LaunchedEffect(current, menuFadeTarget) {
+        val target = menuFadeTarget ?: return@LaunchedEffect
+        if (current?.toString() != target) return@LaunchedEffect
+        delay(MenuFadeMillis + 120L)
+        if (menuFadeTarget == target) menuFadeTarget = null
+    }
+    // The bar stays for the roots and for every model list opened from them, including the model
+    // pages behind the Books long-press menu.
+    val showBottomBar = BottomDestinations.any { it.key == selectedRoot } && !morph.isAnimating
+    val switchRoot: (NavKey) -> Unit = { key ->
+        // The bar's entries are roots: drop what the library pushed before pushing the choice, so
+        // hopping between tabs cannot grow a stack.
+        while (backStack.size > 1) backStack.removeLastOrNull()
+        if (key != Home) backStack.add(key)
+    }
+    // Switching tabs sends a drop of the selected glass across the bar; the page only starts its
+    // own transition once the drop reaches the midpoint, so the two motions read as one gesture.
+    val tabFlow = rememberLiquidFlow<NavKey>(
+        durationMillis = TabFlowMillis,
+        current = selectedRoot,
+        onCommit = switchRoot,
+    )
+    val selectTab: (NavKey) -> Unit = { key ->
+        if (key == selectedRoot) {
+            // A model page inherits the Books tab; tapping it again returns to the book list root.
+            if (current != key) switchRoot(key)
+        } else if (tabFlow.flow?.to != key) {
+            tabFlow.start(from = selectedRoot ?: key, to = key)
+        }
+    }
     val leaveDetail: () -> Unit = leave@{
         if (morph.phase == CardMorphPhase.Leaving) return@leave
         val top = backStack.lastOrNull()
@@ -192,6 +239,11 @@ private fun MainNavigation(
             backStack.add(BookDetail(bookId))
         }
     }
+    val openFromBooksMenu: (NavKey) -> Unit = { target ->
+        while (backStack.size > 1) backStack.removeLastOrNull()
+        if (backStack.lastOrNull() != BookList) backStack.add(BookList)
+        backStack.add(target)
+    }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -204,28 +256,30 @@ private fun MainNavigation(
         bottomBar = {
             if (showBottomBar) {
                 LibraryBottomBar(
-                    current = current,
-                    onSelect = { key ->
-                        if (key != current) {
-                            // The bar's entries are roots: drop what the library pushed before
-                            // pushing the choice, so hopping between tabs cannot grow a stack.
-                            while (backStack.size > 1) backStack.removeLastOrNull()
-                            if (key != Home) backStack.add(key)
-                        }
-                    },
+                    selectedRoot = selectedRoot,
+                    flow = tabFlow,
+                    onSelectTab = selectTab,
                     onScan = {
                         backStack.add(BookForm())
                         backStack.add(IsbnScan)
                     },
                     onSearch = {
-                        // Search lives in the book list. If the reader is elsewhere, bring that
-                        // entry up first so it is composed when the request lands.
-                        if (backStack.lastOrNull() != BookList) {
-                            while (backStack.size > 1) backStack.removeLastOrNull()
-                            backStack.add(BookList)
+                        when (current) {
+                            // A model list searches itself instead of jumping back to the books.
+                            is CatalogList, is CollectionList, is PlanList ->
+                                container.libraryEvents.requestSearch()
+                            else -> {
+                                // Search lives in the book list. If the reader is elsewhere, bring
+                                // that entry up first so it is composed when the request lands.
+                                if (backStack.lastOrNull() != BookList) {
+                                    while (backStack.size > 1) backStack.removeLastOrNull()
+                                    backStack.add(BookList)
+                                }
+                                container.libraryEvents.requestList(ListRequest.Search)
+                            }
                         }
-                        container.libraryEvents.requestList(ListRequest.Search)
                     },
+                    onBooksLongClick = { booksMenuOpen = true },
                 )
             }
         },
@@ -243,7 +297,10 @@ private fun MainNavigation(
                 val origin = morph.origin
                 val fromTab = rootTabIndex(initialState.key)
                 val toTab = rootTabIndex(targetState.key)
-                if (origin != null && targetState.key == BookDetail(origin.bookId).toString()) {
+                val fadeTarget = menuFadeTarget
+                if (fadeTarget != null && targetState.key == fadeTarget) {
+                    menuFadeMotion()
+                } else if (origin != null && targetState.key == BookDetail(origin.bookId).toString()) {
                     cardMorphMotion()
                 } else if (fromTab >= 0 && toTab >= 0 && fromTab != toTab) {
                     tabMotion(towardRight = toTab > fromTab)
@@ -255,7 +312,10 @@ private fun MainNavigation(
                 val origin = morph.origin
                 val fromTab = rootTabIndex(initialState.key)
                 val toTab = rootTabIndex(targetState.key)
-                if (origin != null && initialState.key == BookDetail(origin.bookId).toString()) {
+                val fadeTarget = menuFadeTarget
+                if (fadeTarget != null && targetState.key == fadeTarget) {
+                    menuFadeMotion()
+                } else if (origin != null && initialState.key == BookDetail(origin.bookId).toString()) {
                     cardMorphMotion()
                 } else if (fromTab >= 0 && toTab >= 0 && fromTab != toTab) {
                     tabMotion(towardRight = toTab > fromTab)
@@ -279,7 +339,7 @@ private fun MainNavigation(
                     entry<Home> {
                         HomeScreen(
                             session = session,
-                            onOpenBooks = { backStack.add(BookList) },
+                            onOpenBooks = { selectTab(BookList) },
                         )
                     }
                     entry<BookList> {
@@ -287,9 +347,6 @@ private fun MainNavigation(
                             container = container,
                             onOpenBook = openFromCard,
                             onCreateBook = { backStack.add(BookForm()) },
-                            onOpenCatalog = { entity -> backStack.add(CatalogList(entity)) },
-                            onOpenCollections = { backStack.add(CollectionList) },
-                            onOpenPlans = { backStack.add(PlanList) },
                         )
                     }
                     entry<BookDetail> { key ->
@@ -408,6 +465,23 @@ private fun MainNavigation(
                 },
         )
     }
+
+    if (booksMenuOpen) {
+        val labels =
+            listOf(
+                stringResource(R.string.collections_title),
+                stringResource(R.string.plans_title),
+            ) + CatalogEntity.entries.map { stringResource(it.titleRes) }
+        GlassMenuDialog(
+            labels = labels,
+            onDismissRequest = { booksMenuOpen = false },
+            onSelect = { index ->
+                val target = booksMenuTargets[index]
+                menuFadeTarget = target.toString()
+                openFromBooksMenu(target)
+            },
+        )
+    }
 }
 
 /** One entry of the bottom bar: a place to live, its glyph, and the label it has always had. */
@@ -425,15 +499,17 @@ private const val TabFlowMillis = 384
 
 @Composable
 private fun LibraryBottomBar(
-    current: NavKey?,
-    onSelect: (NavKey) -> Unit,
+    selectedRoot: NavKey?,
+    flow: LiquidFlowHandle<NavKey>,
+    onSelectTab: (NavKey) -> Unit,
     onScan: () -> Unit,
     onSearch: () -> Unit,
+    onBooksLongClick: () -> Unit,
 ) {
     val palette = glassPalette()
     val shape = CircleShape
     // Collapsing is tied to the tab: stepping away from a bar and coming back should start closed.
-    var expanded by remember(current) { mutableStateOf(false) }
+    var expanded by remember(selectedRoot) { mutableStateOf(false) }
     val sideSize = 30.dp
     val transition = updateTransition(targetState = expanded, label = "quick actions")
     val progress by transition.animateFloat(
@@ -451,19 +527,6 @@ private fun LibraryBottomBar(
     val highlight = liquidSmooth(0.04f, 0.6f, settle)
     val plusContentColor = lerp(MaterialTheme.colorScheme.onSurface, palette.onAccent, highlight)
 
-    // Switching tabs sends a drop of the selected glass across the bar; the page only starts its
-    // own transition once the drop reaches the midpoint, so the two motions read as one gesture.
-    val flow = rememberLiquidFlow<NavKey>(
-        durationMillis = TabFlowMillis,
-        current = current,
-        onCommit = onSelect,
-    )
-    val selectTab: (NavKey) -> Unit = { key ->
-        if (key != current && flow.flow?.to != key) {
-            if (expanded) expanded = false
-            flow.start(from = current ?: key, to = key)
-        }
-    }
     val activeFlow = flow.flow
     val flowValue = flow.progress
     val flowing = flow.flowing
@@ -533,7 +596,7 @@ private fun LibraryBottomBar(
             val clusterHalf = 92.dp
             BottomDestinations.forEachIndexed { index, destination ->
                 TabDisc(
-                    accent = !flowing && current == destination.key,
+                    accent = !flowing && selectedRoot == destination.key,
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .offset(x = tabXs[index]),
@@ -556,11 +619,22 @@ private fun LibraryBottomBar(
             }
             BottomDestinations.forEachIndexed { index, destination ->
                 TabButton(
-                    selected = current == destination.key,
-                    accent = liquidFlowAccent(destination.key, current, activeFlow, flowValue),
+                    selected = selectedRoot == destination.key,
+                    accent = liquidFlowAccent(destination.key, selectedRoot, activeFlow, flowValue),
                     icon = destination.icon,
                     label = stringResource(destination.labelRes),
-                    onClick = { selectTab(destination.key) },
+                    onClick = {
+                        if (expanded) expanded = false
+                        onSelectTab(destination.key)
+                    },
+                    onLongClick = if (destination.key == BookList) {
+                        {
+                            if (expanded) expanded = false
+                            onBooksLongClick()
+                        }
+                    } else {
+                        null
+                    },
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .offset(x = tabXs[index]),
@@ -706,14 +780,26 @@ private fun TabButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val palette = glassPalette()
     val idleColor = MaterialTheme.colorScheme.onSurface
+    val haptics = LocalHapticFeedback.current
     Box(
         modifier = modifier
             .size(48.dp)
             .clip(CircleShape)
-            .clickable(role = Role.Tab, onClick = onClick)
+            .combinedClickable(
+                role = Role.Tab,
+                onLongClickLabel = if (onLongClick != null) stringResource(R.string.catalog_menu) else null,
+                onLongClick = onLongClick?.let { action ->
+                    {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        action()
+                    }
+                },
+                onClick = onClick,
+            )
             .semantics {
                 contentDescription = label
                 this.selected = selected
@@ -732,18 +818,33 @@ private fun TabButton(
 private fun rootTabIndex(key: Any?): Int =
     BottomDestinations.indexOfFirst { it.key.toString() == key }
 
+/** The tab a route belongs to: model lists opened from Books keep the Books tab active. */
+private fun rootKeyFor(key: NavKey?): NavKey? =
+    when (key) {
+        is CatalogList, is CollectionList, is PlanList -> BookList
+        else -> key
+    }
+
 // 520ms of decelerating travel: the new screen crosses the whole width so the reader can see where
 // it came from, and the old one steps aside by a quarter instead of being yanked off the edge. The
 // fade is shorter than the slide on purpose - a fade as slow as the travel leaves both screens
 // ghosting over each other, which is the opposite of smooth.
 private const val ScreenMotionMillis = 520
 private const val FadeMotionMillis = 340
+private const val MenuFadeMillis = 320
 
 private val screenSlide = tween<IntOffset>(ScreenMotionMillis, easing = FastOutSlowInEasing)
 
 private val screenStepAside = tween<IntOffset>(ScreenMotionMillis, easing = FastOutSlowInEasing)
 
 private val screenFade = tween<Float>(FadeMotionMillis)
+
+// The menu has already pulled the eye to the model with its drop; the page itself only breathes in
+// while the menu fades out, with no lateral travel to compete with the drop.
+private val menuFade = tween<Float>(MenuFadeMillis, easing = FastOutSlowInEasing)
+
+private fun <T : Any> AnimatedContentTransitionScope<Scene<T>>.menuFadeMotion(): ContentTransform =
+    fadeIn(menuFade) togetherWith fadeOut(menuFade)
 
 // The morph moves its own container; the scenes themselves stay put for exactly as long as the
 // container animation, so both the grid and the detail stay composed underneath and around it.

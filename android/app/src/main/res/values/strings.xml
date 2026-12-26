@@ -206,6 +206,8 @@
     <string name="attr_name_cn">中文名</string>
     <string name="attr_nation">国籍</string>
     <string name="attr_dynasty">朝代</string>
+    <string name="author_nation_china">中国</string>
+    <string name="author_nation_china_with_dynasty">中国 · %1$s</string>
     <string name="attr_intro">简介</string>
     <string name="attr_photo">照片地址</string>
     <string name="attr_logo">标志地址</string>
