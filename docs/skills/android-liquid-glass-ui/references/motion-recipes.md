@@ -91,6 +91,17 @@ data class LiquidDropGeometry(
 - 旧段位置保留一个逐渐缩小、消失的尾部 blob。
 - 融合半径同样使用 `BlendRadius`。
 
+### `LiquidTravelDrop`
+
+用途：长按菜单选项高亮后，水滴从选项中心向右流出，作为切换到模型页的前奏；水滴不再整体放大，只保留流出、轻微形变与尾部拖拽。
+
+- 选项中心坐标 `centerX / centerY` 由菜单胶囊 `boundsInRoot().center - rootOrigin` 记录。
+- 头部半径 `20.dp`，行程 `travel = size.width * 0.30`，头部位置 `travel * liquidSmooth(0.02, 0.9, p)`。
+- 拉伸系数 `liquidSmooth(0.02, 0.26, p) * (1 - liquidSmooth(0.62, 0.96, p))`。
+- 头部 `rx = radius * (1 + 0.22 * stretch)`，`ry = radius * (1 - 0.14 * stretch)`。
+- 尾部缩放 `1 - liquidSmooth(0.36, 0.78, p)`；尾部位移 `travel * 0.56 * liquidSmooth(0.02, 0.3, p) * (1 - liquidSmooth(0.55, 0.92, p))`；尾部半径 `radius * 0.72 * tailScale`，并随拉伸做 `rx * (1 + 0.45 * stretch)`、`ry * (1 - 0.2 * stretch)`。
+- 融合、采样与绘制沿用 `BlendRadius`、`coarseStep = 1.dp`、`sampleStep = 0.5.dp`、`maxY = radius + blend + 16.dp`，调用 `drawLiquidGlass`。
+
 ---
 
 ## 3. 底部导航栏
@@ -262,10 +273,12 @@ enum class CardMorphPhase { None, Entering, Open, Leaving }
 ```kotlin
 private const val ScreenMotionMillis = 520
 private const val FadeMotionMillis = 340
+private const val MenuFadeMillis = 320
 ```
 
 - `ScreenMotionMillis`：位移时长，`FastOutSlowInEasing`。
 - `FadeMotionMillis`：透明度时长，比位移短，避免两页长时间重影。
+- `MenuFadeMillis`：长按菜单触发页面切换时的纯淡入淡出时长，`FastOutSlowInEasing`。
 
 规则：
 
@@ -277,6 +290,26 @@ private const val FadeMotionMillis = 340
 - Tab 切换：按目标 Tab 相对当前 Tab 的方向决定左右。
 - 扫码页：从底部垂直升起/下降。
 - morph 时：两场景保持静止，不执行滑动。
+- 长按菜单例外：从图书长按菜单进入模型列表页时，页面不做横向滑动，而用 `MenuFadeMillis` 的 `fadeIn togetherWith fadeOut`，避免横向位移与菜单水滴流出互相竞争；目标页匹配 `menuFadeTarget` 后生效，并在 `MenuFadeMillis + 120ms` 后清理。
+
+### 长按菜单动效
+
+文件：`ui/common/GlassMenu.kt`
+
+```kotlin
+private const val MenuEnterMillis = 260
+private const val MenuEnterStaggerMillis = 34L
+private const val MenuHighlightMillis = 110
+private const val MenuFlowMillis = 380
+private const val MenuExitMillis = 240
+private val MenuWidth = 216.dp
+private val MenuSlideDistance = 44.dp
+```
+
+- 入场：整体 260ms 淡入；每个选项按索引延迟 34ms，以 `spring(dampingRatio = 0.5f, stiffness = 360f)` 弹出，并自下而上滑入 `MenuSlideDistance`。
+- 背景：全屏 scrim 淡入，无底层大面板；每个选项是独立胶囊，宽度 `MenuWidth`。
+- 选中：高亮 110ms 后启动 `LiquidTravelDrop`，流动 380ms；完成后提交 `onSelect`，菜单在 240ms 内淡出再关闭。
+- 取消：动画期间禁用重复点击与背景关闭，避免水滴和提交被打断。
 
 ---
 

@@ -181,6 +181,65 @@ fun LiquidFlowBackdrop(
 }
 
 /**
+ * The drop that buds out of a selected menu option and flows right until it clears the capsule.
+ * [centerX] and [centerY] are pixel coordinates of the option centre in the canvas; the tail
+ * starts there and trails the head while the drop keeps its size.
+ */
+@Composable
+fun LiquidTravelDrop(
+    centerX: Float,
+    centerY: Float,
+    progress: Float,
+    modifier: Modifier = Modifier,
+    accent: Float = 1f,
+) {
+    val palette = glassPalette()
+    Canvas(modifier) {
+        val p = progress.coerceIn(0f, 1f)
+        val center = Offset(centerX, centerY)
+        val radius = 20.dp.toPx()
+        val travel = size.width * 0.30f
+        val headX = travel * liquidSmooth(0.02f, 0.9f, p)
+        val stretch = liquidSmooth(0.02f, 0.26f, p) * (1f - liquidSmooth(0.62f, 0.96f, p))
+        val tailScale = 1f - liquidSmooth(0.36f, 0.78f, p)
+        val tailSpan =
+            travel * 0.56f * liquidSmooth(0.02f, 0.3f, p) * (1f - liquidSmooth(0.55f, 0.92f, p))
+        val blobs =
+            buildList {
+                add(
+                    Blob(
+                        x = headX,
+                        rx = radius * (1f + 0.22f * stretch),
+                        ry = radius * (1f - 0.14f * stretch),
+                    )
+                )
+                if (tailScale > 0.03f && tailSpan > 1f) {
+                    val tailRadius = radius * 0.72f * tailScale
+                    add(
+                        Blob(
+                            x = headX - tailSpan,
+                            rx = tailRadius * (1f + 0.45f * stretch),
+                            ry = tailRadius * (1f - 0.2f * stretch),
+                        )
+                    )
+                }
+            }
+        val blend = BlendRadius.toPx()
+        val contours =
+            liquidContours(
+                center = center,
+                blobs = blobs,
+                blend = blend,
+                coarseStep = 1.dp.toPx(),
+                sampleStep = 0.5.dp.toPx(),
+                maxY = radius + blend + 16.dp.toPx(),
+            )
+        if (contours.isEmpty()) return@Canvas
+        drawLiquidGlass(contours, palette, accent)
+    }
+}
+
+/**
  * The selected pill of a segmented row flowing from [fromX] to [toX] (both measured from the
  * canvas centre): a capsule-shaped drop whose head stretches toward the destination while the
  * source melts into a shrinking tail that blends, then pinches free, like the tab drop.

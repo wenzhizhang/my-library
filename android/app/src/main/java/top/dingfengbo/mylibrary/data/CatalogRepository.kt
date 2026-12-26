@@ -156,6 +156,7 @@ class CatalogRepository(
                     detail = listOfNotNull(it.dynasty?.takeIf { dynasty -> dynasty.isNotBlank() }, it.nation)
                         .joinToString(" ")
                         .takeIf { text -> text.isNotBlank() },
+                    image = it.photo,
                 )
             }.asCatalogPage(page, response.totalPages)
         }
@@ -172,7 +173,7 @@ class CatalogRepository(
                     photo = edit.photo.orNull(),
                 ),
             )
-            return NamedRef(created.id, nameCn)
+            return NamedRef(created.id, nameCn, image = created.photo)
         }
 
         override suspend fun detail(id: Int): EntityDetail {
@@ -230,7 +231,7 @@ class CatalogRepository(
         override suspend fun list(query: String?, page: Int): CatalogPage {
             val response = publishersApi.apiPublishersGet(page = page, limit = PAGE_SIZE, q = query)
             return response.publishers.orEmpty()
-                .map { NamedRef(it.id, it.name) }
+                .map { NamedRef(it.id, it.name, image = it.logo) }
                 .asCatalogPage(page, response.totalPages)
         }
 
@@ -242,7 +243,7 @@ class CatalogRepository(
                     logo = edit.logo.orNull(),
                 ),
             )
-            return NamedRef(created.id, created.name)
+            return NamedRef(created.id, created.name, image = created.logo)
         }
 
         override suspend fun detail(id: Int): EntityDetail {

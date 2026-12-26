@@ -206,6 +206,8 @@
     <string name="attr_name_cn">Chinese name</string>
     <string name="attr_nation">Nationality</string>
     <string name="attr_dynasty">Dynasty</string>
+    <string name="author_nation_china">China</string>
+    <string name="author_nation_china_with_dynasty">China · %1$s</string>
     <string name="attr_intro">Intro</string>
     <string name="attr_photo">Photo path</string>
     <string name="attr_logo">Logo path</string>

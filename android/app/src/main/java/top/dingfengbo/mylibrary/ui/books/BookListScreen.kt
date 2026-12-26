@@ -25,12 +25,10 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -67,12 +65,12 @@ import coil3.compose.AsyncImage
 import top.dingfengbo.mylibrary.ui.common.GlassSpinner
 import top.dingfengbo.mylibrary.R
 import top.dingfengbo.mylibrary.data.LibraryEvents.ListRequest
+import top.dingfengbo.mylibrary.ui.common.AppBackButton
 import top.dingfengbo.mylibrary.ui.common.AppTopBar
 import top.dingfengbo.mylibrary.ui.common.SearchField
 import top.dingfengbo.mylibrary.api.models.BookCard
 import top.dingfengbo.mylibrary.data.AppContainer
 import top.dingfengbo.mylibrary.data.MediaUrls
-import top.dingfengbo.mylibrary.data.model.CatalogEntity
 import top.dingfengbo.mylibrary.data.model.BookScope
 import top.dingfengbo.mylibrary.data.model.BookSort
 import top.dingfengbo.mylibrary.data.model.BookSortOrder
@@ -82,11 +80,10 @@ import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.ui.common.BookListSkeleton
 import top.dingfengbo.mylibrary.ui.common.EmptyState
 import top.dingfengbo.mylibrary.ui.common.ErrorState
-import top.dingfengbo.mylibrary.ui.common.GlassBottomSheet
 import top.dingfengbo.mylibrary.ui.common.GlassFilterChip
 import top.dingfengbo.mylibrary.ui.common.GlassSegmentedControl
-import top.dingfengbo.mylibrary.ui.common.GlassSheetItem
-import top.dingfengbo.mylibrary.ui.common.GlassIconButton
+import top.dingfengbo.mylibrary.ui.common.ListRevealState
+import top.dingfengbo.mylibrary.ui.common.listReveal
 import top.dingfengbo.mylibrary.ui.common.GlassTone
 import top.dingfengbo.mylibrary.ui.common.errorMessage
 import top.dingfengbo.mylibrary.ui.common.glassSurface
@@ -97,9 +94,6 @@ fun BookListScreen(
     container: AppContainer,
     onOpenBook: (Int, CardMorphOrigin) -> Unit,
     onCreateBook: () -> Unit,
-    onOpenCatalog: (CatalogEntity) -> Unit,
-    onOpenCollections: () -> Unit,
-    onOpenPlans: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: BookListViewModel = viewModel {
         BookListViewModel(container.bookRepository, container.libraryEvents)
@@ -107,7 +101,7 @@ fun BookListScreen(
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val gridState = rememberLazyGridState()
-    var catalogMenu by remember { mutableStateOf(false) }
+    val reveal = remember(ui.grid) { ListRevealState() }
     // Search is a mode the button below opens, not a fixture at the top of the list.
     var searchActive by rememberSaveable { mutableStateOf(false) }
     val searchFocus = remember { FocusRequester() }
@@ -162,28 +156,11 @@ fun BookListScreen(
                     // The listings are switched from Mine now, so a listing the reader is standing in
                     // needs a way back to the whole library that is not the system back gesture.
                     when {
-                        searchActive -> GlassIconButton(onClick = leaveSearch) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.common_back),
-                            )
-                        }
+                        searchActive -> AppBackButton(onClick = leaveSearch)
 
-                        ui.scope != BookScope.All -> GlassIconButton(
+                        ui.scope != BookScope.All -> AppBackButton(
                             onClick = { viewModel.onScopeChange(BookScope.All) },
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.books_scope_all),
-                            )
-                        }
-                    }
-                },
-                actions = {
-                    GlassIconButton(onClick = { catalogMenu = true }) {
-                        Icon(
-                            imageVector = Icons.Default.Menu,
-                            contentDescription = stringResource(R.string.catalog_menu),
+                            contentDescription = stringResource(R.string.books_scope_all),
                         )
                     }
                 },
@@ -333,6 +310,10 @@ fun BookListScreen(
                             val cardModifier = Modifier
                                 .animateItem()
                                 .onGloballyPositioned { bounds.rect = it.boundsInRoot() }
+                                .then(
+                                    if (ui.grid) Modifier
+                                    else Modifier.listReveal(book.id ?: 0, reveal)
+                                )
                             if (ui.grid) {
                                 BookGridItem(book = book, onClick = open, modifier = cardModifier)
                             } else {
@@ -361,39 +342,6 @@ fun BookListScreen(
             onApply = viewModel::onApplyFilters,
             onDismiss = { viewModel.onFilterSheetOpenChange(false) },
         )
-    }
-
-    if (catalogMenu) {
-        GlassBottomSheet(onDismissRequest = { catalogMenu = false }) {
-            Column(
-                Modifier.fillMaxWidth().padding(top = Spacing.xs, bottom = Spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
-                GlassSheetItem(
-                    label = stringResource(R.string.collections_title),
-                    onClick = {
-                        catalogMenu = false
-                        onOpenCollections()
-                    },
-                )
-                GlassSheetItem(
-                    label = stringResource(R.string.plans_title),
-                    onClick = {
-                        catalogMenu = false
-                        onOpenPlans()
-                    },
-                )
-                CatalogEntity.entries.forEach { entity ->
-                    GlassSheetItem(
-                        label = stringResource(entity.titleRes),
-                        onClick = {
-                            catalogMenu = false
-                            onOpenCatalog(entity)
-                        },
-                    )
-                }
-            }
-        }
     }
 }
 

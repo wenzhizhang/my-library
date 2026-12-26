@@ -5,6 +5,7 @@ data class NamedRef(
     val id: Int,
     val label: String,
     val detail: String? = null,
+    val image: String? = null,
 )
 
 /** One page of a reference catalog, for the management screens. */

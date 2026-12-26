@@ -1,7 +1,10 @@
 package top.dingfengbo.mylibrary.data
 
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import top.dingfengbo.mylibrary.data.model.BookScope
@@ -42,4 +45,13 @@ class LibraryEvents {
 
     /** The list has taken it; clearing keeps the next visit from repeating it. */
     fun consumeListRequest() = _listRequest.update { null }
+
+    private val _searchRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Opens search on the list that is on screen right now (catalog, collections, plans). */
+    val searchRequests: SharedFlow<Unit> = _searchRequests.asSharedFlow()
+
+    fun requestSearch() {
+        _searchRequests.tryEmit(Unit)
+    }
 }
