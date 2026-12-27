@@ -115,6 +115,7 @@ fun Modifier.glassSurface(
   elevation: Dp = 12.dp,
   tint: Color = Color.Unspecified,
   borderColor: Color? = null,
+  solidity: Float = 0f,
 ): Modifier {
   val palette = glassPalette()
   val top =
@@ -131,7 +132,14 @@ fun Modifier.glassSurface(
       GlassTone.Soft -> palette.fillSoft.copy(alpha = palette.fillSoft.alpha * 0.55f)
       GlassTone.Field -> palette.fillField.copy(alpha = palette.fillField.alpha * 0.82f)
     }
-  val fill = Brush.linearGradient(listOf(top, bottom), start = Offset.Zero, end = Offset.Infinite)
+  val extra = solidity.coerceIn(0f, 1f)
+  fun Color.solidified() = copy(alpha = alpha + (1f - alpha) * extra)
+  val fill =
+    Brush.linearGradient(
+      listOf(top.solidified(), bottom.solidified()),
+      start = Offset.Zero,
+      end = Offset.Infinite,
+    )
   val border =
     if (borderColor != null) {
       SolidColor(borderColor)
@@ -511,6 +519,7 @@ fun GlassTextField(
   trailingIcon: (@Composable () -> Unit)? = null,
   supportingText: (@Composable () -> Unit)? = null,
   shape: Shape = RoundedCornerShape(12.dp),
+  solidity: Float = 0f,
 ) {
   val palette = glassPalette()
   val interactionSource = remember { MutableInteractionSource() }
@@ -533,6 +542,7 @@ fun GlassTextField(
             tone = GlassTone.Field,
             elevation = if (focused) 6.dp else 0.dp,
             borderColor = borderColor,
+            solidity = solidity,
           )
           .padding(horizontal = 16.dp, vertical = 8.dp),
       verticalAlignment = Alignment.CenterVertically,
@@ -995,6 +1005,7 @@ fun GlassAlertDialog(
 fun GlassBottomSheet(
   onDismissRequest: () -> Unit,
   modifier: Modifier = Modifier,
+  solidity: Float = 0f,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val palette = glassPalette()
@@ -1018,6 +1029,7 @@ fun GlassBottomSheet(
             shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
             tone = GlassTone.Strong,
             elevation = 0.dp,
+            solidity = solidity,
           )
           .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
           .padding(top = 10.dp, bottom = Spacing.xl),

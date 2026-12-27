@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -59,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import top.dingfengbo.mylibrary.ui.common.GlassSpinner
 import top.dingfengbo.mylibrary.R
+import top.dingfengbo.mylibrary.ui.common.AppBackButton
 import top.dingfengbo.mylibrary.ui.common.AppTopBar
 import top.dingfengbo.mylibrary.data.AppContainer
 import top.dingfengbo.mylibrary.theme.IdentifierTextStyle
@@ -69,7 +69,6 @@ import top.dingfengbo.mylibrary.ui.common.ErrorState
 import top.dingfengbo.mylibrary.ui.common.GlassButton
 import top.dingfengbo.mylibrary.ui.common.GlassCard
 import top.dingfengbo.mylibrary.ui.common.GlassFilterChip
-import top.dingfengbo.mylibrary.ui.common.GlassIconButton
 import top.dingfengbo.mylibrary.ui.common.GlassNotice
 import top.dingfengbo.mylibrary.ui.common.GlassOutlinedButton
 import top.dingfengbo.mylibrary.ui.common.GlassTextField
@@ -148,12 +147,7 @@ fun BookFormScreen(
                     )
                 },
                 navigationIcon = {
-                    GlassIconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.common_back),
-                        )
-                    }
+                    AppBackButton(onClick = onBack)
                 },
                 actions = {
                     TextButton(onClick = viewModel::submit, enabled = ui.canSubmit) {

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -39,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import top.dingfengbo.mylibrary.ui.common.GlassSpinner
 import top.dingfengbo.mylibrary.R
+import top.dingfengbo.mylibrary.ui.common.AppBackButton
 import top.dingfengbo.mylibrary.ui.common.AppTopBar
 import top.dingfengbo.mylibrary.data.AppContainer
 import top.dingfengbo.mylibrary.data.ExportRepository.Format
@@ -47,7 +47,6 @@ import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.ui.common.GlassButton
 import top.dingfengbo.mylibrary.ui.common.GlassCard
 import top.dingfengbo.mylibrary.ui.common.GlassFilterChip
-import top.dingfengbo.mylibrary.ui.common.GlassIconButton
 import top.dingfengbo.mylibrary.ui.common.GlassNotice
 import top.dingfengbo.mylibrary.ui.common.GlassOutlinedButton
 import top.dingfengbo.mylibrary.ui.common.GlassSegmentedControl
@@ -98,12 +97,7 @@ fun ExportScreen(
             AppTopBar(
                 title = { Text(stringResource(R.string.export_title)) },
                 navigationIcon = {
-                    GlassIconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.common_back),
-                        )
-                    }
+                    AppBackButton(onClick = onBack)
                 },
             )
         },

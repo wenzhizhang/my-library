@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -45,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import top.dingfengbo.mylibrary.R
+import top.dingfengbo.mylibrary.ui.common.AppBackButton
 import top.dingfengbo.mylibrary.ui.common.AppTopBar
 import top.dingfengbo.mylibrary.api.models.ApiStatsBooksGet200Response
 import top.dingfengbo.mylibrary.api.models.NameCount
@@ -55,7 +55,6 @@ import top.dingfengbo.mylibrary.theme.glassPalette
 import top.dingfengbo.mylibrary.ui.common.EmptyState
 import top.dingfengbo.mylibrary.ui.common.ErrorState
 import top.dingfengbo.mylibrary.ui.common.GlassCard
-import top.dingfengbo.mylibrary.ui.common.GlassIconButton
 import top.dingfengbo.mylibrary.ui.common.GlassTone
 import top.dingfengbo.mylibrary.ui.common.SkeletonBlock
 import top.dingfengbo.mylibrary.ui.common.errorMessage
@@ -83,12 +82,7 @@ fun StatsScreen(
             AppTopBar(
                 title = { Text(stringResource(R.string.stats_title)) },
                 navigationIcon = {
-                    GlassIconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.common_back),
-                        )
-                    }
+                    AppBackButton(onClick = onBack)
                 },
             )
         },

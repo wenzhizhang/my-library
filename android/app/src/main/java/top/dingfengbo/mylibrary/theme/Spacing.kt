@@ -42,6 +42,15 @@ internal val CardCornerRadius = 16.dp
 
 internal val MediumCornerRadius = 12.dp
 
+/** Standard shadow for floating glass cards and controls. */
+internal val CardElevation = 10.dp
+
+/** Cover or artwork thumbnail in a list row. */
+internal val RowArtworkSize = 60.dp
+
+/** Minimum cell width for adaptive card grids. */
+internal val GridMinCellWidth = 112.dp
+
 internal val AppShapes =
   Shapes(
     extraSmall = RoundedCornerShape(8.dp),

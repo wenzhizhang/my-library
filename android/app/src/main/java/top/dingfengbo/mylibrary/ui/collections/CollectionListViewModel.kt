@@ -22,6 +22,7 @@ data class CollectionListUiState(
     val refreshing: Boolean = false,
     val error: Throwable? = null,
     val hasMore: Boolean = false,
+    val grid: Boolean = true,
 ) {
     val showEmpty: Boolean get() = !loading && error == null && items.isEmpty()
 }
@@ -50,6 +51,8 @@ class CollectionListViewModel(
             reload()
         }
     }
+
+    fun onToggleView() = _ui.update { it.copy(grid = !it.grid) }
 
     fun reload() = load(reset = true)
 

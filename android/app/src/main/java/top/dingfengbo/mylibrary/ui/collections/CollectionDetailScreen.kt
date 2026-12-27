@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -45,6 +44,7 @@ import top.dingfengbo.mylibrary.ui.books.CardBounds
 import top.dingfengbo.mylibrary.theme.CardCornerRadius
 import top.dingfengbo.mylibrary.api.models.BookCard
 import top.dingfengbo.mylibrary.R
+import top.dingfengbo.mylibrary.ui.common.AppBackButton
 import top.dingfengbo.mylibrary.ui.common.AppTopBar
 import top.dingfengbo.mylibrary.data.AppContainer
 import top.dingfengbo.mylibrary.data.model.BookQuery
@@ -58,11 +58,12 @@ import top.dingfengbo.mylibrary.ui.common.DetailLoadError
 import top.dingfengbo.mylibrary.ui.common.DetailSkeleton
 import top.dingfengbo.mylibrary.ui.common.DialogField
 import top.dingfengbo.mylibrary.ui.common.GlassCard
-import top.dingfengbo.mylibrary.ui.common.GlassIconButton
 import top.dingfengbo.mylibrary.ui.common.GlassOutlinedButton
 import top.dingfengbo.mylibrary.ui.common.GlassTone
+import top.dingfengbo.mylibrary.ui.common.ListRevealState
 import top.dingfengbo.mylibrary.ui.common.SimpleBookRow
 import top.dingfengbo.mylibrary.ui.common.TextFieldsDialog
+import top.dingfengbo.mylibrary.ui.common.listReveal
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,6 +82,7 @@ fun CollectionDetailScreen(
     var editing by remember { mutableStateOf(false) }
     var addingBooks by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
+    val reveal = remember { ListRevealState() }
 
     LaunchedEffect(ui.deleted) {
         if (ui.deleted) onBack()
@@ -98,12 +100,7 @@ fun CollectionDetailScreen(
                     )
                 },
                 navigationIcon = {
-                    GlassIconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.common_back),
-                        )
-                    }
+                    AppBackButton(onClick = onBack)
                 },
                 actions = {
                     if (ui.collection != null) {
@@ -183,7 +180,8 @@ fun CollectionDetailScreen(
                         removing = book.id != null && ui.removingBookId == book.id,
                         modifier = Modifier
                             .animateItem()
-                            .onGloballyPositioned { bounds.rect = it.boundsInRoot() },
+                            .onGloballyPositioned { bounds.rect = it.boundsInRoot() }
+                            .listReveal(book.id ?: 0, reveal),
                     )
                 }
 

@@ -29,6 +29,12 @@ import top.dingfengbo.mylibrary.ui.common.GlassOutlinedButton
 import top.dingfengbo.mylibrary.ui.common.GlassTextField
 
 /**
+ * The filter sheet sits over a busy book grid, so its surface and fields are tuned to be much
+ * more opaque than the usual glass panels; labels and values must stay legible while typing.
+ */
+private const val FilterSolidity = 0.8f
+
+/**
  * Advanced filters for the "all books" listing, in a sheet so they cost no screen space while the
  * list is being browsed.
  *
@@ -45,7 +51,7 @@ fun BookFilterSheet(
     var draft by remember(initial) { mutableStateOf(initial) }
     val active = draft.filterCount
 
-    GlassBottomSheet(onDismissRequest = onDismiss) {
+    GlassBottomSheet(onDismissRequest = onDismiss, solidity = FilterSolidity) {
         Column(Modifier.fillMaxWidth()) {
             Text(
                 // The count is the same wording the list's filter button uses, so the number the
@@ -189,6 +195,7 @@ private fun FilterField(
         keyboardOptions = KeyboardOptions(
             keyboardType = if (number) KeyboardType.Number else KeyboardType.Text
         ),
+        solidity = FilterSolidity,
         modifier = modifier.fillMaxWidth(),
     )
 }

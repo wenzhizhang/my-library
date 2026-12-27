@@ -67,10 +67,13 @@ object Spacing {
 }
 ```
 
-圆角：
+圆角与尺寸：
 
 - `CardCornerRadius = 16.dp`
 - `MediumCornerRadius = 12.dp`
+- `CardElevation = 10.dp`：悬浮玻璃卡片与控件阴影。
+- `RowArtworkSize = 60.dp`：列表行封面/插图缩略图。
+- `GridMinCellWidth = 112.dp`：自适应卡片网格最小单元宽度。
 - `AppShapes`：extraSmall 8 / small 10 / medium 12 / large 16 / extraLarge 20。
 
 ---

@@ -2,6 +2,7 @@ package top.dingfengbo.mylibrary.ui.catalog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,7 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Menu
@@ -36,9 +36,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.layout.boundsInRoot
@@ -50,12 +55,12 @@ import top.dingfengbo.mylibrary.ui.books.CardBounds
 import top.dingfengbo.mylibrary.theme.CardCornerRadius
 import top.dingfengbo.mylibrary.ui.common.GlassSpinner
 import top.dingfengbo.mylibrary.R
+import top.dingfengbo.mylibrary.ui.common.AppBackButton
 import top.dingfengbo.mylibrary.ui.common.AppTopBar
 import top.dingfengbo.mylibrary.data.AppContainer
 import top.dingfengbo.mylibrary.data.model.CatalogEntity
 import top.dingfengbo.mylibrary.data.model.EntityAttribute
-import top.dingfengbo.mylibrary.theme.IdentifierTextStyle
-import top.dingfengbo.mylibrary.theme.NumericTextStyle
+import top.dingfengbo.mylibrary.data.model.EntityDetail
 import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.ui.books.BookCover
 import top.dingfengbo.mylibrary.ui.books.BookRowItem
@@ -70,7 +75,9 @@ import top.dingfengbo.mylibrary.ui.common.GlassCard
 import top.dingfengbo.mylibrary.ui.common.GlassIconButton
 import top.dingfengbo.mylibrary.ui.common.GlassOutlinedButton
 import top.dingfengbo.mylibrary.ui.common.GlassTone
+import top.dingfengbo.mylibrary.ui.common.ListRevealState
 import top.dingfengbo.mylibrary.ui.common.errorMessage
+import top.dingfengbo.mylibrary.ui.common.listReveal
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,6 +96,7 @@ fun CatalogDetailScreen(
     val cardCornerPx = with(LocalDensity.current) { CardCornerRadius.toPx() }
     var confirmingDelete by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    val reveal = remember { ListRevealState() }
 
     LaunchedEffect(ui.deleted) {
         if (ui.deleted) onBack()
@@ -111,12 +119,7 @@ fun CatalogDetailScreen(
                     )
                 },
                 navigationIcon = {
-                    GlassIconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.common_back),
-                        )
-                    }
+                    AppBackButton(onClick = onBack)
                 },
                 actions = {
                     if (ui.detail != null) {
@@ -147,86 +150,58 @@ fun CatalogDetailScreen(
                 )
             }
 
-            else -> LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(Spacing.lg),
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
-                item {
-                    GlassCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.extraLarge,
-                        tone = GlassTone.Strong,
-                        elevation = 16.dp,
-                        contentPadding = PaddingValues(Spacing.lg),
-                    ) {
-                        Row(Modifier.fillMaxWidth()) {
-                            BookCover(
-                                path = detail.photo,
-                                modifier = Modifier.width(96.dp).height(96.dp),
+            else -> {
+                val showHeader =
+                    entity != CatalogEntity.Category &&
+                        entity != CatalogEntity.Bookshelf &&
+                        entity != CatalogEntity.Series
+                val intro = detail.attributes[EntityAttribute.Intro]?.trim().orEmpty()
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    contentPadding = PaddingValues(Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                ) {
+                    if (showHeader) {
+                        item {
+                            CatalogHeaderCard(
+                                entity = entity,
+                                detail = detail,
+                                modifier = Modifier.fillMaxWidth(),
                             )
-                            Spacer(Modifier.width(Spacing.lg))
-                            Column(Modifier.weight(1f)) {
-                                // The kind above the name: the six screens share one layout, and the
-                                // fields alone do not say which catalog this record belongs to.
-                                Text(
-                                    text = stringResource(entity.titleRes),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                Spacer(Modifier.height(Spacing.xs))
-                                Text(
-                                    text = detail.title,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                        }
+                    }
+
+                    if (intro.isNotEmpty()) {
+                        item {
+                            GlassCard(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = if (showHeader) Spacing.md else 0.dp),
+                                tone = GlassTone.Regular,
+                                elevation = 8.dp,
+                            ) {
+                                Text(intro, style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }
-                }
 
-                item {
-                    val visibleAttributes = attributeOrder.filter { detail.attributes[it] != null }
-                    if (visibleAttributes.isNotEmpty()) {
-                        GlassCard(
-                            modifier = Modifier.fillMaxWidth().padding(top = Spacing.md),
-                            tone = GlassTone.Regular,
-                            elevation = 8.dp,
-                            contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.xs),
-                        ) {
-                            visibleAttributes.forEach { attribute ->
-                                Row(Modifier.fillMaxWidth().padding(vertical = Spacing.xs)) {
-                                    Text(
-                                        text = stringResource(attribute.labelRes()),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.width(88.dp),
-                                    )
-                                    Text(
-                                        text = detail.attributes[attribute].orEmpty(),
-                                        style = attributeValueStyle(attribute),
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                            }
-                        }
+                    item {
+                        Text(
+                            text = if (ui.booksTotal > 0) {
+                                stringResource(R.string.catalog_related_books_count, ui.booksTotal)
+                            } else {
+                                stringResource(R.string.catalog_related_books)
+                            },
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    top = if (showHeader || intro.isNotEmpty()) Spacing.lg else Spacing.xs,
+                                ),
+                        )
                     }
-                }
-
-                item {
-                    Text(
-                        text = if (ui.booksTotal > 0) {
-                            stringResource(R.string.catalog_related_books_count, ui.booksTotal)
-                        } else {
-                            stringResource(R.string.catalog_related_books)
-                        },
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.fillMaxWidth().padding(top = Spacing.lg),
-                    )
-                }
 
                 // The book list's own row, so a book looks the same wherever it is listed.
                 items(ui.books, key = { it.id ?: 0 }) { book ->
@@ -248,7 +223,9 @@ fun CatalogDetailScreen(
                                 )
                             }
                         },
-                        modifier = Modifier.onGloballyPositioned { bounds.rect = it.boundsInRoot() },
+                        modifier = Modifier
+                            .onGloballyPositioned { bounds.rect = it.boundsInRoot() }
+                            .listReveal(book.id ?: 0, reveal),
                     )
                 }
 
@@ -296,6 +273,7 @@ fun CatalogDetailScreen(
                         }
                     }
                 }
+                }
             }
         }
     }
@@ -333,13 +311,150 @@ fun CatalogDetailScreen(
     }
 }
 
-/**
- * Attribute values that are data rather than prose get the matching face: tabular figures for ids
- * and counts, monospace for stored paths. Prose stays in the body face.
- */
 @Composable
-private fun attributeValueStyle(attribute: EntityAttribute): TextStyle = when {
-    attribute.numericValue -> MaterialTheme.typography.bodyMedium.merge(NumericTextStyle)
-    attribute.identifierValue -> MaterialTheme.typography.bodySmall.merge(IdentifierTextStyle)
-    else -> MaterialTheme.typography.bodyMedium
+private fun CatalogHeaderCard(
+    entity: CatalogEntity,
+    detail: EntityDetail,
+    modifier: Modifier = Modifier,
+) {
+    val photo = detail.photo?.trim()?.takeIf { it.isNotEmpty() }
+    GlassCard(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.extraLarge,
+        tone = GlassTone.Strong,
+        elevation = 16.dp,
+        contentPadding = PaddingValues(Spacing.lg),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (photo != null) {
+                BookCover(path = photo, modifier = Modifier.size(96.dp))
+                Spacer(Modifier.width(Spacing.lg))
+            }
+            Column(Modifier.weight(1f)) {
+                when (entity) {
+                    CatalogEntity.Author -> AuthorHeading(detail)
+                    CatalogEntity.Publisher,
+                    CatalogEntity.Brand -> FitSingleLineText(
+                        text = detail.title.trim(),
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            color = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    CatalogEntity.Category,
+                    CatalogEntity.Bookshelf,
+                    CatalogEntity.Series -> Unit
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AuthorHeading(detail: EntityDetail) {
+    val originalName = detail.attributes[EntityAttribute.Name]?.trim().orEmpty()
+        .ifBlank { detail.title.trim() }
+    val chineseName = detail.attributes[EntityAttribute.NameCn]?.trim().orEmpty()
+    val primaryName = chineseName.ifBlank { originalName }
+    val secondaryName = originalName.takeIf {
+        chineseName.isNotBlank() && chineseName != originalName && it.isNotBlank()
+    }
+    val nationality = nationalityLine(detail)
+    Column(Modifier.fillMaxWidth()) {
+        if (primaryName.isNotBlank()) {
+            FitSingleLineText(
+                text = primaryName,
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (secondaryName != null) {
+            Spacer(Modifier.height(Spacing.xs))
+            FitSingleLineText(
+                text = secondaryName,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (nationality != null) {
+            if (primaryName.isNotBlank()) Spacer(Modifier.height(Spacing.xs))
+            Text(
+                text = nationality,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun nationalityLine(detail: EntityDetail): String? {
+    val nation = detail.attributes[EntityAttribute.Nation]?.trim().orEmpty()
+    if (nation.isBlank()) return null
+    if (!isChinaNation(nation)) return nation
+    val dynasty = detail.attributes[EntityAttribute.Dynasty]?.trim().orEmpty()
+    return if (dynasty.isEmpty()) {
+        stringResource(R.string.author_nation_china)
+    } else {
+        stringResource(R.string.author_nation_china_with_dynasty, dynasty)
+    }
+}
+
+private fun isChinaNation(nation: String): Boolean =
+    ChinaNationAliases.any { nation.equals(it, ignoreCase = true) }
+
+// The backend may store the nationality as Simplified/Traditional Chinese or English.
+private val ChinaNationAliases = setOf("中国", "中國", "china")
+
+@Composable
+private fun FitSingleLineText(
+    text: String,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    minFontSizeSp: Float = 11f,
+) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val maxWidthPx = constraints.maxWidth
+        val fittedFontSizeSp = remember(measurer, text, maxWidthPx, style, minFontSizeSp) {
+            val maxFontSizeSp = style.fontSize.value
+            val floor = minFontSizeSp.coerceAtMost(maxFontSizeSp)
+            if (maxWidthPx <= 0 || maxWidthPx == Constraints.Infinity) {
+                maxFontSizeSp
+            } else {
+                var low = floor
+                var high = maxFontSizeSp
+                repeat(8) {
+                    val mid = (low + high) / 2f
+                    val measuredWidth =
+                        measurer.measure(
+                            text = AnnotatedString(text),
+                            style = style.copy(
+                                fontSize = mid.sp,
+                                lineHeight = TextUnit.Unspecified,
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                        ).size.width
+                    if (measuredWidth <= maxWidthPx) low = mid else high = mid
+                }
+                low
+            }
+        }
+        Text(
+            text = text,
+            style = style.copy(fontSize = fittedFontSizeSp.sp, lineHeight = TextUnit.Unspecified),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
