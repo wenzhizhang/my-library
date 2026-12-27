@@ -153,6 +153,87 @@ class BookFormStateTest {
     }
 
     @Test
+    fun `scanned lookup dates are normalized before they reach the form`() {
+        val filled = BookFormState().mergedWith(
+            lookup().copy(
+                publishDate = "2024-5",
+                bindingType = "平装",
+                language = "中文",
+                composeType = "横排",
+            )
+        )
+
+        assertEquals("2024-05-01", filled.publishDate)
+        assertEquals("平装", filled.bindingType)
+        assertEquals("中文", filled.language)
+        assertEquals("横排", filled.composeType)
+    }
+
+    @Test
+    fun `create normalizes dates and drops unparseable ones`() {
+        val created = BookFormState(
+            isbn = "1",
+            title = "t",
+            publishDate = "Sep 6, 2018",
+            purchaseDate = "2024年9月",
+        ).toCreation()
+
+        assertEquals("2018-09-06", created.publishDate)
+        assertEquals("2024-09-01", created.purchaseDate)
+
+        val invalid = BookFormState(
+            isbn = "1",
+            title = "t",
+            publishDate = "not a date",
+            purchaseDate = "2024-13-40",
+        ).toCreation()
+
+        assertNull(invalid.publishDate)
+        assertNull(invalid.purchaseDate)
+    }
+
+    @Test
+    fun `update keeps unparseable legacy dates instead of clearing them`() {
+        val updated = BookFormState(
+            isbn = "1",
+            title = "t",
+            publishDate = "not a date",
+            purchaseDate = "2024-13-40",
+            link = "",
+        ).toUpdate()
+
+        assertEquals("not a date", updated.publishDate)
+        assertEquals("2024-13-40", updated.purchaseDate)
+    }
+
+    @Test
+    fun `book dates from the API are shown as date-only values`() {
+        val form = BookFormState.from(
+            top.dingfengbo.mylibrary.api.models.BookResponse(
+                id = 7,
+                isbn = "9787806631744",
+                title = "琴学门径",
+                publishDate = "2018-09-06T00:00:00",
+                purchaseDate = "2024-05-01 00:00:00",
+            )
+        )
+
+        assertEquals("2018-09-06", form.publishDate)
+        assertEquals("2024-05-01", form.purchaseDate)
+    }
+
+    @Test
+    fun `field options match the shared web metadata lists`() {
+        assertEquals(listOf("精装", "平装", "盒装", "线装"), BookFieldOptions.bindingTypes)
+        assertEquals(
+            listOf("铜版纸", "胶版纸", "宣纸", "轻型纸", "纯质纸", "书写纸", "雅致纸", "特种纸"),
+            BookFieldOptions.paperTypes,
+        )
+        assertEquals(listOf("中文", "繁体中文", "英文", "中文/英文", "日文"), BookFieldOptions.languages)
+        assertEquals(listOf("横排", "竖排"), BookFieldOptions.composeTypes)
+    }
+
+    @Test
     fun `an existing book round-trips into the form and back`() {
         val form = BookFormState.from(
             top.dingfengbo.mylibrary.api.models.BookResponse(

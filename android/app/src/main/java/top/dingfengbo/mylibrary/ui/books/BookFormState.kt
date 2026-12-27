@@ -5,9 +5,19 @@ import top.dingfengbo.mylibrary.api.models.BookCreation
 import top.dingfengbo.mylibrary.api.models.BookResponse
 import top.dingfengbo.mylibrary.api.models.BookUpdate
 import top.dingfengbo.mylibrary.api.models.IsbnLookupResponse
+import java.time.DateTimeException
+import java.time.LocalDate
 
 /** Which reference list a picker is searching. */
 enum class RefKind { Author, Publisher, Brand, Series, Category, Bookshelf, PurchaseStore }
+
+/** Field options shared with the web client (and the backend defaults). */
+object BookFieldOptions {
+    val bindingTypes = listOf("精装", "平装", "盒装", "线装")
+    val paperTypes = listOf("铜版纸", "胶版纸", "宣纸", "轻型纸", "纯质纸", "书写纸", "雅致纸", "特种纸")
+    val languages = listOf("中文", "繁体中文", "英文", "中文/英文", "日文")
+    val composeTypes = listOf("横排", "竖排")
+}
 
 /** The four values the web client writes; anything else in the database is preserved as-is. */
 enum class ReadState(val value: String, val labelRes: Int) {
@@ -76,7 +86,7 @@ data class BookFormState(
         authorIds = authors.map { it.id },
         translator = translator.orNull(),
         publisherId = publisher?.id,
-        publishDate = publishDate.orNull(),
+        publishDate = normalizeDateText(publishDate),
         brandId = brand?.id,
         bookSeriesId = series?.id,
         bindingType = bindingType.orNull(),
@@ -87,7 +97,7 @@ data class BookFormState(
         composeType = composeType.orNull(),
         price = price.toAmount(),
         purchasePrice = purchasePrice.toAmount(),
-        purchaseDate = purchaseDate.orNull(),
+        purchaseDate = normalizeDateText(purchaseDate),
         thumbImage = thumbImage.orNull(),
         categoryId = category?.id,
         bookshelfId = bookshelf?.id,
@@ -114,7 +124,7 @@ data class BookFormState(
         authorIds = authors.map { it.id },
         translator = translator.orNull(),
         publisherId = publisher?.id,
-        publishDate = publishDate.orNull(),
+        publishDate = publishDate.toUpdateDate(),
         brandId = brand?.id,
         bookSeriesId = series?.id,
         bindingType = bindingType.orNull(),
@@ -125,7 +135,7 @@ data class BookFormState(
         composeType = composeType.orNull(),
         price = price.toAmount(),
         purchasePrice = purchasePrice.toAmount(),
-        purchaseDate = purchaseDate.orNull(),
+        purchaseDate = purchaseDate.toUpdateDate(),
         thumbImage = thumbImage.orNull(),
         link = link.orNull(),
         categoryId = category?.id,
@@ -181,7 +191,7 @@ data class BookFormState(
         brand = brand ?: refChoice(hit.brandId, hit.brandName),
         series = series ?: refChoice(hit.bookSeriesId, hit.bookSeriesName),
         category = category ?: refChoice(hit.categoryId, hit.categoryPath),
-        publishDate = publishDate.ifBlank { hit.publishDate.orEmpty() },
+        publishDate = publishDate.ifBlank { displayDate(hit.publishDate.orEmpty()) },
         bindingType = bindingType.ifBlank { hit.bindingType.orEmpty() },
         paperType = paperType.ifBlank { hit.paperType.orEmpty() },
         pages = pages.ifBlank { hit.pages?.toString().orEmpty() },
@@ -215,7 +225,7 @@ data class BookFormState(
             series = book.bookSeries?.let { RefChoice(it.id ?: 0, it.name.orEmpty()) },
             category = book.category?.let { RefChoice(it.id, it.path) },
             bookshelf = book.bookshelf?.let { RefChoice(it.id ?: 0, it.name.orEmpty()) },
-            publishDate = book.publishDate.orEmpty(),
+            publishDate = displayDate(book.publishDate.orEmpty()),
             bindingType = book.bindingType.orEmpty(),
             paperType = book.paperType.orEmpty(),
             pages = book.pages?.toString().orEmpty(),
@@ -228,7 +238,7 @@ data class BookFormState(
             price = book.price?.toPlainString().orEmpty(),
             doubanScore = book.doubanScore?.toPlainString().orEmpty(),
             purchasePrice = book.purchasePrice?.toPlainString().orEmpty(),
-            purchaseDate = book.purchaseDate.orEmpty(),
+            purchaseDate = displayDate(book.purchaseDate.orEmpty()),
             purchaseStore = book.purchaseStore.orEmpty(),
             readState = book.readState.orEmpty(),
             tags = book.tags.orEmpty().joinToString(", "),
@@ -244,3 +254,72 @@ data class BookFormState(
 }
 
 data class RefChoice(val id: Int, val label: String)
+
+private val NumericDateRegex =
+    Regex("""(\d{4})(?:\s*[-/年.]\s*(\d{1,2})(?:\s*[-/月.]\s*(\d{1,2})\s*日?)?)?""")
+private val EnglishMonthDayYearRegex =
+    Regex("""^([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$""")
+private val EnglishDayMonthYearRegex =
+    Regex("""^(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})$""")
+private val EnglishMonthYearRegex = Regex("""^([A-Za-z]{3,9})\.?,?\s+(\d{4})$""")
+private val EnglishMonths = listOf(
+    "jan", "feb", "mar", "apr", "may", "jun",
+    "jul", "aug", "sep", "oct", "nov", "dec",
+)
+
+private fun englishMonthNumber(name: String): Int? =
+    EnglishMonths.indexOf(name.trim('.').take(3).lowercase()).takeIf { it >= 0 }?.plus(1)
+
+/**
+ * Normalizes the date shapes metadata and legacy rows carry into `yyyy-MM-dd`.
+ *
+ * The save endpoints parse dates as ISO datetimes and answer 422 for anything else, so a scanned
+ * book whose lookup reported "2024-5" or "Sep 6, 2018" used to fail its first save. Unparseable
+ * values become null rather than reaching the API.
+ */
+internal fun normalizeDateText(raw: String): String? {
+    val text = raw.trim()
+    if (text.isEmpty()) return null
+    val date = parseEnglishDate(text) ?: run {
+        val match = NumericDateRegex.find(text) ?: return null
+        val year = match.groupValues[1].toIntOrNull() ?: return null
+        val month = match.groupValues[2].takeIf { it.isNotEmpty() }?.toIntOrNull() ?: 1
+        val day = match.groupValues[3].takeIf { it.isNotEmpty() }?.toIntOrNull() ?: 1
+        try {
+            LocalDate.of(year, month, day)
+        } catch (_: DateTimeException) {
+            return null
+        }
+    }
+    return date.toString()
+}
+
+private fun parseEnglishDate(text: String): LocalDate? {
+    EnglishMonthDayYearRegex.find(text)?.let { match ->
+        val month = englishMonthNumber(match.groupValues[1]) ?: return null
+        return dateOrNull(match.groupValues[3].toInt(), month, match.groupValues[2].toInt())
+    }
+    EnglishDayMonthYearRegex.find(text)?.let { match ->
+        val month = englishMonthNumber(match.groupValues[2]) ?: return null
+        return dateOrNull(match.groupValues[3].toInt(), month, match.groupValues[1].toInt())
+    }
+    EnglishMonthYearRegex.find(text)?.let { match ->
+        val month = englishMonthNumber(match.groupValues[1]) ?: return null
+        return dateOrNull(match.groupValues[2].toInt(), month, 1)
+    }
+    return null
+}
+
+private fun dateOrNull(year: Int, month: Int, day: Int): LocalDate? =
+    try {
+        LocalDate.of(year, month, day)
+    } catch (_: DateTimeException) {
+        null
+    }
+
+private fun displayDate(raw: String): String = normalizeDateText(raw) ?: raw.trim()
+
+// The update endpoint sends explicit nulls, so an unparseable legacy value must be preserved
+// instead of silently clearing the column.
+private fun String.toUpdateDate(): String? =
+    normalizeDateText(this) ?: trim().takeIf { it.isNotEmpty() }

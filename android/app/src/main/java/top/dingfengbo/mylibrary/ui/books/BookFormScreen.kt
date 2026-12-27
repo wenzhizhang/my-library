@@ -34,6 +34,9 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +44,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,6 +80,9 @@ import top.dingfengbo.mylibrary.ui.common.GlassTone
 import top.dingfengbo.mylibrary.ui.common.RefPickerDialog
 import top.dingfengbo.mylibrary.ui.common.errorMessage
 import top.dingfengbo.mylibrary.ui.common.glassSurface
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 /** Declaration order is the order the sections appear in, top to bottom. */
 enum class FormSection(val titleRes: Int) {
@@ -330,33 +337,47 @@ fun BookFormScreen(
                 PickerRow(R.string.book_detail_field_publisher, listOfNotNull(form.publisher)) {
                     viewModel.openPicker(RefKind.Publisher)
                 }
-                TextFieldRow(R.string.book_detail_field_publish_date, form.publishDate) { value ->
-                    viewModel.edit { it.copy(publishDate = value) }
-                }
+                DatePickerRow(
+                    labelRes = R.string.book_detail_field_publish_date,
+                    value = form.publishDate,
+                    onChange = { value -> viewModel.edit { it.copy(publishDate = value) } },
+                )
                 PickerRow(R.string.book_detail_field_brand, listOfNotNull(form.brand)) {
                     viewModel.openPicker(RefKind.Brand)
                 }
                 PickerRow(R.string.book_detail_field_series, listOfNotNull(form.series)) {
                     viewModel.openPicker(RefKind.Series)
                 }
-                TextFieldRow(R.string.book_detail_field_binding, form.bindingType) { value ->
-                    viewModel.edit { it.copy(bindingType = value) }
-                }
-                TextFieldRow(R.string.book_detail_field_paper, form.paperType) { value ->
-                    viewModel.edit { it.copy(paperType = value) }
-                }
+                OptionRow(
+                    labelRes = R.string.book_detail_field_binding,
+                    options = BookFieldOptions.bindingTypes,
+                    current = form.bindingType,
+                    onChange = { value -> viewModel.edit { it.copy(bindingType = value) } },
+                )
+                OptionRow(
+                    labelRes = R.string.book_detail_field_paper,
+                    options = BookFieldOptions.paperTypes,
+                    current = form.paperType,
+                    onChange = { value -> viewModel.edit { it.copy(paperType = value) } },
+                )
                 TextFieldRow(R.string.book_detail_field_pages, form.pages, KeyboardType.Number) { value ->
                     viewModel.edit { it.copy(pages = value) }
                 }
                 TextFieldRow(R.string.form_book_count, form.bookCount, KeyboardType.Number) { value ->
                     viewModel.edit { it.copy(bookCount = value) }
                 }
-                TextFieldRow(R.string.book_detail_field_language, form.language) { value ->
-                    viewModel.edit { it.copy(language = value) }
-                }
-                TextFieldRow(R.string.form_compose, form.composeType) { value ->
-                    viewModel.edit { it.copy(composeType = value) }
-                }
+                OptionRow(
+                    labelRes = R.string.book_detail_field_language,
+                    options = BookFieldOptions.languages,
+                    current = form.language,
+                    onChange = { value -> viewModel.edit { it.copy(language = value) } },
+                )
+                OptionRow(
+                    labelRes = R.string.form_compose,
+                    options = BookFieldOptions.composeTypes,
+                    current = form.composeType,
+                    onChange = { value -> viewModel.edit { it.copy(composeType = value) } },
+                )
                 TextFieldRow(R.string.book_detail_field_edition, form.edition) { value ->
                     viewModel.edit { it.copy(edition = value) }
                 }
@@ -380,9 +401,11 @@ fun BookFormScreen(
                 TextFieldRow(R.string.book_detail_field_purchase_price, form.purchasePrice, KeyboardType.Decimal) { value ->
                     viewModel.edit { it.copy(purchasePrice = value) }
                 }
-                TextFieldRow(R.string.book_detail_field_purchase_date, form.purchaseDate) { value ->
-                    viewModel.edit { it.copy(purchaseDate = value) }
-                }
+                DatePickerRow(
+                    labelRes = R.string.book_detail_field_purchase_date,
+                    value = form.purchaseDate,
+                    onChange = { value -> viewModel.edit { it.copy(purchaseDate = value) } },
+                )
                 PickerRow(
                     labelRes = R.string.book_detail_field_purchase_store,
                     chosen = form.purchaseStore.takeIf { it.isNotBlank() }
@@ -706,6 +729,107 @@ private fun ReadStateRow(current: String, onChange: (String) -> Unit) {
             if (current.isNotBlank() && ReadState.labelResFor(current) == null) {
                 GlassFilterChip(selected = true, onClick = {}) { Text(current) }
             }
+        }
+    }
+}
+
+/** A fixed option set, rendered as a scrolling row of chips the way the web form uses a select. */
+@Composable
+private fun OptionRow(
+    labelRes: Int,
+    options: List<String>,
+    current: String,
+    onChange: (String) -> Unit,
+) {
+    Column {
+        Text(
+            text = stringResource(labelRes),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(Spacing.xs))
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            options.forEach { option ->
+                GlassFilterChip(
+                    selected = current == option,
+                    onClick = { onChange(option) },
+                ) {
+                    Text(option)
+                }
+            }
+            // Keep legacy values outside the shared list visible so an edit never rewrites them.
+            if (current.isNotBlank() && current !in options) {
+                GlassFilterChip(selected = true, onClick = {}) { Text(current) }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DatePickerRow(labelRes: Int, value: String, onChange: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(labelRes),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(Spacing.xs))
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlassOutlinedButton(onClick = { open = true }, modifier = Modifier.weight(1f)) {
+                Text(
+                    text = value.ifBlank { stringResource(R.string.form_date_pick) },
+                    modifier = Modifier.weight(1f),
+                    color = if (value.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant
+                    else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (value.isNotBlank()) {
+                GlassOutlinedButton(onClick = { onChange("") }) {
+                    Text(stringResource(R.string.common_clear))
+                }
+            }
+        }
+    }
+    if (open) {
+        val initialDate = normalizeDateText(value)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            ?: LocalDate.now()
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = initialDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        )
+        DatePickerDialog(
+            onDismissRequest = { open = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pickerState.selectedDateMillis?.let { millis ->
+                            val picked = Instant.ofEpochMilli(millis)
+                                .atZone(ZoneOffset.UTC).toLocalDate().toString()
+                            onChange(picked)
+                        }
+                        open = false
+                    }
+                ) {
+                    Text(stringResource(R.string.ref_done))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { open = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        ) {
+            DatePicker(state = pickerState)
         }
     }
 }

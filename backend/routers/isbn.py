@@ -26,7 +26,7 @@ from services.author_resolver import (
 from services.isbn_lookup import IsbnNotFoundError, fetch_publisher_intro
 from services.metadata import lookup_book_info
 from services.metadata import lookup_isbn_metadata, search_metadata
-from services.metadata.fields import CANONICAL_FIELDS
+from services.metadata.fields import CANONICAL_FIELDS, normalize_publish_date
 from services.sync_to_root import sync_publisher, sync_brand
 
 
@@ -263,7 +263,7 @@ async def get_isbn_info(
                     title_cn=book.get("title_cn") or "",
                     publisher_name=publisher_name or "",
                     publisher_id=publisher_id,
-                    publish_date=book.get("publish_date") or "",
+                    publish_date=normalize_publish_date(book.get("publish_date") or ""),
                     pages=book.get("pages"),
                     price=book.get("price"),
                     summary=book.get("summary") or "",
@@ -304,7 +304,7 @@ async def get_isbn_info(
                     title_cn=getattr(book, "title_cn", None) or "",
                     publisher_name=publisher_name or "",
                     publisher_id=book.publisher_id,
-                    publish_date=book.publish_date.isoformat() if book.publish_date else "",
+                    publish_date=normalize_publish_date(book.publish_date) if book.publish_date else "",
                     pages=book.pages,
                     price=book.price,
                     summary=getattr(book, "summary", None) or "",
@@ -492,7 +492,7 @@ async def get_isbn_info(
         title_cn=info.title_cn or "",
         publisher_name=info.publisher_name or "",
         publisher_id=publisher_id,
-        publish_date=info.publish_date or "",
+        publish_date=normalize_publish_date(info.publish_date or ""),
         pages=info.pages,
         price=info.price,
         summary="",
