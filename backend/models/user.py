@@ -11,6 +11,7 @@ class User(Base):
     username = Column(String(100), unique=True, nullable=False, index=True)
     password_hash = Column(String(255), nullable=False)
     uuid = Column(String(36), unique=True, nullable=False, default=lambda: __import__('uuid').uuid4().hex)
+    role = Column(String(20), nullable=False, default="user", server_default="user")
     created_at = Column(DateTime, default=datetime.now)
 
 

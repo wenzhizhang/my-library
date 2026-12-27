@@ -14,7 +14,7 @@ const Header = () => {
   const [menuPos, setMenuPos] = useState({ top: 0, right: 0 });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { t } = useTranslation();
-  const { isAuthenticated, user, logout } = useAuth();
+  const { isAuthenticated, user, logout, isAdmin } = useAuth();
   const [visitCount, setVisitCount] = useState(null);
   const location = useLocation();
 
@@ -185,6 +185,15 @@ const Header = () => {
             >
               {t('nav.settings')}
             </Link>
+            {isAdmin && (
+              <Link
+                to={getPath('/admin')}
+                className="nav-user-menu-item"
+                onClick={() => setMenuOpen(false)}
+              >
+                {t('nav.admin')}
+              </Link>
+            )}
             <button
               className="nav-user-menu-item"
               onClick={() => { setMenuOpen(false); logout(); }}
@@ -219,6 +228,15 @@ const Header = () => {
             onClick={() => setMobileMenuOpen(false)}
           >
             {t('nav.settings')}
+          </Link>
+        )}
+        {isAdmin && (
+          <Link
+            to={getPath('/admin')}
+            className={`nav-link ${isActive('/admin') ? 'active' : ''}`}
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            {t('nav.admin')}
           </Link>
         )}
         <UiThemeSwitcher className="ui-theme-switcher--mobile" />

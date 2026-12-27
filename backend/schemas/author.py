@@ -1,27 +1,10 @@
 """Author Pydantic schemas.  Nation/dynasty values loaded from config files."""
 
-import json
-from pathlib import Path
 from typing import Optional, List
 
 from pydantic import BaseModel, ConfigDict, field_validator
 
-
-def _load_config(filename: str) -> list[str]:
-    """Load a JSON list from the config directory."""
-    config_dir = Path(__file__).parent.parent / "config"
-    path = config_dir / filename
-    key = filename.replace(".json", "")
-    with open(path, "r", encoding="utf-8") as f:
-        data = json.load(f)
-    result = data.get(key)
-    if not result:
-        raise ValueError(f"Config file {filename} missing key '{key}'")
-    return result
-
-
-NATIONS: list[str] = _load_config("nations.json")
-DYNASTIES: list[str] = _load_config("dynasties.json")
+from services.config_store import get_dynasties, get_nations
 
 
 class BookSimple(BaseModel):
@@ -61,8 +44,9 @@ class AuthorCreation(BaseModel):
     def validate_nation(cls, v):
         if v is None or v == "":
             return "无"
-        if v not in NATIONS:
-            raise ValueError(f"Invalid nation '{v}'. Must be one of: {', '.join(NATIONS)}")
+        nations = get_nations()
+        if v not in nations:
+            raise ValueError(f"Invalid nation '{v}'. Must be one of: {', '.join(nations)}")
         return v
 
     @field_validator("dynasty", mode="before")
@@ -70,8 +54,9 @@ class AuthorCreation(BaseModel):
     def validate_dynasty(cls, v):
         if v is None or v == "":
             return None
-        if v not in DYNASTIES:
-            raise ValueError(f"Invalid dynasty '{v}'. Must be one of: {', '.join(DYNASTIES)}")
+        dynasties = get_dynasties()
+        if v not in dynasties:
+            raise ValueError(f"Invalid dynasty '{v}'. Must be one of: {', '.join(dynasties)}")
         return v
 
 
@@ -89,8 +74,9 @@ class AuthorUpdate(BaseModel):
         # nation is NOT NULL, so both null and blank mean "no nation" -> the NATIONS sentinel.
         if v is None or v == "":
             return "无"
-        if v not in NATIONS:
-            raise ValueError(f"Invalid nation '{v}'. Must be one of: {', '.join(NATIONS)}")
+        nations = get_nations()
+        if v not in nations:
+            raise ValueError(f"Invalid nation '{v}'. Must be one of: {', '.join(nations)}")
         return v
 
     @field_validator("dynasty", mode="before")
@@ -98,8 +84,9 @@ class AuthorUpdate(BaseModel):
     def validate_dynasty(cls, v):
         if v is None or v == "":
             return None
-        if v not in DYNASTIES:
-            raise ValueError(f"Invalid dynasty '{v}'. Must be one of: {', '.join(DYNASTIES)}")
+        dynasties = get_dynasties()
+        if v not in dynasties:
+            raise ValueError(f"Invalid dynasty '{v}'. Must be one of: {', '.join(dynasties)}")
         return v
 
 

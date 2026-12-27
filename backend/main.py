@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request, Depends, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from routers import author_router, book_router, bookshelf_router, category_router, publisher_router, brand_router, series_router, application_router, user_router, stats_router, rag_router, book_collection_router, reading_plan_router, isbn_router, config_router, export_router, background_router, assistant_router
+from routers import author_router, book_router, bookshelf_router, category_router, publisher_router, brand_router, series_router, application_router, user_router, stats_router, rag_router, book_collection_router, reading_plan_router, isbn_router, config_router, export_router, background_router, assistant_router, admin_router
 from routers import media_router
 from database import get_db
 from sqlalchemy.orm import Session
@@ -24,6 +24,11 @@ def startup():
     from database import init_root_db, migrate_schema
     init_root_db()
     migrate_schema()
+    from services.project_config import sync_projects_from_config
+    try:
+        sync_projects_from_config()
+    except Exception as exc:
+        print(f"[startup] projects sync skipped: {exc}", flush=True)
 
 
 @app.get("/openapi.json", include_in_schema=False)
@@ -67,6 +72,7 @@ app.include_router(config_router)
 app.include_router(background_router)
 app.include_router(export_router)
 app.include_router(media_router)
+app.include_router(admin_router)
 
 # Page-view middleware — logs frontend page visits (called from frontend)
 @app.middleware("http")

@@ -28,7 +28,7 @@ const Register = () => {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || 'Registration failed');
-      login(data.access_token, { id: data.user_id, username: data.username, uuid: data.uuid });
+      login(data.access_token, { id: data.user_id, username: data.username, uuid: data.uuid, role: data.role });
       navigate(`${LIBRARY_PATH}/books`);
     } catch (err) {
       setError(err.message);

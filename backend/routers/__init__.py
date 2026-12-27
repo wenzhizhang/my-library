@@ -16,6 +16,7 @@ from .background import router as background_router
 from .export import router as export_router
 from .media import router as media_router
 from .assistant import router as assistant_router
+from .admin import router as admin_router
 
 __all__ = [
     "author_router",
@@ -37,4 +38,5 @@ __all__ = [
     "export_router",
     "media_router",
     "assistant_router",
+    "admin_router",
 ]

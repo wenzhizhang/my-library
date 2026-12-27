@@ -58,6 +58,9 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
+  const isAdmin = user?.role === 'owner' || user?.role === 'admin';
+  const isOwner = user?.role === 'owner';
+
   return (
     <AuthContext.Provider
       value={{
@@ -68,6 +71,8 @@ export function AuthProvider({ children }) {
         enterGuest,
         isGuest,
         isAuthenticated: !!token,
+        isAdmin,
+        isOwner,
       }}
     >
       {children}

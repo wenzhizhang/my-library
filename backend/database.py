@@ -44,6 +44,19 @@ def init_auth_db():
     Base.metadata.create_all(
         bind=auth_engine, tables=[User.__table__, UserSetting.__table__]
     )
+    with auth_engine.begin() as conn:
+        cols = [row[1] for row in conn.exec_driver_sql("PRAGMA table_info(users)").fetchall()]
+        if "role" not in cols:
+            conn.exec_driver_sql(
+                "ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'user'"
+            )
+    from services.roles import ensure_owner_role
+
+    session = AuthSessionLocal()
+    try:
+        ensure_owner_role(session)
+    finally:
+        session.close()
 
 
 def get_auth_db():

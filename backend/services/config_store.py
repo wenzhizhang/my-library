@@ -195,6 +195,14 @@ def list_config_keys() -> list[str]:
     return list(CONFIG_SPECS)
 
 
+def has_config(key: str) -> bool:
+    return key in CONFIG_SPECS
+
+
+def config_filename(key: str) -> str:
+    return _spec(key)["filename"]
+
+
 def get_config(key: str) -> Any:
     spec = _spec(key)
     return read_json(spec["filename"])

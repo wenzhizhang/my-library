@@ -19,12 +19,14 @@ class TokenResponse(BaseModel):
     user_id: int
     username: str
     uuid: str
+    role: str = "user"
 
 
 class UserInfo(BaseModel):
     id: int
     username: str
     uuid: str
+    role: str = "user"
     created_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)

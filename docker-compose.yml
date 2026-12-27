@@ -36,6 +36,7 @@ services:
       - DOUBAN_KEY=${DOUBAN_KEY:-}
       - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
       - ROOT_DB_PATH=/app/root-db/root.db
+      - SITE_OWNER_USERNAME=${SITE_OWNER_USERNAME:-}
     volumes:
       - my-library-data:/app/data
       - ./config/projects.json:/app/config/projects.json:ro

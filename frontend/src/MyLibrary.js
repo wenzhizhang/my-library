@@ -31,6 +31,7 @@ import Register from './components/Register';
 import StatsPage from './components/StatsPage';
 import ExportPage from './components/ExportPage';
 import Settings from './components/Settings';
+import AdminPage from './components/AdminPage';
 import Assistant from './components/Assistant';
 import './MyLibrary.css';
 
@@ -79,6 +80,7 @@ function MyLibrary() {
               <Route path="archived" element={<Archived />} />
               <Route path="export" element={<ExportPage />} />
               <Route path="settings" element={<Settings />} />
+              <Route path="admin" element={<AdminPage />} />
             </Routes>
           </main>
           <Assistant />
