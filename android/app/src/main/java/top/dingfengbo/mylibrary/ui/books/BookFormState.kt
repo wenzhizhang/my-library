@@ -205,7 +205,7 @@ data class BookFormState(
         fun from(book: BookResponse) = BookFormState(
             isbn = book.isbn,
             title = book.title,
-            titleCn = book.titleCn,
+            titleCn = book.titleCn.orEmpty(),
             authors = book.authors.orEmpty().mapNotNull { author ->
                 author.id?.let { RefChoice(it, author.name.orEmpty()) }
             },

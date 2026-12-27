@@ -68,3 +68,15 @@ data class EntityDetail(
     val attributes: Map<EntityAttribute, String?>,
     val edit: EntityEdit,
 )
+
+/** Shows both author names, except when the Chinese name is blank or repeats the original name. */
+fun authorDisplayName(nameCn: String?, name: String?): String {
+    val chinese = nameCn?.trim().orEmpty()
+    val original = name?.trim().orEmpty()
+    return when {
+        chinese.isBlank() -> original
+        original.isBlank() -> chinese
+        chinese == original -> original
+        else -> "$chinese $original"
+    }
+}

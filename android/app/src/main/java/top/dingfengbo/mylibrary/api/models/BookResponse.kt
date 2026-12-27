@@ -88,7 +88,7 @@ data class BookResponse (
     val title: kotlin.String,
 
     @SerialName(value = "title_cn")
-    val titleCn: kotlin.String,
+    val titleCn: kotlin.String? = null,
 
     @SerialName(value = "authors")
     val authors: kotlin.collections.List<BookResponseAuthorsInner>? = null,

@@ -183,12 +183,12 @@ components:
         updated_at: { type: string, format: date-time }
     BookResponse:
       type: object
-      required: [id, isbn, title_cn, title]
+      required: [id, isbn, title]
       properties:
         id: { type: integer }
         isbn: { type: string }
         title: { type: string }
-        title_cn: { type: string }
+        title_cn: { type: string, nullable: true }
         authors:
           type: array
           nullable: true
