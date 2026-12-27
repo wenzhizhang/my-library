@@ -34,6 +34,7 @@ import kotlinx.serialization.Contextual
  * @param id 
  * @param username 
  * @param uuid 
+ * @param role One of owner, admin, user
  * @param createdAt 
  */
 @Serializable
@@ -48,6 +49,10 @@ data class UserInfo (
 
     @SerialName(value = "uuid")
     val uuid: kotlin.String,
+
+    /* One of owner, admin, user */
+    @SerialName(value = "role")
+    val role: kotlin.String? = "user",
 
     @SerialName(value = "created_at")
     val createdAt: kotlin.String? = null

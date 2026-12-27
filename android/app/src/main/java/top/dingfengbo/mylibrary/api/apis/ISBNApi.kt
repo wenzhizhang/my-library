@@ -7,6 +7,8 @@ import okhttp3.RequestBody
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+import top.dingfengbo.mylibrary.api.models.ApiIsbnLookupPost200Response
+import top.dingfengbo.mylibrary.api.models.ApiIsbnLookupPostRequest
 import top.dingfengbo.mylibrary.api.models.HTTPError
 import top.dingfengbo.mylibrary.api.models.IsbnLookupResponse
 
@@ -24,5 +26,18 @@ interface ISBNApi {
      */
     @GET("api/isbn/{isbn}")
     suspend fun apiIsbnIsbnGet(@Path("isbn") isbn: kotlin.String): IsbnLookupResponse
+
+    /**
+     * POST api/isbn/lookup
+     * Look up metadata by ISBN and/or title + author
+     * Merges Douban, Dangdang and foreign sources. Candidates are returned when the title/author search is ambiguous. 
+     * Responses:
+     *  - 200: Merged metadata, missing fields, conflicts and candidates
+     *
+     * @param apiIsbnLookupPostRequest 
+     * @return [ApiIsbnLookupPost200Response]
+     */
+    @POST("api/isbn/lookup")
+    suspend fun apiIsbnLookupPost(@Body apiIsbnLookupPostRequest: ApiIsbnLookupPostRequest): ApiIsbnLookupPost200Response
 
 }

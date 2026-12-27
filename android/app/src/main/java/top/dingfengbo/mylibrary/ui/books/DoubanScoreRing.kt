@@ -46,10 +46,10 @@ private val DefaultScore = BigDecimal("0.0")
 
 internal data class ScoreStars(val full: Int, val half: Boolean)
 
-internal fun scoreStars(score: BigDecimal, max: Int = RingStarCount): ScoreStars {
-    val clamped = score.coerceIn(BigDecimal.ZERO, BigDecimal(max))
-    val full = clamped.toInt().coerceIn(0, max)
-    val half = full < max && clamped > BigDecimal(full)
+internal fun scoreStars(score: BigDecimal): ScoreStars {
+    val clamped = score.coerceIn(BigDecimal.ZERO, BigDecimal(RingStarCount))
+    val full = clamped.toInt().coerceIn(0, RingStarCount)
+    val half = full < RingStarCount && clamped > BigDecimal(full)
     return ScoreStars(full = full, half = half)
 }
 

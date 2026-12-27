@@ -34,6 +34,8 @@ import kotlinx.serialization.Contextual
  * @param indexedCount 
  * @param totalBooks 
  * @param modelLoaded 
+ * @param indexModel 
+ * @param indexModelMatches 
  * @param reindexStatus 
  * @param reindexIndexed 
  * @param reindexFailed 
@@ -52,6 +54,12 @@ data class RagStatusResponse (
 
     @SerialName(value = "model_loaded")
     val modelLoaded: kotlin.Boolean,
+
+    @SerialName(value = "index_model")
+    val indexModel: kotlin.String? = "",
+
+    @SerialName(value = "index_model_matches")
+    val indexModelMatches: kotlin.Boolean? = true,
 
     @SerialName(value = "reindex_status")
     val reindexStatus: kotlin.String? = "idle",

@@ -31,6 +31,7 @@ interface BooksApi {
         override fun toString(): String = value
     }
 
+
     /**
     * enum for parameter sortOrder
     */
@@ -52,6 +53,7 @@ interface BooksApi {
      * @param page  (optional, default to 1)
      * @param limit  (optional, default to 10)
      * @param sortBy  (optional, default to SortBy.TITLE)
+     * @param sortOrder Sort direction; omitted or invalid values keep the field default (title asc, created_at desc, book_series asc) (optional)
      * @return [BookListPage]
      */
     @GET("api/books/archived")
@@ -70,6 +72,20 @@ interface BooksApi {
      */
     @PUT("api/books/{book_id}/archive")
     suspend fun apiBooksBookIdArchivePut(@Path("book_id") bookId: kotlin.Int): ApiBooksBookIdArchivePut200Response
+
+    /**
+     * POST api/books/{book_id}/clone
+     * Clone a book into a new entry
+     * Copies all scalar fields, authors, tags, related IDs, and book-collection/reading-plan memberships; archived and in_wish are preserved.
+     * Responses:
+     *  - 200: The newly created book
+     *  - 404: Book not found
+     *
+     * @param bookId 
+     * @return [BookResponse]
+     */
+    @POST("api/books/{book_id}/clone")
+    suspend fun apiBooksBookIdClonePost(@Path("book_id") bookId: kotlin.Int): BookResponse
 
     /**
      * DELETE api/books/{book_id}
@@ -140,6 +156,7 @@ interface BooksApi {
         override fun toString(): String = value
     }
 
+
     /**
     * enum for parameter sortOrder
     */
@@ -161,6 +178,7 @@ interface BooksApi {
      * @param page  (optional, default to 1)
      * @param limit  (optional, default to 10)
      * @param sortBy Any other value falls back to ordering by id (optional, default to SortBy.TITLE)
+     * @param sortOrder Sort direction; omitted or invalid values keep the field default (title asc, created_at desc, book_series asc) (optional)
      * @param isbn  (optional)
      * @param title  (optional)
      * @param author  (optional)
@@ -236,6 +254,7 @@ interface BooksApi {
         override fun toString(): String = value
     }
 
+
     /**
     * enum for parameter sortOrder
     */
@@ -257,6 +276,7 @@ interface BooksApi {
      * @param page  (optional, default to 1)
      * @param limit  (optional, default to 10)
      * @param sortBy  (optional, default to SortBy.CREATED_AT)
+     * @param sortOrder Sort direction; omitted or invalid values keep the field default (title asc, created_at desc, book_series asc) (optional)
      * @return [BookListPage]
      */
     @GET("api/books/wishlist")

@@ -7,6 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import top.dingfengbo.mylibrary.api.models.IsbnLookupResponse
+import top.dingfengbo.mylibrary.data.model.BookOptions
 
 /**
  * The form's conversion rules. Every one of these is a silent-wrong-data risk: a price that becomes
@@ -223,14 +224,15 @@ class BookFormStateTest {
     }
 
     @Test
-    fun `field options match the shared web metadata lists`() {
-        assertEquals(listOf("精装", "平装", "盒装", "线装"), BookFieldOptions.bindingTypes)
+    fun `default book options match the shared web metadata lists`() {
+        val options = BookOptions()
+        assertEquals(listOf("精装", "平装", "盒装", "线装"), options.bindingTypes)
         assertEquals(
             listOf("铜版纸", "胶版纸", "宣纸", "轻型纸", "纯质纸", "书写纸", "雅致纸", "特种纸"),
-            BookFieldOptions.paperTypes,
+            options.paperTypes,
         )
-        assertEquals(listOf("中文", "繁体中文", "英文", "中文/英文", "日文"), BookFieldOptions.languages)
-        assertEquals(listOf("横排", "竖排"), BookFieldOptions.composeTypes)
+        assertEquals(listOf("中文", "繁体中文", "英文", "中文/英文", "日文"), options.languages)
+        assertEquals(listOf("横排", "竖排"), options.composeTypes)
     }
 
     @Test

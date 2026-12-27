@@ -11,14 +11,6 @@ import java.time.LocalDate
 /** Which reference list a picker is searching. */
 enum class RefKind { Author, Publisher, Brand, Series, Category, Bookshelf, PurchaseStore }
 
-/** Field options shared with the web client (and the backend defaults). */
-object BookFieldOptions {
-    val bindingTypes = listOf("精装", "平装", "盒装", "线装")
-    val paperTypes = listOf("铜版纸", "胶版纸", "宣纸", "轻型纸", "纯质纸", "书写纸", "雅致纸", "特种纸")
-    val languages = listOf("中文", "繁体中文", "英文", "中文/英文", "日文")
-    val composeTypes = listOf("横排", "竖排")
-}
-
 /** The four values the web client writes; anything else in the database is preserved as-is. */
 enum class ReadState(val value: String, val labelRes: Int) {
     Unread("unread", R.string.read_state_unread),
@@ -285,11 +277,7 @@ internal fun normalizeDateText(raw: String): String? {
         val year = match.groupValues[1].toIntOrNull() ?: return null
         val month = match.groupValues[2].takeIf { it.isNotEmpty() }?.toIntOrNull() ?: 1
         val day = match.groupValues[3].takeIf { it.isNotEmpty() }?.toIntOrNull() ?: 1
-        try {
-            LocalDate.of(year, month, day)
-        } catch (_: DateTimeException) {
-            return null
-        }
+        dateOrNull(year, month, day) ?: return null
     }
     return date.toString()
 }

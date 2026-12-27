@@ -309,37 +309,37 @@ private fun BookDetailContent(
             DetailSection(
                 titleRes = R.string.book_detail_section_publishing,
                 entries = listOf(
-                    DetailField(R.string.book_detail_field_isbn, book.isbn),
-                    DetailField(
+                    DetailEntry(R.string.book_detail_field_isbn, book.isbn),
+                    DetailEntry(
                         labelRes = R.string.book_detail_field_publisher,
                         value = book.publisher?.name,
                         onClick = book.publisher?.id?.let { id ->
                             { onOpenEntity(CatalogEntity.Publisher, id) }
                         },
                     ),
-                    DetailField(R.string.book_detail_field_publish_date, book.publishDate.asDate()),
-                    DetailField(
+                    DetailEntry(R.string.book_detail_field_publish_date, book.publishDate.asDate()),
+                    DetailEntry(
                         labelRes = R.string.book_detail_field_brand,
                         value = book.brand?.name,
                         onClick = book.brand?.id?.let { id ->
                             { onOpenEntity(CatalogEntity.Brand, id) }
                         },
                     ),
-                    DetailField(
+                    DetailEntry(
                         labelRes = R.string.book_detail_field_series,
                         value = book.bookSeries?.name,
                         onClick = book.bookSeries?.id?.let { id ->
                             { onOpenEntity(CatalogEntity.Series, id) }
                         },
                     ),
-                    DetailField(R.string.book_detail_field_binding, book.bindingType),
-                    DetailField(R.string.book_detail_field_paper, book.paperType),
-                    DetailField(R.string.book_detail_field_pages, book.pages?.toString()),
-                    DetailField(R.string.book_detail_field_language, book.language),
-                    DetailField(R.string.book_detail_field_edition, book.edition),
-                    DetailField(R.string.book_detail_field_printing, book.printingInfo),
-                    DetailField(R.string.book_detail_field_printing_count, book.printedNumber?.toString()),
-                    DetailField(R.string.book_detail_field_price, book.price?.toPlainString()),
+                    DetailEntry(R.string.book_detail_field_binding, book.bindingType),
+                    DetailEntry(R.string.book_detail_field_paper, book.paperType),
+                    DetailEntry(R.string.book_detail_field_pages, book.pages?.toString()),
+                    DetailEntry(R.string.book_detail_field_language, book.language),
+                    DetailEntry(R.string.book_detail_field_edition, book.edition),
+                    DetailEntry(R.string.book_detail_field_printing, book.printingInfo),
+                    DetailEntry(R.string.book_detail_field_printing_count, book.printedNumber?.toString()),
+                    DetailEntry(R.string.book_detail_field_price, book.price?.toPlainString()),
                 ),
                 onCopyIsbn = onCopyIsbn,
             )
@@ -349,9 +349,9 @@ private fun BookDetailContent(
             DetailSection(
                 titleRes = R.string.book_detail_section_purchase,
                 entries = listOf(
-                    DetailField(R.string.book_detail_field_purchase_price, book.purchasePrice?.toPlainString()),
-                    DetailField(R.string.book_detail_field_purchase_date, book.purchaseDate.asDate()),
-                    DetailField(R.string.book_detail_field_purchase_store, book.purchaseStore),
+                    DetailEntry(R.string.book_detail_field_purchase_price, book.purchasePrice?.toPlainString()),
+                    DetailEntry(R.string.book_detail_field_purchase_date, book.purchaseDate.asDate()),
+                    DetailEntry(R.string.book_detail_field_purchase_store, book.purchaseStore),
                 ),
             )
         }
@@ -361,20 +361,20 @@ private fun BookDetailContent(
                 titleRes = R.string.book_detail_section_shelf,
                 entries = listOf(
                     book.category?.let { category ->
-                        DetailField(
+                        DetailEntry(
                             labelRes = R.string.book_detail_field_category,
                             value = category.path,
                             onClick = { onOpenEntity(CatalogEntity.Category, category.id) },
                         )
                     },
-                    DetailField(
+                    DetailEntry(
                         labelRes = R.string.book_detail_field_bookshelf,
                         value = book.bookshelf?.name,
                         onClick = book.bookshelf?.id?.let { id ->
                             { onOpenEntity(CatalogEntity.Bookshelf, id) }
                         },
                     ),
-                    DetailField(R.string.book_detail_field_tags, book.tags.orEmpty().joinToString(", ")),
+                    DetailEntry(R.string.book_detail_field_tags, book.tags.orEmpty().joinToString(", ")),
                 ).filterNotNull(),
             )
         }
@@ -383,9 +383,9 @@ private fun BookDetailContent(
             DetailSection(
                 titleRes = R.string.book_detail_section_content,
                 entries = listOf(
-                    DetailField(R.string.book_detail_field_summary, book.summary),
-                    DetailField(R.string.book_detail_field_introduction, book.introduction),
-                    DetailField(R.string.book_detail_field_catalog, book.catalog),
+                    DetailEntry(R.string.book_detail_field_summary, book.summary),
+                    DetailEntry(R.string.book_detail_field_introduction, book.introduction),
+                    DetailEntry(R.string.book_detail_field_catalog, book.catalog),
                 ),
                 stacked = true,
             )
@@ -533,11 +533,26 @@ private fun readStateTint(state: String): Color =
 /** A section title with its divider, for sections whose body is not a list of detail rows. */
 @Composable
 private fun SectionHeader(titleRes: Int) {
+    SectionTitle(titleRes, Modifier.fillMaxWidth().padding(top = Spacing.lg, bottom = Spacing.xs))
+}
+
+@Composable
+private fun SectionTitle(titleRes: Int, modifier: Modifier = Modifier) {
     Text(
         text = stringResource(titleRes),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.fillMaxWidth().padding(top = Spacing.lg, bottom = Spacing.xs),
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun LinkChevron() {
+    Icon(
+        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(DetailChevronSize),
     )
 }
 
@@ -582,7 +597,7 @@ private fun AuthorLinks(
     }
 }
 
-private data class DetailField(
+private data class DetailEntry(
     val labelRes: Int,
     val value: String?,
     val onClick: (() -> Unit)? = null,
@@ -599,18 +614,16 @@ private data class DetailField(
 @Composable
 private fun DetailSection(
     titleRes: Int,
-    entries: List<DetailField>,
+    entries: List<DetailEntry>,
     stacked: Boolean = false,
     onCopyIsbn: ((String) -> Unit)? = null,
 ) {
     val visible = entries.filter { !it.value.isNullOrBlank() }
     if (visible.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(top = Spacing.lg)) {
-        Text(
-            text = stringResource(titleRes),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = Spacing.xs, bottom = Spacing.xs),
+        SectionTitle(
+            titleRes,
+            Modifier.padding(start = Spacing.xs, bottom = Spacing.xs),
         )
         GlassCard(
             modifier = Modifier.fillMaxWidth(),
@@ -672,14 +685,7 @@ private fun DetailRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                if (onClick != null) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(DetailChevronSize),
-                    )
-                }
+                if (onClick != null) LinkChevron()
             }
             Spacer(Modifier.height(Spacing.xs))
             Text(
@@ -709,14 +715,7 @@ private fun DetailRow(
                 color = valueColor,
                 modifier = Modifier.weight(1f),
             )
-            if (onClick != null) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(DetailChevronSize),
-                )
-            }
+            if (onClick != null) LinkChevron()
         }
     }
 }

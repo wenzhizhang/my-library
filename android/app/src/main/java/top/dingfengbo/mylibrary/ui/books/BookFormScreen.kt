@@ -35,7 +35,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -71,6 +71,7 @@ import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.ui.common.DetailSkeleton
 import top.dingfengbo.mylibrary.ui.common.ErrorState
 import top.dingfengbo.mylibrary.ui.common.GlassButton
+import top.dingfengbo.mylibrary.ui.common.GlassAlertDialog
 import top.dingfengbo.mylibrary.ui.common.GlassCard
 import top.dingfengbo.mylibrary.ui.common.GlassFilterChip
 import top.dingfengbo.mylibrary.ui.common.GlassNotice
@@ -350,13 +351,13 @@ fun BookFormScreen(
                 }
                 OptionRow(
                     labelRes = R.string.book_detail_field_binding,
-                    options = BookFieldOptions.bindingTypes,
+                    options = ui.bookOptions.bindingTypes,
                     current = form.bindingType,
                     onChange = { value -> viewModel.edit { it.copy(bindingType = value) } },
                 )
                 OptionRow(
                     labelRes = R.string.book_detail_field_paper,
-                    options = BookFieldOptions.paperTypes,
+                    options = ui.bookOptions.paperTypes,
                     current = form.paperType,
                     onChange = { value -> viewModel.edit { it.copy(paperType = value) } },
                 )
@@ -368,13 +369,13 @@ fun BookFormScreen(
                 }
                 OptionRow(
                     labelRes = R.string.book_detail_field_language,
-                    options = BookFieldOptions.languages,
+                    options = ui.bookOptions.languages,
                     current = form.language,
                     onChange = { value -> viewModel.edit { it.copy(language = value) } },
                 )
                 OptionRow(
                     labelRes = R.string.form_compose,
-                    options = BookFieldOptions.composeTypes,
+                    options = ui.bookOptions.composeTypes,
                     current = form.composeType,
                     onChange = { value -> viewModel.edit { it.copy(composeType = value) } },
                 )
@@ -802,15 +803,40 @@ private fun DatePickerRow(labelRes: Int, value: String, onChange: (String) -> Un
         }
     }
     if (open) {
-        val initialDate = normalizeDateText(value)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-            ?: LocalDate.now()
+        val initialDate = normalizeDateText(value)?.let(LocalDate::parse) ?: LocalDate.now()
         val pickerState = rememberDatePickerState(
             initialSelectedDateMillis = initialDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         )
-        DatePickerDialog(
+        GlassAlertDialog(
             onDismissRequest = { open = false },
+            title = { Text(stringResource(labelRes)) },
+            text = {
+                DatePicker(
+                    state = pickerState,
+                    modifier = Modifier.fillMaxWidth(),
+                    title = null,
+                    showModeToggle = false,
+                    colors = DatePickerDefaults.colors(
+                        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        headlineContentColor = MaterialTheme.colorScheme.onSurface,
+                        weekdayContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        subheadContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        navigationContentColor = MaterialTheme.colorScheme.onSurface,
+                        yearContentColor = MaterialTheme.colorScheme.onSurface,
+                        currentYearContentColor = MaterialTheme.colorScheme.primary,
+                        selectedYearContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedYearContentColor = MaterialTheme.colorScheme.onPrimary,
+                        dayContentColor = MaterialTheme.colorScheme.onSurface,
+                        todayContentColor = MaterialTheme.colorScheme.primary,
+                        todayDateBorderColor = MaterialTheme.colorScheme.primary,
+                        selectedDayContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedDayContentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                )
+            },
             confirmButton = {
-                TextButton(
+                GlassButton(
                     onClick = {
                         pickerState.selectedDateMillis?.let { millis ->
                             val picked = Instant.ofEpochMilli(millis)
@@ -824,13 +850,11 @@ private fun DatePickerRow(labelRes: Int, value: String, onChange: (String) -> Un
                 }
             },
             dismissButton = {
-                TextButton(onClick = { open = false }) {
+                GlassOutlinedButton(onClick = { open = false }) {
                     Text(stringResource(R.string.common_cancel))
                 }
             },
-        ) {
-            DatePicker(state = pickerState)
-        }
+        )
     }
 }
 

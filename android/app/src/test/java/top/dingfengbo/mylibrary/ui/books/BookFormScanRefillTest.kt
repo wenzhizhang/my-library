@@ -70,6 +70,10 @@ class BookFormScanRefillTest {
         """{"id":55,"isbn":"9787506365437","title":"Record Book","title_cn":"在架的书",""" +
             """"publisher":{"id":33,"name":"丙出版社"},"authors":[{"id":303,"name":"老舍"}]}"""
 
+    private val bookOptions =
+        """{"binding_types":["精装","骑马钉"],"paper_types":["胶版纸","字典纸"],""" +
+            """"languages":["中文","法文"],"compose_types":["横排","竖排"]}"""
+
     @Before
     fun setUp() {
         server = MockWebServer()
@@ -82,6 +86,7 @@ class BookFormScanRefillTest {
                     path.contains("/api/books/55") -> storedRecord
                     path.contains("9787020024759") -> firstBook
                     path.contains("9787536692930") -> secondBook
+                    path.contains("/api/config/book-options") -> bookOptions
                     // The view model also probes server config on init; its content is irrelevant here.
                     else -> "{}"
                 }
@@ -182,6 +187,19 @@ class BookFormScanRefillTest {
         assertEquals(RefChoice(33, "丙出版社"), state.form.publisher)
         assertEquals(listOf(RefChoice(303, "老舍")), state.form.authors)
         assertNull("the scanned ISBN was never looked up", state.lookup)
+    }
+
+    @Test
+    fun `book field options come from server config`() = runBlocking {
+        val vm = viewModel()
+
+        val options = withTimeout(10_000) {
+            vm.ui.first { it.bookOptions.bindingTypes.contains("骑马钉") }.bookOptions
+        }
+        assertEquals(listOf("精装", "骑马钉"), options.bindingTypes)
+        assertEquals(listOf("胶版纸", "字典纸"), options.paperTypes)
+        assertEquals(listOf("中文", "法文"), options.languages)
+        assertEquals(listOf("横排", "竖排"), options.composeTypes)
     }
 
     @Test

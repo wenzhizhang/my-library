@@ -36,6 +36,7 @@ import kotlinx.serialization.Contextual
  * @param username 
  * @param uuid 
  * @param tokenType 
+ * @param role One of owner, admin, user
  */
 @Serializable
 
@@ -54,7 +55,11 @@ data class TokenResponse (
     val uuid: kotlin.String,
 
     @SerialName(value = "token_type")
-    val tokenType: kotlin.String? = "bearer"
+    val tokenType: kotlin.String? = "bearer",
+
+    /* One of owner, admin, user */
+    @SerialName(value = "role")
+    val role: kotlin.String? = "user"
 
 ) {
 

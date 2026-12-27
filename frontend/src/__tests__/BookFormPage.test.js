@@ -27,7 +27,14 @@ const mockSeries = [];
 const mockCategories = [];
 const mockBookshelves = [];
 
-function setupAxiosMocks() {
+const defaultBookOptions = {
+  binding_types: ['精装', '平装', '盒装', '线装'],
+  paper_types: ['铜版纸', '胶版纸', '宣纸', '轻型纸', '纯质纸', '书写纸', '雅致纸', '特种纸'],
+  languages: ['中文', '繁体中文', '英文', '中文/英文', '日文'],
+  compose_types: ['横排', '竖排'],
+};
+
+function setupAxiosMocks(bookOptions = defaultBookOptions) {
   axios.get.mockImplementation((url) => {
     if (url.includes('/authors/')) {
       return Promise.resolve({ data: { authors: mockAuthors } });
@@ -53,6 +60,9 @@ function setupAxiosMocks() {
           purchase_stores: ['京东自营', '当当自营', '淘宝'],
         },
       });
+    }
+    if (url.includes('/config/book-options')) {
+      return Promise.resolve({ data: bookOptions });
     }
     return Promise.reject(new Error(`Unexpected URL: ${url}`));
   });
@@ -124,6 +134,21 @@ describe('default values', () => {
     renderForm();
     const inputs = screen.getAllByDisplayValue(1);
     expect(inputs.length).toBe(2);
+  });
+
+  test('uses server-provided book field options', async () => {
+    setupAxiosMocks({
+      ...defaultBookOptions,
+      binding_types: ['精装', '骑马钉'],
+    });
+    renderForm();
+
+    const bindingInput = screen.getByDisplayValue('精装');
+    await waitFor(() => expect(axios.get).toHaveBeenCalledWith(
+      expect.stringContaining('/config/book-options')
+    ));
+    fireEvent.focus(bindingInput);
+    expect(await screen.findByText('骑马钉')).toBeInTheDocument();
   });
 });
 
