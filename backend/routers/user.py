@@ -7,6 +7,7 @@ from database import get_auth_db
 from models.user import User
 from schemas.user import UserRegister, UserLogin, TokenResponse, UserInfo
 from auth import hash_password, verify_password, create_access_token, get_current_user_id
+from services.roles import ensure_owner_role
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -30,6 +31,8 @@ def register(data: UserRegister, db: Session = Depends(get_auth_db)):
     db.add(user)
     db.commit()
     db.refresh(user)
+    ensure_owner_role(db)
+    db.refresh(user)
 
     token = create_access_token({"sub": str(user.id), "uuid": user.uuid})
     return TokenResponse(
@@ -37,6 +40,7 @@ def register(data: UserRegister, db: Session = Depends(get_auth_db)):
         user_id=user.id,
         username=user.username,
         uuid=user.uuid,
+        role=user.role,
     )
 
 
@@ -46,12 +50,15 @@ def login(data: UserLogin, db: Session = Depends(get_auth_db)):
     if not user or not verify_password(data.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid username or password")
 
+    ensure_owner_role(db)
+    db.refresh(user)
     token = create_access_token({"sub": str(user.id), "uuid": user.uuid})
     return TokenResponse(
         access_token=token,
         user_id=user.id,
         username=user.username,
         uuid=user.uuid,
+        role=user.role,
     )
 
 

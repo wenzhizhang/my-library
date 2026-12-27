@@ -1,11 +1,17 @@
 """Metadata adapters, merging and caching."""
 
 import asyncio
+from datetime import date
 from pathlib import Path
 
 from services.metadata import cache as metadata_cache
 from services.metadata import covers, dangdang, douban, service
-from services.metadata.fields import SourceResult, merge_results
+from services.metadata.fields import (
+    SourceResult,
+    merge_results,
+    normalize_publish_date,
+    parse_publish_date,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures" / "metadata"
 
@@ -146,8 +152,50 @@ def test_lookup_isbn_metadata_caches(tmp_path, monkeypatch):
     second = asyncio.run(service.lookup_isbn_metadata("9787020002207"))
 
     assert first.fields["title_cn"] == "红楼梦"
+    assert first.fields["publish_date"] == "1982-01-01"
     assert second.fields["title_cn"] == "红楼梦"
     assert calls == ["9787020002207"]
+
+
+def test_legacy_parse_clamps_while_normalization_rejects_invalid_dates():
+    assert parse_publish_date("2024-13-40") == date(2024, 12, 28)
+    assert normalize_publish_date("2024-13-40") == ""
+
+
+def test_merge_normalizes_publish_date_formats():
+    cases = {
+        "1982": "1982-01-01",
+        "2024-5": "2024-05-01",
+        "2018年9月": "2018-09-01",
+        "Sep 6, 2018": "2018-09-06",
+        "6 September 2018": "2018-09-06",
+        "September 2018": "2018-09-01",
+    }
+    for raw, expected in cases.items():
+        merged = merge_results(
+            [SourceResult("douban", {"title_cn": "书", "publish_date": raw})]
+        )
+        assert merged.fields["publish_date"] == expected
+
+    unparseable = merge_results(
+        [SourceResult("douban", {"title_cn": "书", "publish_date": "not a date"})]
+    )
+    assert "publish_date" not in unparseable.fields
+
+
+def test_cached_metadata_normalizes_legacy_publish_date(tmp_path, monkeypatch):
+    monkeypatch.setenv("METADATA_CACHE_PATH", str(tmp_path / "cache.db"))
+    monkeypatch.setenv("MEDIA_LOCAL_DIR", str(tmp_path / "media"))
+    metadata_cache.set(
+        "isbn:9787020002207",
+        "douban",
+        {"fields": {"isbn": "9787020002207", "title_cn": "红楼梦", "publish_date": "2024-5"}},
+        ttl=3600,
+    )
+
+    merged = asyncio.run(service.lookup_isbn_metadata("9787020002207"))
+
+    assert merged.fields["publish_date"] == "2024-05-01"
 
 
 def test_search_metadata_scores_title_and_author(monkeypatch):

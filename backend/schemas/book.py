@@ -94,7 +94,7 @@ class BookCreation(BaseModel):
      - pages: 页数
      - book_count: 套装书册数
      - language: 正文语言，如中文、英文等
-     - compose_type: 装帧形式 [精装 | 平装 | 线装 | 盒装]
+     - compose_type: 排版形式 [横排 | 竖排]
      - price: 定价，单位为人民币元
      - purchase_price: 购入价格，单位为人民币元
      - purchase_date: 购入日期，格式为YYYY-MM-DD
@@ -169,7 +169,7 @@ class BookUpdate(BaseModel):
      - pages: 页数
      - book_count: 套装书册数
      - language: 正文语言，如中文、英文等
-     - compose_type: 装帧形式 [精装 | 平装 | 线装 | 盒装]
+     - compose_type: 排版形式 [横排 | 竖排]
      - price: 定价，单位为人民币元
      - purchase_price: 购入价格，单位为人民币元
      - purchase_date: 购入日期，格式为YYYY-MM-DD
@@ -246,7 +246,7 @@ class BookResponse(BaseModel):
      - pages: 页数
      - book_count: 套装书册数
      - language: 正文语言，如中文、英文等
-     - compose_type: 装帧形式 [精装 | 平装 | 线装 | 盒装]
+     - compose_type: 排版形式 [横排 | 竖排]
      - price: 定价，单位为人民币元
      - purchase_price: 购入价格，单位为人民币元
      - purchase_date: 购入日期，格式为YYYY-MM-DD

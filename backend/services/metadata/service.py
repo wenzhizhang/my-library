@@ -15,6 +15,8 @@ from .fields import (
     clean_text,
     is_empty,
     merge_results,
+    normalize_date_field,
+    normalize_publish_date,
     promote_summary,
 )
 
@@ -86,6 +88,7 @@ async def lookup_isbn_metadata(raw_isbn: str, *, use_cache: bool = True) -> Merg
                 extra=cached.get("extra", {}),
             )
             promote_summary(merged.fields, merged.sources)
+            normalize_date_field(merged.fields)
             return merged
 
     results: list[SourceResult] = []
@@ -107,6 +110,7 @@ async def lookup_isbn_metadata(raw_isbn: str, *, use_cache: bool = True) -> Merg
             merged = merge_results(results)
 
     promote_summary(merged.fields, merged.sources)
+    normalize_date_field(merged.fields)
 
     if merged.fields:
         await _download_cover(merged.fields, merged.sources, merged.link)
@@ -130,7 +134,7 @@ def to_book_info(merged: MergedMetadata, isbn: str = "") -> BookInfo:
         title=clean_text(fields.get("title")),
         title_cn=clean_text(fields.get("title_cn")),
         publisher_name=clean_text(fields.get("publisher_name")),
-        publish_date=clean_text(fields.get("publish_date")),
+        publish_date=normalize_publish_date(fields.get("publish_date")),
         pages=fields.get("pages"),
         price=fields.get("price"),
         summary="",

@@ -26,6 +26,7 @@ import top.dingfengbo.mylibrary.data.model.EntityAttribute
 import top.dingfengbo.mylibrary.data.model.EntityDetail
 import top.dingfengbo.mylibrary.data.model.EntityEdit
 import top.dingfengbo.mylibrary.data.model.NamedRef
+import top.dingfengbo.mylibrary.data.model.authorDisplayName
 import top.dingfengbo.mylibrary.data.net.ApiErrors
 
 /**
@@ -151,8 +152,7 @@ class CatalogRepository(
             return response.authors.orEmpty().map {
                 NamedRef(
                     id = it.id,
-                    label = listOfNotNull(it.nameCn?.takeIf { name -> name.isNotBlank() }, it.name)
-                        .joinToString(" "),
+                    label = authorDisplayName(it.nameCn, it.name),
                     detail = listOfNotNull(it.dynasty?.takeIf { dynasty -> dynasty.isNotBlank() }, it.nation)
                         .joinToString(" ")
                         .takeIf { text -> text.isNotBlank() },
@@ -180,10 +180,7 @@ class CatalogRepository(
             val author = authorsApi.apiAuthorsAuthorIdGet(id)
             return EntityDetail(
                 id = author.id,
-                title = listOfNotNull(
-                    author.nameCn?.takeIf { name -> name.isNotBlank() },
-                    author.name,
-                ).joinToString(" "),
+                title = authorDisplayName(author.nameCn, author.name),
                 photo = author.photo,
                 attributes = mapOf(
                     EntityAttribute.Name to author.name,

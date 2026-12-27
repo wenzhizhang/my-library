@@ -10,7 +10,8 @@
 - **ISBN 入库**: 输入 ISBN 自动查找（用户库 → 共享库 → 豆瓣/OpenLibrary），支持表单自动填充
 - **共享数据库 (root.db)**: 作者/出版社/品牌/分类/系列/图书的公共参考数据跨用户共享，创建时自动同步
 - **导出功能**: 支持 SQL / CSV / Excel / Markdown / JSON 五种格式，可按表选择导出范围
-- **个性化背景图**: 用户可在「设置」中从背景图列表选择个人背景，仅对当前账号生效；背景图列表由 `backend/config/backgrounds.json` 配置（生产环境随镜像发布，改动后需重新构建镜像；开发环境的 compose 会挂载该目录，改完重启后端即可）
+- **个性化背景图**: 用户可在「设置」中从背景图列表选择个人背景，仅对当前账号生效；背景图列表可在站点管理页修改
+- **站点管理与监测**: 站长与管理员可在 `/my-library/admin` 查看访问统计、存储与系统状态，在线修改购买渠道、背景图、国籍、朝代、图书字段选项与站内项目等配置，并管理用户角色
 
 ---
 
@@ -47,6 +48,9 @@ echo "DOUBAN_KEY=你的豆瓣API密钥" >> .env
 
 # DeepSeek API Key（可选，用于 reindex 时生成图书摘要；不设置则用离线摘要）
 echo "DEEPSEEK_API_KEY=你的DeepSeek API密钥" >> .env
+
+# 站长账号用户名（可选，不设置时最早注册的账号自动成为站长）
+echo "SITE_OWNER_USERNAME=admin" >> .env
 ```
 
 ### 4. 构建并启动
@@ -68,7 +72,7 @@ curl -X POST http://localhost:8000/api/auth/register \
   -d '{"username": "admin", "password": "your-password"}'
 ```
 
-然后在前端登录页使用该账号登录。
+然后在前端登录页使用该账号登录。最早注册的账号（或 `SITE_OWNER_USERNAME` 指定的账号）会自动成为站长，可在导航菜单进入「管理」页面并设置其他管理员。
 
 ### 其他命令
 
@@ -327,19 +331,9 @@ docker compose exec backend python scripts/eval_rag.py \
 `/search` 现在也会解析作者/系列实体（`book_authors` / `book_series`）并置顶，
 此前 4 条作者/系列未命中已全部回收；剩余 partial recall 来自多期望书目里个别排到 10 名外。
 
-### 购买渠道
+### 服务端配置
 
-编辑 `backend/config/purchase_stores.json` 后生效（开发环境挂载生效、重启后端即可；生产环境随镜像发布，需重新构建镜像）：
-
-```json
-{
-  "purchase_stores": [
-    "京东自营", "当当自营", "孔夫子旧书网", ...
-  ]
-}
-```
-
-该文件通过 Docker Volume 挂载，修改后 `docker compose restart backend` 即可生效，无需重建容器。
+`backend/config/*.json` 是随镜像发布的默认配置。站长与管理员可在管理页（`/my-library/admin` →「服务配置」）直接修改并保存，修改会原子写入 `$DATA_DIR/config/<文件名>` 并立即生效，无需重启或重建容器；点击「恢复默认」会删除对应覆盖文件。可用 `SITE_OWNER_USERNAME` 指定站长账号，未设置时最早注册的账号为站长；仅站长可调整用户角色。
 
 ### ISBN 查询源
 
@@ -369,6 +363,8 @@ docker compose exec backend python scripts/eval_rag.py \
 | `/api/export/sync-to-root` | 批量同步到共享 root.db (支持增量/全量) |
 | `/api/isbn/{isbn}` | ISBN 查询 (用户库 → root.db → 豆瓣 → OpenLibrary) |
 | `/api/rag` | 混合搜索、reindex、单本摘要生成 |
+| `/api/config` | 购买渠道、图书字段选项等公开配置 |
+| `/api/admin` | 站长/管理员配置管理、数据监测与用户角色管理 |
 完整 API 文档见 `backend/spec/openapi.yaml`。
 
 ---

@@ -5,10 +5,8 @@ from typing import Optional
 
 from models import Author, Book
 from models.book import apply_book_sort, apply_book_q
-from schemas.author import (
-    AuthorCreation, AuthorUpdate, AuthorResponse,
-    NATIONS, DYNASTIES,
-)
+from schemas.author import AuthorCreation, AuthorUpdate, AuthorResponse
+from services.config_store import get_dynasties, get_nations
 from services.sync_to_root import sync_author
 from database import get_db
 from serializers import serialize_book
@@ -62,13 +60,13 @@ def read_authors(
 
 
 @router.get("/nations")
-def get_nations():
-    return {"nations": NATIONS}
+def read_nations():
+    return {"nations": get_nations()}
 
 
 @router.get("/dynasties")
-def get_dynasties():
-    return {"dynasties": DYNASTIES}
+def read_dynasties():
+    return {"dynasties": get_dynasties()}
 
 
 @router.get("/{author_id}", response_model=AuthorResponse)

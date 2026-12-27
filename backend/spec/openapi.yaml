@@ -37,6 +37,7 @@ tags:
   - name: ISBN
   - name: Export
   - name: Config
+  - name: Admin
   - name: Backgrounds
   - name: Media
 components:
@@ -69,6 +70,7 @@ components:
         user_id: { type: integer }
         username: { type: string }
         uuid: { type: string }
+        role: { type: string, default: "user", description: "One of owner, admin, user" }
     UserInfo:
       type: object
       required: [id, username, uuid]
@@ -76,7 +78,171 @@ components:
         id: { type: integer }
         username: { type: string }
         uuid: { type: string }
+        role: { type: string, default: "user", description: "One of owner, admin, user" }
         created_at: { type: string, format: date-time, nullable: true }
+
+    # ── Book field options & Admin ──
+    BookFieldOptions:
+      type: object
+      required: [binding_types, paper_types, languages, compose_types]
+      properties:
+        binding_types:
+          type: array
+          items: { type: string }
+        paper_types:
+          type: array
+          items: { type: string }
+        languages:
+          type: array
+          items: { type: string }
+        compose_types:
+          type: array
+          items: { type: string }
+    AdminConfigEntry:
+      type: object
+      required: [key, filename, overridden, data]
+      properties:
+        key: { type: string }
+        filename: { type: string }
+        overridden: { type: boolean, description: "True when a runtime override exists under DATA_DIR/config" }
+        data: {}
+    AdminConfigListResponse:
+      type: object
+      required: [configs]
+      properties:
+        configs:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminConfigEntry"
+    AdminRoleUpdateRequest:
+      type: object
+      required: [role]
+      properties:
+        role:
+          type: string
+          enum: [admin, user]
+    AdminUserRow:
+      type: object
+      required: [id, username, role, db_exists, db_size, book_count]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        role: { type: string }
+        created_at: { type: string, format: date-time, nullable: true }
+        db_exists: { type: boolean }
+        db_size: { type: integer }
+        book_count: { type: integer }
+    AdminUsersResponse:
+      type: object
+      required: [users]
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUserRow"
+    AdminRoleUpdateResponse:
+      type: object
+      required: [id, username, role]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        role: { type: string, enum: [admin, user] }
+    AdminTrafficDaily:
+      type: object
+      required: [date, count]
+      properties:
+        date: { type: string, format: date }
+        count: { type: integer }
+    AdminTrafficPath:
+      type: object
+      required: [path, count]
+      properties:
+        path: { type: string }
+        count: { type: integer }
+    AdminTrafficRecent:
+      type: object
+      properties:
+        ip: { type: string, nullable: true }
+        path: { type: string, nullable: true }
+        timestamp: { type: string, format: date-time, nullable: true }
+    AdminTrafficOverview:
+      type: object
+      required: [total_visits, today_visits, last_7_days_visits, unique_visitors, unique_visitors_today, daily, top_paths, recent]
+      properties:
+        total_visits: { type: integer }
+        today_visits: { type: integer }
+        last_7_days_visits: { type: integer }
+        unique_visitors: { type: integer }
+        unique_visitors_today: { type: integer }
+        daily:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminTrafficDaily"
+        top_paths:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminTrafficPath"
+        recent:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminTrafficRecent"
+    AdminLibraryOverview:
+      type: object
+      required: [total_users, total_admins, total_user_books, demo_books, total_books, users]
+      properties:
+        total_users: { type: integer }
+        total_admins: { type: integer }
+        total_user_books: { type: integer }
+        demo_books: { type: integer }
+        total_books: { type: integer }
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUserRow"
+    AdminDatabaseFile:
+      type: object
+      required: [name, size]
+      properties:
+        name: { type: string }
+        size: { type: integer }
+    AdminStorageOverview:
+      type: object
+      required: [data_dir, data_dir_size, databases, disk_total, disk_used, disk_free]
+      properties:
+        data_dir: { type: string }
+        data_dir_size: { type: integer }
+        databases:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminDatabaseFile"
+        disk_total: { type: integer }
+        disk_used: { type: integer }
+        disk_free: { type: integer }
+    AdminSystemOverview:
+      type: object
+      required: [started_at, uptime_seconds, server_time, python_version, platform, load_average, memory_rss]
+      properties:
+        started_at: { type: string, format: date-time }
+        uptime_seconds: { type: integer }
+        server_time: { type: string, format: date-time }
+        python_version: { type: string }
+        platform: { type: string }
+        load_average:
+          type: array
+          items: { type: number }
+        memory_rss: { type: integer, description: "Resident set size in bytes" }
+    AdminOverviewResponse:
+      type: object
+      required: [traffic, library, storage, system]
+      properties:
+        traffic:
+          $ref: "#/components/schemas/AdminTrafficOverview"
+        library:
+          $ref: "#/components/schemas/AdminLibraryOverview"
+        storage:
+          $ref: "#/components/schemas/AdminStorageOverview"
+        system:
+          $ref: "#/components/schemas/AdminSystemOverview"
 
     # ── Backgrounds ──
     BackgroundItem:
@@ -183,12 +349,12 @@ components:
         updated_at: { type: string, format: date-time }
     BookResponse:
       type: object
-      required: [id, isbn, title_cn, title]
+      required: [id, isbn, title]
       properties:
         id: { type: integer }
         isbn: { type: string }
         title: { type: string }
-        title_cn: { type: string }
+        title_cn: { type: string, nullable: true }
         authors:
           type: array
           nullable: true
@@ -2791,6 +2957,258 @@ paths:
                   purchase_stores:
                     type: array
                     items: { type: string }
+  /api/config/book-options:
+    get:
+      tags: [Config]
+      summary: List book field options
+      description: Binding, paper, language and compose option lists. Hot-reloaded from runtime config.
+      responses:
+        "200":
+          description: Book field option lists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookFieldOptions"
+
+  # ═══════════════════════════════════════════════
+  # Admin
+  # ═══════════════════════════════════════════════
+  /api/admin/config:
+    get:
+      tags: [Admin]
+      summary: List editable runtime configs
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Effective configs with override status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminConfigListResponse"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+  /api/admin/config/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Admin]
+      summary: Get one effective runtime config
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Effective config entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminConfigEntry"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+        "404":
+          description: Unknown config key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+    put:
+      tags: [Admin]
+      summary: Validate and persist a runtime config override
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        "200":
+          description: Updated effective config entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminConfigEntry"
+        "400":
+          description: Invalid config payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+        "404":
+          description: Unknown config key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+  /api/admin/config/{key}/reset:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Admin]
+      summary: Remove a runtime config override and fall back to built-in defaults
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Effective config entry after reset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminConfigEntry"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+        "404":
+          description: Unknown config key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+  /api/admin/overview:
+    get:
+      tags: [Admin]
+      summary: Monitoring snapshot for traffic, library, storage and system
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Monitoring overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOverviewResponse"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+  /api/admin/users:
+    get:
+      tags: [Admin]
+      summary: List users with role, database size and book count
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: User list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUsersResponse"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+        "403":
+          description: Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+  /api/admin/users/{user_id}/role:
+    parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema: { type: integer }
+    put:
+      tags: [Admin]
+      summary: Promote or demote a user (site owner only)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminRoleUpdateRequest"
+      responses:
+        "200":
+          description: Updated user role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminRoleUpdateResponse"
+        "400":
+          description: Invalid role or protected owner role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+        "403":
+          description: Owner access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HTTPError"
 
   # ═══════════════════════════════════════════════
   # Backgrounds

@@ -358,6 +358,9 @@ private fun MainNavigation(
                                 onBack = leaveDetail,
                                 onEdit = { bookId -> backStack.add(BookForm(bookId)) },
                                 onOpenBook = openFromCard,
+                                onOpenEntity = { entity, entityId ->
+                                    backStack.add(CatalogDetail(entity, entityId))
+                                },
                             )
                         }
                         if (origin != null && morph.phase != CardMorphPhase.None) {

@@ -1,16 +1,14 @@
 """Background image list (config-driven) + per-user background selection.
 
-The available backgrounds are re-read from ``config/backgrounds.json`` on
-every request, and ``backend/config`` is bind-mounted into the container
-read-only, so the list can change without rebuilding the image/container.
-The per-user selection lives in the auth database (user_settings table):
-each user's choice is isolated from other users and from guests (guests
-always fall back to the configured default).
+The available backgrounds are re-read through ``services.config_store`` on
+every request, so source config edits and admin overrides are hot-reloaded
+without rebuilding the image/container. The per-user selection lives in the
+auth database (user_settings table): each user's choice is isolated from
+other users and from guests (guests always fall back to the configured
+default).
 """
 
-import json
 import logging
-import os
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -20,6 +18,7 @@ from sqlalchemy.orm import Session
 from auth import get_current_user_id, require_user_id
 from database import get_auth_db
 from models.user import UserSetting
+from services import config_store
 from schemas.background import (
     BackgroundItem,
     BackgroundListResponse,
@@ -31,12 +30,10 @@ router = APIRouter(prefix="/api/backgrounds", tags=["backgrounds"])
 
 logger = logging.getLogger(__name__)
 
-CONFIG_DIR = os.path.join(os.path.dirname(__file__), "..", "config")
-
-# Served only when config/backgrounds.json is missing or unreadable — e.g. a
-# host checkout that hasn't been synced yet — so the feature degrades to the
-# historic default instead of 500ing on every request. Once the real file is
-# in place it is hot-reloaded and this fallback is never used again.
+# Served only when the effective backgrounds config is missing or unreadable
+# — e.g. a host checkout that hasn't been synced yet — so the feature degrades
+# to the historic default instead of 500ing on every request. Once the real
+# config is in place it is hot-reloaded and this fallback is never used again.
 _FALLBACK_BACKGROUNDS: dict = {
     "default": "bg4",
     "backgrounds": [
@@ -56,18 +53,16 @@ _loaded_config: Optional[dict] = None
 
 def _load_background_config() -> dict:
     global _loaded_config
-    path = os.path.join(CONFIG_DIR, "backgrounds.json")
     try:
-        with open(path, "r", encoding="utf-8") as f:
-            data = json.load(f)
+        data = config_store.get_config("backgrounds")
     except (OSError, ValueError) as exc:
         if _loaded_config is not None:
             logger.warning(
-                "backgrounds config %s unreadable (%s); serving last-known-good", path, exc
+                "backgrounds config unreadable (%s); serving last-known-good", exc
             )
             return _loaded_config
         logger.warning(
-            "backgrounds config %s unavailable (%s); serving built-in fallback", path, exc
+            "backgrounds config unavailable (%s); serving built-in fallback", exc
         )
         return _FALLBACK_BACKGROUNDS
     _loaded_config = data

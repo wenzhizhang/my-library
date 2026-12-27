@@ -34,6 +34,7 @@ import kotlinx.serialization.Contextual
  * @param query 
  * @param topK 
  * @param alpha Vector weight (0 = FTS5 only, 1 = pure vector)
+ * @param minScore Drop results below this merged score (0 keeps everything)
  */
 @Serializable
 
@@ -47,7 +48,11 @@ data class RagSearchRequest (
 
     /* Vector weight (0 = FTS5 only, 1 = pure vector) */
     @Contextual @SerialName(value = "alpha")
-    val alpha: java.math.BigDecimal? = java.math.BigDecimal("0.5")
+    val alpha: java.math.BigDecimal? = java.math.BigDecimal("0.5"),
+
+    /* Drop results below this merged score (0 keeps everything) */
+    @Contextual @SerialName(value = "min_score")
+    val minScore: java.math.BigDecimal? = java.math.BigDecimal("0.0")
 
 ) {
 

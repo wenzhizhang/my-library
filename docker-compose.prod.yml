@@ -32,13 +32,15 @@ services:
       - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
       - MEDIA_CACHE_ENABLED=${MEDIA_CACHE_ENABLED:-false}
       - ROOT_DB_PATH=/app/root-db/root.db
+      - SITE_OWNER_USERNAME=${SITE_OWNER_USERNAME:-}
     restart: unless-stopped
     volumes:
       - backend-data:/app/data
       - media-cache:/app/data/media-cache
       # /app/config comes from the image (COPY . .).  Do not bind-mount a host
       # directory over it: a missing/empty host dir silently hides every config
-      # file and the backend dies on import (nations.json).
+      # file and the backend dies on import (nations.json).  Runtime edits made
+      # in the admin page are stored under /app/data/config and override these.
       - root-db-data:/app/root-db
       - model-cache:/app/.model_cache
 

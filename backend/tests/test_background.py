@@ -133,12 +133,14 @@ class TestBackgroundSelection:
 
 
 class TestBackgroundConfigResilience:
-    """Behavior when config/backgrounds.json is missing or transiently broken."""
+    """Behavior when the effective backgrounds config is missing or transiently broken."""
 
-    def test_missing_config_serves_fallback(self, client, monkeypatch):
+    def test_missing_config_serves_fallback(self, client, monkeypatch, tmp_path):
+        from services import config_store
         import routers.background as bg
 
-        monkeypatch.setattr(bg, "CONFIG_DIR", "/nonexistent-config-dir")
+        monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
+        monkeypatch.setattr(config_store, "SOURCE_CONFIG_DIR", tmp_path / "missing")
         monkeypatch.setattr(bg, "_loaded_config", None)
 
         resp = client.get("/api/backgrounds")
@@ -152,9 +154,12 @@ class TestBackgroundConfigResilience:
     ):
         import json
 
+        from services import config_store
         import routers.background as bg
 
-        cfg = tmp_path / "backgrounds.json"
+        source_dir = tmp_path / "src"
+        source_dir.mkdir()
+        cfg = source_dir / "backgrounds.json"
         cfg.write_text(
             json.dumps(
                 {
@@ -166,7 +171,8 @@ class TestBackgroundConfigResilience:
             ),
             encoding="utf-8",
         )
-        monkeypatch.setattr(bg, "CONFIG_DIR", str(tmp_path))
+        monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
+        monkeypatch.setattr(config_store, "SOURCE_CONFIG_DIR", source_dir)
         monkeypatch.setattr(bg, "_loaded_config", None)
 
         resp = client.get("/api/backgrounds")

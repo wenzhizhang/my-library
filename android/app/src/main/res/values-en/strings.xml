@@ -161,6 +161,7 @@
     <string name="form_publisher_name">Name</string>
     <string name="form_date_invalid">Enter the date as YYYY-MM-DD</string>
     <string name="form_date_hint">Format: YYYY-MM-DD</string>
+    <string name="form_date_pick">Select date</string>
     <string name="read_state_unread">Unread</string>
     <string name="read_state_reading">Reading</string>
     <string name="read_state_read">Read</string>

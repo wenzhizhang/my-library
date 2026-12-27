@@ -19,6 +19,12 @@ const BINDING_TYPES = ['精装', '平装', '盒装', '线装'];
 const PAPER_TYPES = ['铜版纸', '胶版纸', '宣纸', '轻型纸', '纯质纸', '书写纸', '雅致纸', '特种纸'];
 const LANGUAGES = ['中文', '繁体中文', '英文', '中文/英文', '日文'];
 const COMPOSE_TYPES = ['横排', '竖排'];
+const DEFAULT_BOOK_OPTIONS = {
+  binding_types: BINDING_TYPES,
+  paper_types: PAPER_TYPES,
+  languages: LANGUAGES,
+  compose_types: COMPOSE_TYPES,
+};
 const PURCHASE_STORES = [
   '京东自营', '京东文轩', '京东博库', '壹书堂', '广西师范大学出版社',
   '摩点众筹', '当当自营', '孔夫子旧书网', '淘宝', '拼多多',
@@ -462,6 +468,21 @@ function BookFormPage() {
   useEffect(() => {
     axios.get(`${window.location.origin}${API_BASE_URL}/config/purchase-stores`)
       .then(res => setPurchaseStores(res.data.purchase_stores || PURCHASE_STORES))
+      .catch(() => {});
+  }, []);
+
+  const [bookOptions, setBookOptions] = useState(DEFAULT_BOOK_OPTIONS);
+  useEffect(() => {
+    axios.get(`${window.location.origin}${API_BASE_URL}/config/book-options`)
+      .then(res => {
+        const data = res.data || {};
+        setBookOptions(prev => ({
+          binding_types: data.binding_types?.length ? data.binding_types : prev.binding_types,
+          paper_types: data.paper_types?.length ? data.paper_types : prev.paper_types,
+          languages: data.languages?.length ? data.languages : prev.languages,
+          compose_types: data.compose_types?.length ? data.compose_types : prev.compose_types,
+        }));
+      })
       .catch(() => {});
   }, []);
 
@@ -1109,7 +1130,7 @@ function BookFormPage() {
             label={t('bookForm.binding')}
             value={formData.binding_type}
             onChange={(v) => updateField('binding_type', v)}
-            options={BINDING_TYPES.map(name => ({ id: name, name }))}
+            options={bookOptions.binding_types.map(name => ({ id: name, name }))}
             placeholder="精装 / 平装..."
             dark
           />
@@ -1118,7 +1139,7 @@ function BookFormPage() {
             label={t('bookForm.paper')}
             value={formData.paper_type}
             onChange={(v) => updateField('paper_type', v)}
-            options={PAPER_TYPES.map(name => ({ id: name, name }))}
+            options={bookOptions.paper_types.map(name => ({ id: name, name }))}
             placeholder="铜版纸 / 胶版纸..."
             dark
           />
@@ -1145,7 +1166,7 @@ function BookFormPage() {
             label={t('bookForm.language')}
             value={formData.language}
             onChange={(v) => updateField('language', v)}
-            options={LANGUAGES.map(name => ({ id: name, name }))}
+            options={bookOptions.languages.map(name => ({ id: name, name }))}
             placeholder="中文 / 英文..."
             dark
           />
@@ -1154,7 +1175,7 @@ function BookFormPage() {
             label={t('bookForm.compose')}
             value={formData.compose_type}
             onChange={(v) => updateField('compose_type', v)}
-            options={COMPOSE_TYPES.map(name => ({ id: name, name }))}
+            options={bookOptions.compose_types.map(name => ({ id: name, name }))}
             placeholder="横排 / 竖排"
             dark
           />

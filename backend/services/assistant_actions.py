@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from models import Book, Bookshelf, Brand, BookSeries, Category, Publisher
 from rag.llm import deepseek_chat
-from schemas.author import DYNASTIES, NATIONS
+from services.config_store import get_dynasties, get_nations
 from schemas.book import BookCreation, BookUpdate
 from services.author_parser import (
     NATION_ALIASES,
@@ -42,7 +42,7 @@ from services.metadata.fields import (
 )
 from services.sync_to_root import sync_publisher
 
-ALLOWED_DRAFT_NATIONS = set(NATIONS) | set(NATION_ALIASES.values())
+ALLOWED_DRAFT_NATION_ALIASES = set(NATION_ALIASES.values())
 
 FIELD_ALIASES = {
     "书名": "title_cn",
@@ -275,8 +275,9 @@ def clean_fields(raw: dict[str, Any]) -> dict[str, Any]:
                 for item in value:
                     if not isinstance(item, dict) or not item.get("name"):
                         continue
-                    nation = item.get("nation") if item.get("nation") in ALLOWED_DRAFT_NATIONS else ""
-                    dynasty = item.get("dynasty") if item.get("dynasty") in DYNASTIES else ""
+                    allowed_nations = set(get_nations()) | ALLOWED_DRAFT_NATION_ALIASES
+                    nation = item.get("nation") if item.get("nation") in allowed_nations else ""
+                    dynasty = item.get("dynasty") if item.get("dynasty") in set(get_dynasties()) else ""
                     refs.append(
                         resolved_author(
                             AuthorRef(

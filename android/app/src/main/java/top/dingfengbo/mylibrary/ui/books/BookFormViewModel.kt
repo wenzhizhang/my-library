@@ -13,6 +13,7 @@ import top.dingfengbo.mylibrary.data.CatalogRepository
 import top.dingfengbo.mylibrary.data.LibraryEvents
 import top.dingfengbo.mylibrary.data.PreferencesRepository
 import top.dingfengbo.mylibrary.data.ScanHandoff
+import top.dingfengbo.mylibrary.data.model.BookOptions
 import top.dingfengbo.mylibrary.data.model.NamedRef
 import top.dingfengbo.mylibrary.data.net.ApiErrors
 import top.dingfengbo.mylibrary.data.net.ApiException
@@ -37,6 +38,7 @@ data class BookFormUiState(
     val submitError: Throwable? = null,
     val lookup: LookupOutcome? = null,
     val purchaseStores: List<String> = emptyList(),
+    val bookOptions: BookOptions = BookOptions(),
     val openPicker: RefKind? = null,
     val saved: Boolean = false,
 ) {
@@ -85,6 +87,10 @@ class BookFormViewModel(
         viewModelScope.launch {
             preferences.purchaseStores()
                 .onSuccess { stores -> _ui.update { it.copy(purchaseStores = stores) } }
+        }
+        viewModelScope.launch {
+            preferences.bookOptions()
+                .onSuccess { options -> _ui.update { it.copy(bookOptions = options) } }
         }
         viewModelScope.launch {
             scanHandoff.isbn.filterNotNull().collect { code ->
