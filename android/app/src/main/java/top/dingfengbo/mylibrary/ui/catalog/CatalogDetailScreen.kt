@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -57,6 +58,7 @@ import top.dingfengbo.mylibrary.ui.common.GlassSpinner
 import top.dingfengbo.mylibrary.R
 import top.dingfengbo.mylibrary.ui.common.AppBackButton
 import top.dingfengbo.mylibrary.ui.common.AppTopBar
+import top.dingfengbo.mylibrary.ui.common.BorderlessIconButton
 import top.dingfengbo.mylibrary.data.AppContainer
 import top.dingfengbo.mylibrary.data.model.CatalogEntity
 import top.dingfengbo.mylibrary.data.model.EntityAttribute
@@ -72,7 +74,6 @@ import top.dingfengbo.mylibrary.ui.common.GlassAlertDialog
 import top.dingfengbo.mylibrary.ui.common.GlassButton
 import top.dingfengbo.mylibrary.ui.common.GlassButtonTone
 import top.dingfengbo.mylibrary.ui.common.GlassCard
-import top.dingfengbo.mylibrary.ui.common.GlassIconButton
 import top.dingfengbo.mylibrary.ui.common.GlassOutlinedButton
 import top.dingfengbo.mylibrary.ui.common.GlassTone
 import top.dingfengbo.mylibrary.ui.common.ListRevealState
@@ -87,6 +88,7 @@ fun CatalogDetailScreen(
     entityId: Int,
     onBack: () -> Unit,
     onOpenBook: (Int, CardMorphOrigin) -> Unit,
+    onAskAssistant: ((Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
     viewModel: CatalogDetailViewModel = viewModel {
         CatalogDetailViewModel(container.catalogRepository, container.libraryEvents, entity, entityId)
@@ -123,7 +125,15 @@ fun CatalogDetailScreen(
                 },
                 actions = {
                     if (ui.detail != null) {
-                        GlassIconButton(onClick = { viewModel.onEditingChange(true) }) {
+                        if (onAskAssistant != null) {
+                            BorderlessIconButton(onClick = { onAskAssistant(entityId) }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_assistant),
+                                    contentDescription = stringResource(R.string.assistant_open),
+                                )
+                            }
+                        }
+                        BorderlessIconButton(onClick = { viewModel.onEditingChange(true) }) {
                             Icon(
                                 imageVector = Icons.Default.Edit,
                                 contentDescription = stringResource(R.string.catalog_edit),

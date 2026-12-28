@@ -3,8 +3,10 @@ package top.dingfengbo.mylibrary.data.net
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import retrofit2.HttpException
 
 /** What went wrong, in the only categories the UI reacts to differently. */
@@ -78,11 +80,20 @@ object ApiErrors {
         }
     }
 
-    /** The spec's HTTPError body is `{"detail": "..."}`; fall back to the raw body text. */
+    /**
+     * The spec's HTTPError body is `{"detail": "..."}`, but some endpoints (the assistant's
+     * duplicate-ISBN conflict) send `{"detail": {"message": "...", ...}}`. Fall back to the raw
+     * body when no message can be read.
+     */
     private fun errorDetail(exception: HttpException): String? =
         runCatching {
             val body = exception.response()?.errorBody()?.string().orEmpty()
-            if (body.isBlank()) null
-            else json.parseToJsonElement(body).jsonObject["detail"]?.jsonPrimitive?.content ?: body
+            if (body.isBlank()) return@runCatching null
+            when (val detail = json.parseToJsonElement(body).jsonObject["detail"]) {
+                null -> body
+                is JsonPrimitive -> detail.contentOrNull ?: body
+                is JsonObject -> (detail["message"] as? JsonPrimitive)?.contentOrNull ?: detail.toString()
+                else -> detail.toString()
+            }
         }.getOrNull()
 }

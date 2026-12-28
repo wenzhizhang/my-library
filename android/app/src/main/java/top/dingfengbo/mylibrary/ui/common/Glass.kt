@@ -41,6 +41,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -496,6 +497,33 @@ fun GlassIconButton(
   }
 }
 
+/** A borderless icon button for top bars and dialog headers: glyph only, full touch target. */
+@Composable
+fun BorderlessIconButton(
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  size: Dp = 48.dp,
+  content: @Composable () -> Unit,
+) {
+  Box(
+    modifier =
+      modifier
+        .size(size)
+        .clip(CircleShape)
+        .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+    contentAlignment = Alignment.Center,
+  ) {
+    CompositionLocalProvider(
+      LocalContentColor provides
+        if (enabled) MaterialTheme.colorScheme.onSurface
+        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    ) {
+      content()
+    }
+  }
+}
+
 /**
  * Glass input. Mirrors the Material text field's contract (single/multi line, error, supporting
  * text, leading/trailing icons) but draws its own rounded glass shell, focus glow and label.
@@ -509,11 +537,13 @@ fun GlassTextField(
   placeholder: String? = null,
   singleLine: Boolean = true,
   minLines: Int = 1,
+  maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
   enabled: Boolean = true,
   readOnly: Boolean = false,
   isError: Boolean = false,
   textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
   keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+  keyboardActions: KeyboardActions = KeyboardActions.Default,
   visualTransformation: VisualTransformation = VisualTransformation.None,
   leadingIcon: (@Composable () -> Unit)? = null,
   trailingIcon: (@Composable () -> Unit)? = null,
@@ -574,6 +604,7 @@ fun GlassTextField(
           readOnly = readOnly,
           singleLine = singleLine,
           minLines = minLines,
+          maxLines = maxLines,
           textStyle =
             textStyle.copy(
               color =
@@ -583,6 +614,7 @@ fun GlassTextField(
           cursorBrush = SolidColor(accent),
           visualTransformation = visualTransformation,
           keyboardOptions = keyboardOptions,
+          keyboardActions = keyboardActions,
           interactionSource = interactionSource,
           decorationBox = { innerTextField ->
             Box(contentAlignment = Alignment.CenterStart) {

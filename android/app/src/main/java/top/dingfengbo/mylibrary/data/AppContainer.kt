@@ -25,6 +25,7 @@ import top.dingfengbo.mylibrary.api.infrastructure.ApiClient
 import top.dingfengbo.mylibrary.api.infrastructure.Serializer
 import top.dingfengbo.mylibrary.data.auth.SessionManager
 import top.dingfengbo.mylibrary.data.auth.TokenStore
+import top.dingfengbo.mylibrary.data.net.AssistantService
 import top.dingfengbo.mylibrary.data.net.AuthInterceptor
 import top.dingfengbo.mylibrary.data.net.SafeRedirectInterceptor
 import top.dingfengbo.mylibrary.data.net.apiConverterFactories
@@ -108,6 +109,8 @@ class AppContainer(context: Context) {
     val readingPlanRepository = ReadingPlanRepository(apiClient.createService(ReadingPlansApi::class.java))
 
     val statsRepository = StatsRepository(apiClient.createService(StatsApi::class.java))
+
+    val assistantRepository = AssistantRepository(apiClient.createService(AssistantService::class.java))
 
     val preferencesRepository = PreferencesRepository(
         backgroundsApi = apiClient.createService(BackgroundsApi::class.java),
