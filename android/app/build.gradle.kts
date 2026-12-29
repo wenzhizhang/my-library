@@ -158,6 +158,8 @@ dependencies {
   // own OkHttp client rather than the authenticated one.
   implementation(libs.coil.compose)
   implementation(libs.coil.network.okhttp)
+  // Animated mascot assets: the assistant fox is a GIF (awake) and an animated WebP (sleeping).
+  implementation(libs.coil.gif)
 
   // ISBN scanning: CameraX preview + bundled ML Kit model (no Play Services needed, so it works on
   // devices without GMS). The bundled model adds ~3MB to the APK.

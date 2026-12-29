@@ -37,7 +37,7 @@ import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.min
 
-/** Sizes of the three liquid bodies, all measured from the cluster centre. */
+/** Sizes of the liquid bodies, all measured from the cluster centre. */
 data class LiquidDropGeometry(
     val plusRx: Dp,
     val plusRy: Dp,
@@ -45,6 +45,9 @@ data class LiquidDropGeometry(
     val dropRx: Dp,
     val dropRy: Dp,
     val blendRadius: Dp = 9.dp,
+    val topDropDistance: Dp = 0.dp,
+    val topDropRx: Dp = 0.dp,
+    val topDropRy: Dp = 0.dp,
 )
 
 private val BlendRadius = 9.dp
@@ -107,20 +110,21 @@ fun <T> liquidFlowAccent(option: T, selected: T?, flow: LiquidFlow<T>?, progress
 }
 
 
-/** One blob of a liquid body; [x] is measured horizontally from the canvas centre. */
-private data class LiquidLobe(val x: Dp, val rx: Dp, val ry: Dp)
+/** One blob of a liquid body; [x] and [y] are measured from the canvas centre. */
+private data class LiquidLobe(val x: Dp, val rx: Dp, val ry: Dp, val y: Dp = 0.dp)
 
 private class Blob(
     val x: Float,
     val rx: Float,
     val ry: Float,
+    val y: Float = 0f,
     val capsule: Boolean = false,
 )
 
 /**
- * Draws the plus and its two side droplets as one liquid body: a smooth union of ellipses, so the
- * side blobs bud out of the plus, stretch into necks while they detach, and pinch apart on their
- * own once the gap exceeds the blend radius.
+ * Draws the plus, its side droplets and its optional top droplet as one liquid body: a smooth
+ * union of ellipses, so the blobs bud out of the plus, stretch into necks while they detach, and
+ * pinch apart on their own once the gap exceeds the blend radius.
  */
 @Composable
 fun LiquidDropBackdrop(
@@ -128,13 +132,24 @@ fun LiquidDropBackdrop(
     modifier: Modifier = Modifier,
     accent: Float = 1f,
 ) {
+    val lobes =
+        buildList {
+            add(LiquidLobe(0.dp, geometry.plusRx, geometry.plusRy))
+            add(LiquidLobe(-geometry.dropDistance, geometry.dropRx, geometry.dropRy))
+            add(LiquidLobe(geometry.dropDistance, geometry.dropRx, geometry.dropRy))
+            if (geometry.topDropRx > 0.dp && geometry.topDropRy > 0.dp) {
+                add(
+                    LiquidLobe(
+                        x = 0.dp,
+                        y = -geometry.topDropDistance,
+                        rx = geometry.topDropRx,
+                        ry = geometry.topDropRy,
+                    )
+                )
+            }
+        }
     LiquidLobesBackdrop(
-        lobes =
-            listOf(
-                LiquidLobe(0.dp, geometry.plusRx, geometry.plusRy),
-                LiquidLobe(-geometry.dropDistance, geometry.dropRx, geometry.dropRy),
-                LiquidLobe(geometry.dropDistance, geometry.dropRx, geometry.dropRy),
-            ),
+        lobes = lobes,
         blendRadius = geometry.blendRadius,
         modifier = modifier,
         accent = accent,
@@ -230,9 +245,7 @@ fun LiquidTravelDrop(
                 center = center,
                 blobs = blobs,
                 blend = blend,
-                coarseStep = 1.dp.toPx(),
-                sampleStep = 0.5.dp.toPx(),
-                maxY = radius + blend + 16.dp.toPx(),
+                step = 1.dp.toPx(),
             )
         if (contours.isEmpty()) return@Canvas
         drawLiquidGlass(contours, palette, accent)
@@ -290,9 +303,7 @@ fun LiquidPillFlowBackdrop(
                 center = center,
                 blobs = blobs,
                 blend = blend,
-                coarseStep = 1.dp.toPx(),
-                sampleStep = 0.5.dp.toPx(),
-                maxY = halfHeight + blend + 16.dp.toPx(),
+                step = 1.dp.toPx(),
             )
         if (contours.isEmpty()) return@Canvas
         drawLiquidGlass(contours, palette)
@@ -313,6 +324,7 @@ private fun LiquidLobesBackdrop(
             lobes.map {
                 Blob(
                     x = it.x.toPx(),
+                    y = it.y.toPx(),
                     rx = it.rx.toPx().coerceAtLeast(0.5f),
                     ry = it.ry.toPx().coerceAtLeast(0.5f),
                 )
@@ -323,9 +335,7 @@ private fun LiquidLobesBackdrop(
                 center = center,
                 blobs = blobs,
                 blend = blend,
-                coarseStep = 1.dp.toPx(),
-                sampleStep = 0.5.dp.toPx(),
-                maxY = blobs.maxOf { it.ry } + blend + 16.dp.toPx(),
+                step = 1.5.dp.toPx(),
             )
         if (contours.isEmpty()) return@Canvas
         drawLiquidGlass(contours, palette, accent)
@@ -336,82 +346,165 @@ private fun liquidContours(
     center: Offset,
     blobs: List<Blob>,
     blend: Float,
-    coarseStep: Float,
-    sampleStep: Float,
-    maxY: Float,
+    step: Float,
 ): List<Path> {
+    if (blobs.isEmpty()) return emptyList()
     fun field(x: Float, y: Float): Float {
-        var value = blobSdf(x - blobs[0].x, y, blobs[0])
+        var value = blobSdf(x - blobs[0].x, y - blobs[0].y, blobs[0])
         for (index in 1 until blobs.size) {
             val blob = blobs[index]
-            value = smoothMin(value, blobSdf(x - blob.x, y, blob), blend)
+            value = smoothMin(value, blobSdf(x - blob.x, y - blob.y, blob), blend)
         }
         return value
     }
 
-    fun boundaryX(outsideX: Float, insideX: Float): Float {
-        var lo = outsideX
-        var hi = insideX
-        repeat(12) {
-            val mid = (lo + hi) * 0.5f
-            if (field(mid, 0f) <= 0f) hi = mid else lo = mid
+    val margin = blend + 2f * step
+    val minX = blobs.minOf { it.x - it.rx } - margin
+    val maxX = blobs.maxOf { it.x + it.rx } + margin
+    val minY = blobs.minOf { it.y - it.ry } - margin
+    val maxY = blobs.maxOf { it.y + it.ry } + margin
+    val safeStep = step.coerceAtLeast(0.5f)
+    val cols = ceil((maxX - minX) / safeStep).toInt().coerceIn(1, 512)
+    val rows = ceil((maxY - minY) / safeStep).toInt().coerceIn(1, 512)
+    val cell = maxOf((maxX - minX) / cols, (maxY - minY) / rows)
+    val values =
+        Array(rows + 1) { row ->
+            val y = minY + row * cell
+            FloatArray(cols + 1) { col -> field(minX + col * cell, y) }
         }
-        return (lo + hi) * 0.5f
+
+    val points = HashMap<Int, Offset>()
+    fun horizontalEdge(row: Int, col: Int): Int {
+        val id = row * cols + col
+        if (id !in points) {
+            val v0 = values[row][col]
+            val v1 = values[row][col + 1]
+            val t = if (v0 == v1) 0.5f else (v0 / (v0 - v1)).coerceIn(0f, 1f)
+            points[id] =
+                Offset(
+                    center.x + minX + (col + t) * cell,
+                    center.y + minY + row * cell,
+                )
+        }
+        return id
     }
 
-    fun topY(x: Float): Float {
-        if (field(x, 0f) > 0f) return 0f
-        var lo = 0f
-        var hi = maxY
-        repeat(14) {
-            val mid = (lo + hi) * 0.5f
-            if (field(x, mid) <= 0f) lo = mid else hi = mid
+    val verticalBase = (rows + 1) * cols
+    fun verticalEdge(row: Int, col: Int): Int {
+        val id = verticalBase + row * (cols + 1) + col
+        if (id !in points) {
+            val v0 = values[row][col]
+            val v1 = values[row + 1][col]
+            val t = if (v0 == v1) 0.5f else (v0 / (v0 - v1)).coerceIn(0f, 1f)
+            points[id] =
+                Offset(
+                    center.x + minX + col * cell,
+                    center.y + minY + (row + t) * cell,
+                )
         }
-        return (lo + hi) * 0.5f
+        return id
     }
 
-    val extent = blobs.maxOf { abs(it.x) + it.rx } + blend + 4f * coarseStep
-    val steps = ceil(2f * extent / coarseStep).toInt().coerceAtLeast(2)
-    val xAt: (Int) -> Float = { index -> -extent + (2f * extent) * index / steps }
-    val inside = BooleanArray(steps + 1) { field(xAt(it), 0f) <= 0f }
-
-    val paths = mutableListOf<Path>()
-    var index = 0
-    while (index <= steps) {
-        if (!inside[index]) {
-            index++
-            continue
-        }
-        val start = index
-        while (index < steps && inside[index + 1]) index++
-        val end = index
-
-        val xLeft =
-            if (start == 0) xAt(0) else boundaryX(xAt(start - 1), xAt(start))
-        val xRight =
-            if (end == steps) xAt(steps) else boundaryX(xAt(end + 1), xAt(end))
-        val width = xRight - xLeft
-        if (width > 0.05f) {
-            val count = ceil(width / sampleStep).toInt().coerceIn(12, 360)
-            val tops = FloatArray(count + 1)
-            for (k in 1 until count) {
-                tops[k] = topY(xLeft + width * k / count)
-            }
-            val path = Path()
-            path.moveTo(center.x + xLeft, center.y)
-            for (k in 1 until count) {
-                path.lineTo(center.x + xLeft + width * k / count, center.y - tops[k])
-            }
-            path.lineTo(center.x + xRight, center.y)
-            for (k in count - 1 downTo 1) {
-                path.lineTo(center.x + xLeft + width * k / count, center.y + tops[k])
-            }
-            path.close()
-            paths.add(path)
-        }
-        index++
+    val links = HashMap<Int, MutableList<Int>>()
+    fun segment(first: Int, second: Int) {
+        if (first == second) return
+        links.getOrPut(first) { mutableListOf() }.add(second)
+        links.getOrPut(second) { mutableListOf() }.add(first)
     }
-    return paths
+
+    for (row in 0 until rows) {
+        val topRow = values[row]
+        val bottomRow = values[row + 1]
+        for (col in 0 until cols) {
+            val tl = topRow[col] <= 0f
+            val tr = topRow[col + 1] <= 0f
+            val br = bottomRow[col + 1] <= 0f
+            val bl = bottomRow[col] <= 0f
+            val index =
+                (if (tl) 1 else 0) or
+                    (if (tr) 2 else 0) or
+                    (if (br) 4 else 0) or
+                    (if (bl) 8 else 0)
+            when (index) {
+                0, 15 -> Unit
+                1 -> segment(verticalEdge(row, col), horizontalEdge(row, col))
+                2 -> segment(horizontalEdge(row, col), verticalEdge(row, col + 1))
+                3 -> segment(verticalEdge(row, col), verticalEdge(row, col + 1))
+                4 -> segment(verticalEdge(row, col + 1), horizontalEdge(row + 1, col))
+                5 -> {
+                    val centerInside =
+                        topRow[col] + topRow[col + 1] + bottomRow[col] + bottomRow[col + 1] <= 0f
+                    if (centerInside) {
+                        segment(verticalEdge(row, col), horizontalEdge(row + 1, col))
+                        segment(horizontalEdge(row, col), verticalEdge(row, col + 1))
+                    } else {
+                        segment(verticalEdge(row, col), horizontalEdge(row, col))
+                        segment(verticalEdge(row, col + 1), horizontalEdge(row + 1, col))
+                    }
+                }
+                6 -> segment(horizontalEdge(row, col), horizontalEdge(row + 1, col))
+                7 ->
+                    segment(verticalEdge(row, col), horizontalEdge(row + 1, col))
+                8 -> segment(horizontalEdge(row + 1, col), verticalEdge(row, col))
+                9 -> segment(horizontalEdge(row, col), horizontalEdge(row + 1, col))
+                10 -> {
+                    val centerInside =
+                        topRow[col] + topRow[col + 1] + bottomRow[col] + bottomRow[col + 1] <= 0f
+                    if (centerInside) {
+                        segment(horizontalEdge(row, col), verticalEdge(row, col))
+                        segment(verticalEdge(row, col + 1), horizontalEdge(row + 1, col))
+                    } else {
+                        segment(horizontalEdge(row, col), verticalEdge(row, col + 1))
+                        segment(verticalEdge(row, col), horizontalEdge(row + 1, col))
+                    }
+                }
+                11 ->
+                    segment(verticalEdge(row, col + 1), horizontalEdge(row + 1, col))
+                12 -> segment(verticalEdge(row, col), verticalEdge(row, col + 1))
+                13 -> segment(horizontalEdge(row, col), verticalEdge(row, col + 1))
+                14 -> segment(horizontalEdge(row, col), verticalEdge(row, col))
+            }
+        }
+    }
+
+    val contours = mutableListOf<Path>()
+    val visited = HashSet<Int>()
+    for (start in links.keys) {
+        if (start in visited) continue
+        val loop = mutableListOf<Offset>()
+        var previous = -1
+        var current = start
+        while (true) {
+            if (!visited.add(current)) break
+            points[current]?.let(loop::add)
+            val neighbors = links[current].orEmpty()
+            val next =
+                neighbors.firstOrNull { it != previous && it !in visited }
+                    ?: neighbors.firstOrNull { it != previous }
+                    ?: break
+            previous = current
+            current = next
+            if (current == start) break
+        }
+        if (loop.size < 3) continue
+        val path = Path()
+        val last = loop[loop.size - 1]
+        val first = loop[0]
+        path.moveTo((last.x + first.x) * 0.5f, (last.y + first.y) * 0.5f)
+        for (i in loop.indices) {
+            val point = loop[i]
+            val next = loop[(i + 1) % loop.size]
+            path.quadraticTo(
+                point.x,
+                point.y,
+                (point.x + next.x) * 0.5f,
+                (point.y + next.y) * 0.5f,
+            )
+        }
+        path.close()
+        contours.add(path)
+    }
+    return contours
 }
 
 private fun blobSdf(x: Float, y: Float, blob: Blob): Float =

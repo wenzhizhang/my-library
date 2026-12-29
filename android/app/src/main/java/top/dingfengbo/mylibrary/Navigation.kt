@@ -24,6 +24,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -48,6 +52,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -59,6 +64,8 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -75,6 +82,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -91,9 +99,13 @@ import top.dingfengbo.mylibrary.data.AppContainer
 import top.dingfengbo.mylibrary.data.LibraryEvents.ListRequest
 import top.dingfengbo.mylibrary.data.auth.Session
 import top.dingfengbo.mylibrary.data.auth.SessionState
+import top.dingfengbo.mylibrary.data.model.AssistantPageContext
 import top.dingfengbo.mylibrary.data.model.CatalogEntity
+import top.dingfengbo.mylibrary.data.model.assistantContextKind
 import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.theme.glassPalette
+import top.dingfengbo.mylibrary.ui.assistant.AssistantOverlay
+import top.dingfengbo.mylibrary.ui.assistant.AssistantPanelState
 import top.dingfengbo.mylibrary.ui.common.GlassLoadingOrb
 import top.dingfengbo.mylibrary.ui.common.GlassMenuDialog
 import top.dingfengbo.mylibrary.ui.common.GlassTone
@@ -142,9 +154,13 @@ fun AppNavigation(container: AppContainer, backgroundUrl: String? = null) {
     // state. They must not outlive the session: this empties them as soon as the signed-in branch is
     // left, which is how every ending arrives — sign-out, token expiry, a rejected token.
     val entryStores = viewModel { NavEntryStores() }
+    val assistantStore = viewModel { AssistantSessionStore() }
     val signedIn = sessionState is SessionState.LoggedIn
     DisposableEffect(signedIn) {
-        if (!signedIn) entryStores.viewModelStore.clear()
+        if (!signedIn) {
+            entryStores.viewModelStore.clear()
+            assistantStore.viewModelStore.clear()
+        }
         onDispose { }
     }
 
@@ -171,7 +187,8 @@ fun AppNavigation(container: AppContainer, backgroundUrl: String? = null) {
             is SessionState.LoggedOut ->
                 AuthScreen(repository = container.authRepository, expired = state.expired)
 
-            is SessionState.LoggedIn -> MainNavigation(container, state.session, entryStores, backgroundUrl)
+            is SessionState.LoggedIn ->
+                MainNavigation(container, state.session, entryStores, assistantStore, backgroundUrl)
         }
     }
 }
@@ -181,6 +198,7 @@ private fun MainNavigation(
     container: AppContainer,
     session: Session,
     entryStores: NavEntryStores,
+    assistantStore: AssistantSessionStore,
     backgroundUrl: String?,
 ) {
     val backStack = rememberNavBackStack(Home)
@@ -189,6 +207,18 @@ private fun MainNavigation(
     val morph = remember { CardMorphState() }
     var booksMenuOpen by remember { mutableStateOf(false) }
     var menuFadeTarget by remember { mutableStateOf<String?>(null) }
+    var assistantPanel by rememberSaveable { mutableStateOf(AssistantPanelState.Hidden) }
+    val assistantPageContext: AssistantPageContext? =
+        when (val key = current) {
+            is BookDetail -> AssistantPageContext("book", key.bookId)
+            is CatalogDetail ->
+                key.entity.assistantContextKind()?.let { AssistantPageContext(it, key.entityId) }
+            else -> null
+        }
+    val closeAssistant: () -> Unit = {
+        assistantPanel = AssistantPanelState.Hidden
+        assistantStore.viewModelStore.clear()
+    }
     val booksMenuTargets = remember {
         buildList<NavKey> {
             add(CollectionList)
@@ -245,6 +275,7 @@ private fun MainNavigation(
         backStack.add(target)
     }
 
+    val layoutDirection = LocalLayoutDirection.current
     Scaffold(
         containerColor = Color.Transparent,
         // The bars below handle the system insets themselves: AppTopBar pads for the status bar and
@@ -279,194 +310,240 @@ private fun MainNavigation(
                             }
                         }
                     },
+                    onAssistant = { assistantPanel = AssistantPanelState.Expanded },
                     onBooksLongClick = { booksMenuOpen = true },
                 )
             }
         },
     ) { innerPadding ->
-        NavDisplay(
-            backStack = backStack,
-            onBack = { leaveDetail() },
-            // Navigation3 renders entries with no motion at all, which reads as a cut between
-            // screens. These specs are the whole motion budget: a short fade with a slight drift,
-            // except for the card-to-page morph, which keeps both scenes still so the detail
-            // container itself is the only thing moving.
-            transitionSpec = {
-                // Navigation 3 scenes expose the entry's contentKey (defaulting to the route's
-                // toString()) as their key, not the NavKey instance itself.
-                val origin = morph.origin
-                val fromTab = rootTabIndex(initialState.key)
-                val toTab = rootTabIndex(targetState.key)
-                val fadeTarget = menuFadeTarget
-                if (fadeTarget != null && targetState.key == fadeTarget) {
-                    menuFadeMotion()
-                } else if (origin != null && targetState.key == BookDetail(origin.bookId).toString()) {
-                    cardMorphMotion()
-                } else if (fromTab >= 0 && toTab >= 0 && fromTab != toTab) {
-                    tabMotion(towardRight = toTab > fromTab)
-                } else {
-                    forwardMotion()
-                }
-            },
-            popTransitionSpec = {
-                val origin = morph.origin
-                val fromTab = rootTabIndex(initialState.key)
-                val toTab = rootTabIndex(targetState.key)
-                val fadeTarget = menuFadeTarget
-                if (fadeTarget != null && targetState.key == fadeTarget) {
-                    menuFadeMotion()
-                } else if (origin != null && initialState.key == BookDetail(origin.bookId).toString()) {
-                    cardMorphMotion()
-                } else if (fromTab >= 0 && toTab >= 0 && fromTab != toTab) {
-                    tabMotion(towardRight = toTab > fromTab)
-                } else {
-                    backMotion()
-                }
-            },
-            // Without these decorators every entry shares the activity's ViewModelStore, so a screen's
-            // viewModel { } would hand back the instance created for a *different* entry — opening
-            // "add book" after viewing a book reused the edit screen's state (wrong title, prefilled
-            // fields, and save would have overwritten the book that was open before).
-            entryDecorators =
-                listOf(
-                    rememberSaveableStateHolderNavEntryDecorator(),
-                    // Fills `entryStores`, which the session's end empties — see NavEntryStores.
-                    rememberViewModelStoreNavEntryDecorator(entryStores),
+        val bottomContentPadding =
+            (innerPadding.calculateBottomPadding() -
+                    if (showBottomBar) QuickActionOverhang else 0.dp)
+                .coerceAtLeast(0.dp)
+        Box(Modifier.fillMaxSize()) {
+            NavDisplay(
+                backStack = backStack,
+                onBack = { leaveDetail() },
+                // Navigation3 renders entries with no motion at all, which reads as a cut between
+                // screens. These specs are the whole motion budget: a short fade with a slight drift,
+                // except for the card-to-page morph, which keeps both scenes still so the detail
+                // container itself is the only thing moving.
+                transitionSpec = {
+                    // Navigation 3 scenes expose the entry's contentKey (defaulting to the route's
+                    // toString()) as their key, not the NavKey instance itself.
+                    val origin = morph.origin
+                    val fromTab = rootTabIndex(initialState.key)
+                    val toTab = rootTabIndex(targetState.key)
+                    val fadeTarget = menuFadeTarget
+                    if (fadeTarget != null && targetState.key == fadeTarget) {
+                        menuFadeMotion()
+                    } else if (origin != null && targetState.key == BookDetail(origin.bookId).toString()) {
+                        cardMorphMotion()
+                    } else if (fromTab >= 0 && toTab >= 0 && fromTab != toTab) {
+                        tabMotion(towardRight = toTab > fromTab)
+                    } else {
+                        forwardMotion()
+                    }
+                },
+                popTransitionSpec = {
+                    val origin = morph.origin
+                    val fromTab = rootTabIndex(initialState.key)
+                    val toTab = rootTabIndex(targetState.key)
+                    val fadeTarget = menuFadeTarget
+                    if (fadeTarget != null && targetState.key == fadeTarget) {
+                        menuFadeMotion()
+                    } else if (origin != null && initialState.key == BookDetail(origin.bookId).toString()) {
+                        cardMorphMotion()
+                    } else if (fromTab >= 0 && toTab >= 0 && fromTab != toTab) {
+                        tabMotion(towardRight = toTab > fromTab)
+                    } else {
+                        backMotion()
+                    }
+                },
+                // Without these decorators every entry shares the activity's ViewModelStore, so a screen's
+                // viewModel { } would hand back the instance created for a *different* entry — opening
+                // "add book" after viewing a book reused the edit screen's state (wrong title, prefilled
+                // fields, and save would have overwritten the book that was open before).
+                entryDecorators =
+                    listOf(
+                        rememberSaveableStateHolderNavEntryDecorator(),
+                        // Fills `entryStores`, which the session's end empties — see NavEntryStores.
+                        rememberViewModelStoreNavEntryDecorator(entryStores),
+                    ),
+                modifier = Modifier.padding(
+                    start = innerPadding.calculateStartPadding(layoutDirection),
+                    top = innerPadding.calculateTopPadding(),
+                    end = innerPadding.calculateEndPadding(layoutDirection),
+                    bottom = bottomContentPadding,
                 ),
-            modifier = Modifier.padding(innerPadding),
-            entryProvider =
-                entryProvider {
-                    entry<Home> {
-                        HomeScreen(
-                            session = session,
-                            onOpenBooks = { selectTab(BookList) },
-                        )
-                    }
-                    entry<BookList> {
-                        BookListScreen(
-                            container = container,
-                            onOpenBook = openFromCard,
-                            onCreateBook = { backStack.add(BookForm()) },
-                        )
-                    }
-                    entry<BookDetail> { key ->
-                        val origin = morph.originFor(key.bookId)
-                        val detail: @Composable () -> Unit = {
-                            BookDetailScreen(
+                entryProvider =
+                    entryProvider {
+                        entry<Home> {
+                            HomeScreen(
+                                session = session,
+                                onOpenBooks = { selectTab(BookList) },
+                            )
+                        }
+                        entry<BookList> {
+                            BookListScreen(
+                                container = container,
+                                onOpenBook = openFromCard,
+                                onCreateBook = { backStack.add(BookForm()) },
+                            )
+                        }
+                        entry<BookDetail> { key ->
+                            val origin = morph.originFor(key.bookId)
+                            val detail: @Composable () -> Unit = {
+                                BookDetailScreen(
+                                    container = container,
+                                    bookId = key.bookId,
+                                    onBack = leaveDetail,
+                                    onEdit = { bookId -> backStack.add(BookForm(bookId)) },
+                                    onOpenBook = openFromCard,
+                                    onOpenEntity = { entity, entityId ->
+                                        backStack.add(CatalogDetail(entity, entityId))
+                                    },
+                                )
+                            }
+                            if (origin != null && morph.phase != CardMorphPhase.None) {
+                                CardMorphContainer(
+                                    origin = origin,
+                                    phase = morph.phase,
+                                    backgroundUrl = backgroundUrl,
+                                    onExpanded = morph::markOpen,
+                                    onCollapsed = { morph.finishLeave(origin) },
+                                ) {
+                                    detail()
+                                }
+                            } else {
+                                detail()
+                            }
+                        }
+                        entry<BookForm> { key ->
+                            BookFormScreen(
                                 container = container,
                                 bookId = key.bookId,
-                                onBack = leaveDetail,
-                                onEdit = { bookId -> backStack.add(BookForm(bookId)) },
+                                onOpenScanner = { backStack.add(IsbnScan) },
+                                onFinished = { backStack.removeLastOrNull() },
+                                onBack = { backStack.removeLastOrNull() },
+                            )
+                        }
+                        entry<IsbnScan> {
+                            IsbnScanScreen(
+                                onScanned = { code ->
+                                    // The form stays alive and picks the code up from the hand-off.
+                                    container.scanHandoff.publish(code)
+                                    backStack.removeLastOrNull()
+                                },
+                                onBack = { backStack.removeLastOrNull() },
+                            )
+                        }
+                        entry<CatalogList> { key ->
+                            CatalogListScreen(
+                                container = container,
+                                entity = key.entity,
+                                onOpenEntity = { entityId -> backStack.add(CatalogDetail(key.entity, entityId)) },
+                                onBack = { backStack.removeLastOrNull() },
+                            )
+                        }
+                        entry<CatalogDetail> { key ->
+                            CatalogDetailScreen(
+                                container = container,
+                                entity = key.entity,
+                                entityId = key.entityId,
+                                onBack = { backStack.removeLastOrNull() },
                                 onOpenBook = openFromCard,
-                                onOpenEntity = { entity, entityId ->
-                                    backStack.add(CatalogDetail(entity, entityId))
+                                onAskAssistant = {
+                                    assistantPanel = AssistantPanelState.Expanded
                                 },
                             )
                         }
-                        if (origin != null && morph.phase != CardMorphPhase.None) {
-                            CardMorphContainer(
-                                origin = origin,
-                                phase = morph.phase,
-                                backgroundUrl = backgroundUrl,
-                                onExpanded = morph::markOpen,
-                                onCollapsed = { morph.finishLeave(origin) },
-                            ) {
-                                detail()
-                            }
-                        } else {
-                            detail()
+                        entry<CollectionList> {
+                            CollectionListScreen(
+                                container = container,
+                                onOpenCollection = { id -> backStack.add(CollectionDetail(id)) },
+                                onBack = { backStack.removeLastOrNull() },
+                            )
                         }
-                    }
-                    entry<BookForm> { key ->
-                        BookFormScreen(
-                            container = container,
-                            bookId = key.bookId,
-                            onOpenScanner = { backStack.add(IsbnScan) },
-                            onFinished = { backStack.removeLastOrNull() },
-                            onBack = { backStack.removeLastOrNull() },
-                        )
-                    }
-                    entry<IsbnScan> {
-                        IsbnScanScreen(
-                            onScanned = { code ->
-                                // The form stays alive and picks the code up from the hand-off.
-                                container.scanHandoff.publish(code)
-                                backStack.removeLastOrNull()
-                            },
-                            onBack = { backStack.removeLastOrNull() },
-                        )
-                    }
-                    entry<CatalogList> { key ->
-                        CatalogListScreen(
-                            container = container,
-                            entity = key.entity,
-                            onOpenEntity = { entityId -> backStack.add(CatalogDetail(key.entity, entityId)) },
-                            onBack = { backStack.removeLastOrNull() },
-                        )
-                    }
-                    entry<CatalogDetail> { key ->
-                        CatalogDetailScreen(
-                            container = container,
-                            entity = key.entity,
-                            entityId = key.entityId,
-                            onBack = { backStack.removeLastOrNull() },
-                            onOpenBook = openFromCard,
-                        )
-                    }
-                    entry<CollectionList> {
-                        CollectionListScreen(
-                            container = container,
-                            onOpenCollection = { id -> backStack.add(CollectionDetail(id)) },
-                            onBack = { backStack.removeLastOrNull() },
-                        )
-                    }
-                    entry<CollectionDetail> { key ->
-                        CollectionDetailScreen(
-                            container = container,
-                            collectionId = key.collectionId,
-                            onBack = { backStack.removeLastOrNull() },
-                            onOpenBook = openFromCard,
-                        )
-                    }
-                    entry<PlanList> {
-                        PlanListScreen(
-                            container = container,
-                            onOpenPlan = { id -> backStack.add(PlanDetail(id)) },
-                            onBack = { backStack.removeLastOrNull() },
-                        )
-                    }
-                    entry<PlanDetail> { key ->
-                        PlanDetailScreen(
-                            container = container,
-                            planId = key.planId,
-                            onBack = { backStack.removeLastOrNull() },
-                            onOpenBook = openFromCard,
-                        )
-                    }
-                    entry<Stats> {
-                        StatsScreen(container = container, onBack = { backStack.removeLastOrNull() })
-                    }
-                    entry<Export> {
-                        ExportScreen(container = container, onBack = { backStack.removeLastOrNull() })
-                    }
-                    entry<Settings> {
-                        SettingsScreen(
-                            container = container,
-                            session = session,
-                            serverUrl = BuildConfig.BASE_URL,
-                            onSignOut = { container.sessionManager.signOut() },
-                            onOpenStats = { backStack.add(Stats) },
-                            onShowScope = { scope ->
-                                // A listing is the book list showing one shelf, so go there and ask it.
-                                while (backStack.size > 1) backStack.removeLastOrNull()
-                                if (backStack.lastOrNull() != BookList) backStack.add(BookList)
-                                container.libraryEvents.requestList(ListRequest.ShowScope(scope))
-                            },
-                            onOpenExport = { backStack.add(Export) },
-                        )
-                    }
-                },
-        )
+                        entry<CollectionDetail> { key ->
+                            CollectionDetailScreen(
+                                container = container,
+                                collectionId = key.collectionId,
+                                onBack = { backStack.removeLastOrNull() },
+                                onOpenBook = openFromCard,
+                            )
+                        }
+                        entry<PlanList> {
+                            PlanListScreen(
+                                container = container,
+                                onOpenPlan = { id -> backStack.add(PlanDetail(id)) },
+                                onBack = { backStack.removeLastOrNull() },
+                            )
+                        }
+                        entry<PlanDetail> { key ->
+                            PlanDetailScreen(
+                                container = container,
+                                planId = key.planId,
+                                onBack = { backStack.removeLastOrNull() },
+                                onOpenBook = openFromCard,
+                            )
+                        }
+                        entry<Stats> {
+                            StatsScreen(container = container, onBack = { backStack.removeLastOrNull() })
+                        }
+                        entry<Export> {
+                            ExportScreen(container = container, onBack = { backStack.removeLastOrNull() })
+                        }
+                        entry<Settings> {
+                            SettingsScreen(
+                                container = container,
+                                session = session,
+                                serverUrl = BuildConfig.BASE_URL,
+                                onSignOut = { container.sessionManager.signOut() },
+                                onOpenStats = { backStack.add(Stats) },
+                                onShowScope = { scope ->
+                                    // A listing is the book list showing one shelf, so go there and ask it.
+                                    while (backStack.size > 1) backStack.removeLastOrNull()
+                                    if (backStack.lastOrNull() != BookList) backStack.add(BookList)
+                                    container.libraryEvents.requestList(ListRequest.ShowScope(scope))
+                                },
+                                onOpenExport = { backStack.add(Export) },
+                            )
+                        }
+                    },
+            )
+            if (assistantPanel != AssistantPanelState.Hidden) {
+                val density = LocalDensity.current
+                val imeVisible = WindowInsets.ime.getBottom(density) > 0
+                CompositionLocalProvider(LocalViewModelStoreOwner provides assistantStore) {
+                    AssistantOverlay(
+                        container = container,
+                        pageContext = assistantPageContext,
+                        state = assistantPanel,
+                        onExpand = { assistantPanel = AssistantPanelState.Expanded },
+                        onCollapse = { assistantPanel = AssistantPanelState.Collapsed },
+                        onClose = closeAssistant,
+                        onOpenBook = { bookId ->
+                            assistantPanel = AssistantPanelState.Collapsed
+                            backStack.add(BookDetail(bookId))
+                        },
+                        onManualEntry = { isbn ->
+                            closeAssistant()
+                            if (isbn.isNotBlank()) container.scanHandoff.publish(isbn)
+                            backStack.add(BookForm())
+                        },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = if (imeVisible) 0.dp else bottomContentPadding)
+                            .then(
+                                if (!imeVisible && !showBottomBar) Modifier.navigationBarsPadding()
+                                else Modifier
+                            )
+                            .imePadding(),
+                    )
+                }
+            }
+        }
     }
 
     if (booksMenuOpen) {
@@ -500,6 +577,9 @@ private val BottomDestinations =
 
 private const val TabFlowMillis = 384
 
+/** Headroom above the bar's glass capsule for the top quick-action droplet to expand into. */
+private val QuickActionOverhang = 64.dp
+
 @Composable
 private fun LibraryBottomBar(
     selectedRoot: NavKey?,
@@ -507,6 +587,7 @@ private fun LibraryBottomBar(
     onSelectTab: (NavKey) -> Unit,
     onScan: () -> Unit,
     onSearch: () -> Unit,
+    onAssistant: () -> Unit,
     onBooksLongClick: () -> Unit,
 ) {
     val palette = glassPalette()
@@ -538,198 +619,236 @@ private fun LibraryBottomBar(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = if (compact) 6.dp else 12.dp, vertical = 10.dp),
+            .padding(horizontal = if (compact) 6.dp else 12.dp)
+            .padding(top = QuickActionOverhang + 10.dp, bottom = 10.dp),
     ) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(68.dp)
-                .glassSurface(shape = shape, tone = GlassTone.Field, elevation = 18.dp)
-                .padding(horizontal = if (compact) 4.dp else 8.dp, vertical = 8.dp),
+                .height(68.dp),
         ) {
-            val tabWidth = 48.dp
-            val plusWidth = 52.dp
-            // Closed, the four icons share the bar evenly: every gap and both outer margins match.
-            val gap = (maxWidth - tabWidth * 3 - plusWidth) / 5
-            val homeCenter = gap + tabWidth / 2
-            val booksCenter = homeCenter + tabWidth / 2 + gap + tabWidth / 2
-            val plusCenter = booksCenter + tabWidth / 2 + gap + plusWidth / 2
-            val mineCenter = plusCenter + plusWidth / 2 + gap + tabWidth / 2
-            val closedCenters = listOf(homeCenter, booksCenter, mineCenter)
-            // Open, all six circles share the bar evenly: home, books, scan, plus, search, mine. Each
-            // gap and both outer margins get the same share of what the six discs leave free, so no
-            // pair can touch even before the tabs are pushed outward.
-            val openGap = ((maxWidth - tabWidth * 3 - plusWidth - sideSize * 2) / 7)
-                .coerceAtLeast(0.dp)
-            val homeOpenCenter = openGap + tabWidth / 2
-            val booksOpenCenter = homeOpenCenter + tabWidth / 2 + openGap + tabWidth / 2
-            val scanOpenCenter = booksOpenCenter + tabWidth / 2 + openGap + sideSize / 2
-            val plusOpenCenter = scanOpenCenter + sideSize / 2 + openGap + plusWidth / 2
-            val searchOpenCenter = plusOpenCenter + plusWidth / 2 + openGap + sideSize / 2
-            val mineOpenCenter = searchOpenCenter + sideSize / 2 + openGap + tabWidth / 2
-            val openCenters = listOf(homeOpenCenter, booksOpenCenter, mineOpenCenter)
-            val tabCenters = closedCenters.indices.map { index ->
-                val closed = closedCenters[index].value
-                val open = openCenters[index].value
-                (closed + (open - closed) * settle).dp
-            }
-            val tabXs = tabCenters.map { it - tabWidth / 2 }
-            val plusX = plusCenter.value + (plusOpenCenter.value - plusCenter.value) * settle
-            // Same gap between the plus, each droplet and the tab beyond it.
-            val openSpace = plusWidth / 2 + openGap + sideSize / 2
-            val blendRadius = ((openSpace - 37.dp) * 0.8f).coerceIn(2.dp, 9.dp)
-            // The big drop shrinks while the two smaller ones bud off and stretch along their
-            // direction of travel; once they pinch free the spring overshoot makes them wobble.
-            val wobbleZone = liquidSmooth(0.9f, 1f, settle)
-            val wobble = ((progress - 1f) * wobbleZone).coerceIn(-0.1f, 0.14f)
-            val stretch =
-                liquidSmooth(0.05f, 0.28f, settle) * (1f - liquidSmooth(0.68f, 0.94f, settle))
-            val plusRadius = 26.dp + (22.dp - 26.dp) * liquidSmooth(0.05f, 0.7f, settle)
-            val dropRadius = 15.dp * (0.45f + 0.55f * liquidSmooth(0f, 0.45f, settle))
-            val dropStretch = 0.30f * stretch + 0.9f * wobble
-            val plusRx = plusRadius * (1f - 0.06f * stretch - 0.25f * wobble)
-            val plusRy = plusRadius * (1f + 0.045f * stretch + 0.25f * wobble)
-            val dropRx = dropRadius * (1f + dropStretch)
-            val dropRy = dropRadius * (1f / sqrt((1f + dropStretch).coerceAtLeast(0.4f)))
-            val dropDistance = openSpace * settle.pow(0.42f)
-            val sideIconProgress = liquidSmooth(0.28f, 0.6f, settle)
-            val sideIconScale = 0.55f + 0.45f * sideIconProgress
-            val plusIconScale = plusRadius.value / 26f
-            val plusRotation = progress.coerceIn(0f, 1.05f) * 45f
-            val clusterHalf = 92.dp
-            BottomDestinations.forEachIndexed { index, destination ->
-                TabDisc(
-                    accent = !flowing && selectedRoot == destination.key,
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .offset(x = tabXs[index]),
-                )
-            }
-            if (activeFlow != null) {
-                val centerByKey = BottomDestinations.indices.associate { index ->
-                    BottomDestinations[index].key to tabCenters[index]
-                }
-                val fromCenter = centerByKey[activeFlow.from]
-                val toCenter = centerByKey[activeFlow.to]
-                if (fromCenter != null && toCenter != null) {
-                    LiquidFlowBackdrop(
-                        fromX = fromCenter - maxWidth / 2,
-                        toX = toCenter - maxWidth / 2,
-                        progress = flowValue,
-                        modifier = Modifier.matchParentSize(),
-                    )
-                }
-            }
-            BottomDestinations.forEachIndexed { index, destination ->
-                TabButton(
-                    selected = selectedRoot == destination.key,
-                    accent = liquidFlowAccent(destination.key, selectedRoot, activeFlow, flowValue),
-                    icon = destination.icon,
-                    label = stringResource(destination.labelRes),
-                    onClick = {
-                        if (expanded) expanded = false
-                        onSelectTab(destination.key)
-                    },
-                    onLongClick = if (destination.key == BookList) {
-                        {
-                            if (expanded) expanded = false
-                            onBooksLongClick()
-                        }
-                    } else {
-                        null
-                    },
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .offset(x = tabXs[index]),
-                )
-            }
             Box(
                 modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .offset(x = plusX.dp - clusterHalf)
-                    .width(clusterHalf * 2)
-                    .height(52.dp),
-                contentAlignment = Alignment.Center,
+                    .matchParentSize()
+                    .glassSurface(shape = shape, tone = GlassTone.Field, elevation = 18.dp),
+            )
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = if (compact) 4.dp else 8.dp, vertical = 8.dp),
             ) {
-                LiquidDropBackdrop(
-                    geometry =
-                        LiquidDropGeometry(
-                            plusRx = plusRx,
-                            plusRy = plusRy,
-                            dropDistance = dropDistance,
-                            dropRx = dropRx,
-                            dropRy = dropRy,
-                            blendRadius = blendRadius,
-                        ),
-                    modifier = Modifier.matchParentSize(),
-                    accent = highlight,
-                )
-                CenterSideAction(
-                    label = stringResource(R.string.scan_title),
-                    diameter = sideSize,
-                    enabled = expanded,
-                    onClick = {
-                        expanded = false
-                        onScan()
-                    },
-                    modifier = Modifier
-                        .offset(x = -dropDistance)
-                        .graphicsLayer {
-                            alpha = sideIconProgress
-                            scaleX = sideIconScale
-                            scaleY = sideIconScale
-                        },
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_qr_scan),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                val tabWidth = 48.dp
+                val plusWidth = 52.dp
+                // Closed, the four icons share the bar evenly: every gap and both outer margins match.
+                val gap = (maxWidth - tabWidth * 3 - plusWidth) / 5
+                val homeCenter = gap + tabWidth / 2
+                val booksCenter = homeCenter + tabWidth / 2 + gap + tabWidth / 2
+                val plusCenter = booksCenter + tabWidth / 2 + gap + plusWidth / 2
+                val mineCenter = plusCenter + plusWidth / 2 + gap + tabWidth / 2
+                val closedCenters = listOf(homeCenter, booksCenter, mineCenter)
+                // Open, all six circles share the bar evenly: home, books, scan, plus, search, mine. Each
+                // gap and both outer margins get the same share of what the six discs leave free, so no
+                // pair can touch even before the tabs are pushed outward.
+                val openGap = ((maxWidth - tabWidth * 3 - plusWidth - sideSize * 2) / 7)
+                    .coerceAtLeast(0.dp)
+                val homeOpenCenter = openGap + tabWidth / 2
+                val booksOpenCenter = homeOpenCenter + tabWidth / 2 + openGap + tabWidth / 2
+                val scanOpenCenter = booksOpenCenter + tabWidth / 2 + openGap + sideSize / 2
+                val plusOpenCenter = scanOpenCenter + sideSize / 2 + openGap + plusWidth / 2
+                val searchOpenCenter = plusOpenCenter + plusWidth / 2 + openGap + sideSize / 2
+                val mineOpenCenter = searchOpenCenter + sideSize / 2 + openGap + tabWidth / 2
+                val openCenters = listOf(homeOpenCenter, booksOpenCenter, mineOpenCenter)
+                val tabCenters = closedCenters.indices.map { index ->
+                    val closed = closedCenters[index].value
+                    val open = openCenters[index].value
+                    (closed + (open - closed) * settle).dp
+                }
+                val tabXs = tabCenters.map { it - tabWidth / 2 }
+                val plusX = plusCenter.value + (plusOpenCenter.value - plusCenter.value) * settle
+                // Same gap between the plus, each droplet and the tab beyond it.
+                val openSpace = plusWidth / 2 + openGap + sideSize / 2
+                val blendRadius = ((openSpace - 37.dp) * 0.8f).coerceIn(2.dp, 9.dp)
+                // The big drop shrinks while the two smaller ones bud off and stretch along their
+                // direction of travel; once they pinch free the spring overshoot makes them wobble.
+                val wobbleZone = liquidSmooth(0.9f, 1f, settle)
+                val wobble = ((progress - 1f) * wobbleZone).coerceIn(-0.1f, 0.14f)
+                val stretch =
+                    liquidSmooth(0.05f, 0.28f, settle) * (1f - liquidSmooth(0.68f, 0.94f, settle))
+                val plusRadius = 26.dp + (22.dp - 26.dp) * liquidSmooth(0.05f, 0.7f, settle)
+                val dropRadius = 15.dp * (0.45f + 0.55f * liquidSmooth(0f, 0.45f, settle))
+                val dropStretch = 0.30f * stretch + 0.9f * wobble
+                val plusRx = plusRadius * (1f - 0.06f * stretch - 0.25f * wobble)
+                val plusRy = plusRadius * (1f + 0.045f * stretch + 0.25f * wobble)
+                val dropRx = dropRadius * (1f + dropStretch)
+                val dropRy = dropRadius * (1f / sqrt((1f + dropStretch).coerceAtLeast(0.4f)))
+                val dropDistance = openSpace * settle.pow(0.42f)
+                val sideIconProgress = liquidSmooth(0.28f, 0.6f, settle)
+                val sideIconScale = 0.55f + 0.45f * sideIconProgress
+                val plusIconScale = plusRadius.value / 26f
+                val plusRotation = progress.coerceIn(0f, 1.05f) * 45f
+                val clusterHalf = 92.dp
+                val clusterHeight = 176.dp
+                val topDropRx = dropRadius * (1f / sqrt((1f + dropStretch).coerceAtLeast(0.4f)))
+                val topDropRy = dropRadius * (1f + dropStretch)
+                BottomDestinations.forEachIndexed { index, destination ->
+                    TabDisc(
+                        accent = !flowing && selectedRoot == destination.key,
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .offset(x = tabXs[index]),
                     )
                 }
-                CenterSideAction(
-                    label = stringResource(R.string.common_search),
-                    diameter = sideSize,
-                    enabled = expanded,
-                    onClick = {
-                        expanded = false
-                        onSearch()
-                    },
-                    modifier = Modifier
-                        .offset(x = dropDistance)
-                        .graphicsLayer {
-                            alpha = sideIconProgress
-                            scaleX = sideIconScale
-                            scaleY = sideIconScale
+                if (activeFlow != null) {
+                    val centerByKey = BottomDestinations.indices.associate { index ->
+                        BottomDestinations[index].key to tabCenters[index]
+                    }
+                    val fromCenter = centerByKey[activeFlow.from]
+                    val toCenter = centerByKey[activeFlow.to]
+                    if (fromCenter != null && toCenter != null) {
+                        LiquidFlowBackdrop(
+                            fromX = fromCenter - maxWidth / 2,
+                            toX = toCenter - maxWidth / 2,
+                            progress = flowValue,
+                            modifier = Modifier.matchParentSize(),
+                        )
+                    }
+                }
+                BottomDestinations.forEachIndexed { index, destination ->
+                    TabButton(
+                        selected = selectedRoot == destination.key,
+                        accent = liquidFlowAccent(destination.key, selectedRoot, activeFlow, flowValue),
+                        icon = destination.icon,
+                        label = stringResource(destination.labelRes),
+                        onClick = {
+                            if (expanded) expanded = false
+                            onSelectTab(destination.key)
                         },
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        onLongClick = if (destination.key == BookList) {
+                            {
+                                if (expanded) expanded = false
+                                onBooksLongClick()
+                            }
+                        } else {
+                            null
+                        },
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .offset(x = tabXs[index]),
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .clickable(role = Role.Button) { expanded = !expanded },
+                        .align(Alignment.CenterStart)
+                        .offset(x = plusX.dp - clusterHalf)
+                        .width(clusterHalf * 2)
+                        .height(clusterHeight),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CompositionLocalProvider(LocalContentColor provides plusContentColor) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = stringResource(
-                                if (expanded) R.string.common_close
-                                else R.string.common_quick_actions
+                    LiquidDropBackdrop(
+                        geometry =
+                            LiquidDropGeometry(
+                                plusRx = plusRx,
+                                plusRy = plusRy,
+                                dropDistance = dropDistance,
+                                dropRx = dropRx,
+                                dropRy = dropRy,
+                                blendRadius = blendRadius,
+                                topDropDistance = dropDistance,
+                                topDropRx = topDropRx,
+                                topDropRy = topDropRy,
                             ),
-                            modifier = Modifier
-                                .size(28.dp)
-                                .graphicsLayer {
-                                    scaleX = plusIconScale
-                                    scaleY = plusIconScale
-                                    rotationZ = plusRotation
-                                },
+                        modifier = Modifier.matchParentSize(),
+                        accent = highlight,
+                    )
+                    CenterSideAction(
+                        label = stringResource(R.string.scan_title),
+                        diameter = sideSize,
+                        enabled = expanded,
+                        onClick = {
+                            expanded = false
+                            onScan()
+                        },
+                        modifier = Modifier
+                            .offset(x = -dropDistance)
+                            .graphicsLayer {
+                                alpha = sideIconProgress
+                                scaleX = sideIconScale
+                                scaleY = sideIconScale
+                            },
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_qr_scan),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
                         )
+                    }
+                    CenterSideAction(
+                        label = stringResource(R.string.common_search),
+                        diameter = sideSize,
+                        enabled = expanded,
+                        onClick = {
+                            expanded = false
+                            onSearch()
+                        },
+                        modifier = Modifier
+                            .offset(x = dropDistance)
+                            .graphicsLayer {
+                                alpha = sideIconProgress
+                                scaleX = sideIconScale
+                                scaleY = sideIconScale
+                            },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    CenterSideAction(
+                        label = stringResource(R.string.assistant_open),
+                        diameter = sideSize,
+                        enabled = expanded,
+                        onClick = {
+                            expanded = false
+                            onAssistant()
+                        },
+                        modifier = Modifier
+                            .offset(y = -dropDistance)
+                            .graphicsLayer {
+                                alpha = sideIconProgress
+                                scaleX = sideIconScale
+                                scaleY = sideIconScale
+                            },
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_assistant),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button) { expanded = !expanded },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CompositionLocalProvider(LocalContentColor provides plusContentColor) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = stringResource(
+                                    if (expanded) R.string.common_close
+                                    else R.string.common_quick_actions
+                                ),
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .graphicsLayer {
+                                        scaleX = plusIconScale
+                                        scaleY = plusIconScale
+                                        rotationZ = plusRotation
+                                    },
+                            )
+                        }
                     }
                 }
             }
@@ -737,7 +856,7 @@ private fun LibraryBottomBar(
     }
 }
 
-/** One of the two droplets split off the plus: the liquid body is painted behind it. */
+/** One of the droplets split off the plus: the liquid body is painted behind it. */
 @Composable
 private fun CenterSideAction(
     label: String,
@@ -901,6 +1020,13 @@ private fun <T : Any> AnimatedContentTransitionScope<Scene<T>>.backMotion(): Con
  * when the session ends is what keeps one account's screens out of the next one's.
  */
 private class NavEntryStores : ViewModel(), ViewModelStoreOwner {
+    override val viewModelStore = ViewModelStore()
+
+    override fun onCleared() = viewModelStore.clear()
+}
+
+/** Ali keeps a conversation across collapse/expand and configuration changes, but not across close or sign-out. */
+private class AssistantSessionStore : ViewModel(), ViewModelStoreOwner {
     override val viewModelStore = ViewModelStore()
 
     override fun onCleared() = viewModelStore.clear()

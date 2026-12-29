@@ -59,6 +59,7 @@ import kotlinx.coroutines.launch
 import top.dingfengbo.mylibrary.R
 import top.dingfengbo.mylibrary.ui.common.AppBackButton
 import top.dingfengbo.mylibrary.ui.common.AppTopBar
+import top.dingfengbo.mylibrary.ui.common.BorderlessIconButton
 import top.dingfengbo.mylibrary.api.models.BookCard
 import top.dingfengbo.mylibrary.api.models.BookResponse
 import top.dingfengbo.mylibrary.api.models.BookResponseAuthorsInner
@@ -74,7 +75,6 @@ import top.dingfengbo.mylibrary.ui.common.GlassAlertDialog
 import top.dingfengbo.mylibrary.ui.common.GlassButton
 import top.dingfengbo.mylibrary.ui.common.GlassButtonTone
 import top.dingfengbo.mylibrary.ui.common.GlassCard
-import top.dingfengbo.mylibrary.ui.common.GlassIconButton
 import top.dingfengbo.mylibrary.ui.common.GlassNotice
 import top.dingfengbo.mylibrary.ui.common.GlassOutlinedButton
 import top.dingfengbo.mylibrary.ui.common.GlassTag
@@ -138,7 +138,7 @@ fun BookDetailScreen(
                 },
                 actions = {
                     if (ui.book != null) {
-                        GlassIconButton(onClick = { onEdit(bookId) }) {
+                        BorderlessIconButton(onClick = { onEdit(bookId) }) {
                             Icon(
                                 imageVector = Icons.Default.Edit,
                                 contentDescription = stringResource(R.string.book_detail_edit),

@@ -529,8 +529,8 @@
     "hint": "Click for details"
   },
   "assistant": {
-    "title": "Library Assistant",
-    "open": "Open library assistant",
+    "title": "Ali",
+    "open": "Open Ali",
     "close": "Close assistant",
     "newChat": "New chat",
     "placeholder": "Ask about your library, Enter to send",
