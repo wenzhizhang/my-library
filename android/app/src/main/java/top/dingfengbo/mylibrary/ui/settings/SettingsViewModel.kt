@@ -8,7 +8,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import top.dingfengbo.mylibrary.api.models.BackgroundItem
+import top.dingfengbo.mylibrary.data.AppLanguage
 import top.dingfengbo.mylibrary.data.BackgroundState
+import top.dingfengbo.mylibrary.data.LanguageController
 import top.dingfengbo.mylibrary.data.PreferencesRepository
 import top.dingfengbo.mylibrary.data.UiPreferences
 
@@ -22,6 +24,7 @@ data class SettingsUiState(
      * instead of being written on tap, so the switch can never disagree with what is stored.
      */
     val dynamicColor: Boolean = false,
+    val language: AppLanguage = AppLanguage.SimplifiedChinese,
     val loading: Boolean = false,
     val error: Throwable? = null,
 )
@@ -30,8 +33,10 @@ class SettingsViewModel(
     private val repository: PreferencesRepository,
     private val backgroundState: BackgroundState,
     private val uiPreferences: UiPreferences,
+    private val languageController: LanguageController,
 ) : ViewModel() {
-    private val _ui = MutableStateFlow(SettingsUiState())
+    private val _ui =
+        MutableStateFlow(SettingsUiState(language = languageController.language.value))
     val ui: StateFlow<SettingsUiState> = _ui.asStateFlow()
 
     init {
@@ -39,11 +44,18 @@ class SettingsViewModel(
         viewModelScope.launch {
             uiPreferences.dynamicColor.collect { enabled -> _ui.update { it.copy(dynamicColor = enabled) } }
         }
+        viewModelScope.launch {
+            languageController.language.collect { language -> _ui.update { it.copy(language = language) } }
+        }
     }
 
     /** Write only: the switch reads the collector above, so it always shows the stored value. */
     fun setDynamicColor(enabled: Boolean) {
         viewModelScope.launch { uiPreferences.setDynamicColor(enabled) }
+    }
+
+    fun setLanguage(language: AppLanguage) {
+        languageController.set(language)
     }
 
     fun load() {

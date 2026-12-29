@@ -81,7 +81,7 @@ import top.dingfengbo.mylibrary.ui.common.BookListSkeleton
 import top.dingfengbo.mylibrary.ui.common.EmptyState
 import top.dingfengbo.mylibrary.ui.common.ErrorState
 import top.dingfengbo.mylibrary.ui.common.GlassFilterChip
-import top.dingfengbo.mylibrary.ui.common.GlassSegmentedControl
+import top.dingfengbo.mylibrary.ui.common.GlassSlidingTabs
 import top.dingfengbo.mylibrary.ui.common.ListRevealState
 import top.dingfengbo.mylibrary.ui.common.listReveal
 import top.dingfengbo.mylibrary.ui.common.GlassTone
@@ -186,25 +186,26 @@ fun BookListScreen(
 
             // The sort control takes the whole row. Sharing it with the two buttons below wrapped
             // "Added" and "Series" onto two lines on a 320dp screen.
-            GlassSegmentedControl(
+            GlassSlidingTabs(
                 options = BookSort.entries,
                 selected = ui.query.sort,
                 onSelect = viewModel::onSortChange,
-                onReselect = viewModel::onSortChange,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
                 label = { sort -> stringResource(sort.labelRes) },
                 trailing = { sort ->
                     if (sort == ui.query.sort) {
                         val ascending = ui.query.order == BookSortOrder.Ascending
                         Icon(
-                            imageVector = if (ascending) Icons.Default.KeyboardArrowUp
-                            else Icons.Default.KeyboardArrowDown,
-                            contentDescription = stringResource(
-                                if (ascending) R.string.books_sort_ascending
-                                else R.string.books_sort_descending
-                            ),
+                            imageVector =
+                                if (ascending) Icons.Default.KeyboardArrowUp
+                                else Icons.Default.KeyboardArrowDown,
+                            contentDescription =
+                                stringResource(
+                                    if (ascending) R.string.books_sort_ascending
+                                    else R.string.books_sort_descending
+                                ),
                             tint = LocalContentColor.current,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                 },

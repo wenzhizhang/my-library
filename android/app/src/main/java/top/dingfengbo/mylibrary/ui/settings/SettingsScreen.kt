@@ -60,6 +60,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 import top.dingfengbo.mylibrary.R
+import top.dingfengbo.mylibrary.data.AppLanguage
 import top.dingfengbo.mylibrary.data.model.BookScope
 import top.dingfengbo.mylibrary.ui.common.AppTopBar
 import top.dingfengbo.mylibrary.data.AppContainer
@@ -72,6 +73,7 @@ import top.dingfengbo.mylibrary.ui.common.GlassAlertDialog
 import top.dingfengbo.mylibrary.ui.common.GlassButton
 import top.dingfengbo.mylibrary.ui.common.GlassButtonTone
 import top.dingfengbo.mylibrary.ui.common.GlassCard
+import top.dingfengbo.mylibrary.ui.common.GlassSlidingTabs
 import top.dingfengbo.mylibrary.ui.common.GlassTone
 import top.dingfengbo.mylibrary.ui.common.SkeletonBlock
 import top.dingfengbo.mylibrary.ui.common.errorMessage
@@ -88,7 +90,12 @@ fun SettingsScreen(
     onOpenExport: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = viewModel {
-        SettingsViewModel(container.preferencesRepository, container.backgroundState, container.uiPreferences)
+        SettingsViewModel(
+            container.preferencesRepository,
+            container.backgroundState,
+            container.uiPreferences,
+            container.languageController,
+        )
     },
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
@@ -138,11 +145,23 @@ fun SettingsScreen(
                 )
             }
 
-            // The section's leading visual is the picture in effect, so "which background am I on?"
+            Column(Modifier.fillMaxWidth()) {
+                SectionHeading(R.string.settings_language)
+                Spacer(Modifier.height(Spacing.sm))
+                GlassSlidingTabs(
+                    options = AppLanguage.entries,
+                    selected = ui.language,
+                    onSelect = viewModel::setLanguage,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { language -> stringResource(language.labelRes) },
+                )
+            }
+
+            // The picture in effect sits beside the label, so "which background am I on?"
             // is answered before the reader starts comparing thumbnails.
             Section(
                 titleRes = R.string.settings_background,
-                leading = { InEffectPreview(ui) },
+                trailing = { InEffectPreview(ui) },
             ) {
                 BackgroundChoices(ui = ui, onSelect = viewModel::select, onRetry = viewModel::load)
                 Text(
@@ -212,25 +231,34 @@ fun SettingsScreen(
     }
 }
 
+@Composable
+private fun SectionHeading(titleRes: Int, trailing: (@Composable () -> Unit)? = null) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(titleRes),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = if (trailing != null) Modifier.weight(1f) else Modifier,
+        )
+        if (trailing != null) {
+            Spacer(Modifier.width(Spacing.md))
+            trailing()
+        }
+    }
+}
+
 /** A labelled group of rows: the label marks the group, the glass card holds its rows. */
 @Composable
 private fun Section(
     titleRes: Int,
-    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (leading != null) {
-                leading()
-                Spacer(Modifier.width(Spacing.md))
-            }
-            Text(
-                text = stringResource(titleRes),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
+        SectionHeading(titleRes, trailing)
         Spacer(Modifier.height(Spacing.sm))
         GlassCard(
             modifier = Modifier.fillMaxWidth(),

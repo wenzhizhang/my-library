@@ -1,7 +1,10 @@
 package top.dingfengbo.mylibrary.ui.common
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -649,6 +652,40 @@ fun GlassTextField(
   }
 }
 
+private fun <T> List<T>.indexOfOrFirst(selected: T): Int = indexOf(selected).coerceAtLeast(0)
+
+@Composable
+private fun <T> GlassTabLabel(
+  option: T,
+  selected: Boolean,
+  color: Color,
+  style: TextStyle,
+  label: @Composable (T) -> String,
+  modifier: Modifier = Modifier,
+  horizontalArrangement: Arrangement.Horizontal = Arrangement.Center,
+  fillText: Boolean = false,
+  trailing: (@Composable (T) -> Unit)? = null,
+) {
+  CompositionLocalProvider(LocalContentColor provides color) {
+    Row(
+      modifier = modifier,
+      horizontalArrangement = horizontalArrangement,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        text = label(option),
+        style = style,
+        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+        color = color,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = if (fillText) Modifier.weight(1f, fill = false) else Modifier,
+      )
+      trailing?.invoke(option)
+    }
+  }
+}
+
 private const val SegmentFlowMillis = 300
 
 /** Row of independent liquid-glass pills that replaces Material's segmented buttons. */
@@ -745,24 +782,88 @@ fun <T> GlassSegmentedControl(
                 .padding(horizontal = 4.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center,
           ) {
-            CompositionLocalProvider(LocalContentColor provides labelColor) {
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                Text(
-                  text = label(option),
-                  style = MaterialTheme.typography.labelLarge,
-                  fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                  color = labelColor,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
-                  modifier = Modifier.weight(1f, fill = false),
-                )
-                trailing?.invoke(option)
-              }
-            }
+            GlassTabLabel(
+              option = option,
+              selected = isSelected,
+              color = labelColor,
+              style = MaterialTheme.typography.labelLarge,
+              label = label,
+              modifier = Modifier.fillMaxWidth(),
+              fillText = true,
+              trailing = trailing,
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+private const val PillTabSlideMillis = 220
+
+/** Frosted pill bar with a capsule highlight that slides between the options. */
+@Composable
+fun <T> GlassSlidingTabs(
+  options: List<T>,
+  selected: T,
+  onSelect: (T) -> Unit,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  label: @Composable (T) -> String,
+  trailing: (@Composable (T) -> Unit)? = null,
+) {
+  val palette = glassPalette()
+  val outerShape = CircleShape
+  val inset = 3.dp
+  Box(
+    modifier = modifier
+      .height(40.dp)
+      .glassSurface(shape = outerShape, tone = GlassTone.Soft, elevation = 6.dp)
+  ) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(inset)) {
+      val count = options.size
+      val segmentWidth = if (count > 0) maxWidth / count else 0.dp
+      val selectedIndex = options.indexOfOrFirst(selected)
+      val indicatorOffset by
+        animateDpAsState(
+          targetValue = segmentWidth * selectedIndex.toFloat(),
+          animationSpec = tween(PillTabSlideMillis, easing = FastOutSlowInEasing),
+          label = "pillTabOffset",
+        )
+      Box(
+        Modifier
+          .offset(x = indicatorOffset)
+          .width(segmentWidth)
+          .fillMaxHeight()
+          .liquidGlassSurface(shape = CircleShape, accent = true, elevation = 6.dp)
+      )
+      Row(Modifier.fillMaxSize()) {
+        options.forEach { option ->
+          val isSelected = option == selected
+          val labelColor by
+            animateColorAsState(
+              targetValue =
+                if (isSelected) palette.onAccent else MaterialTheme.colorScheme.onSurface,
+              animationSpec = tween(180),
+              label = "pillTabColor",
+            )
+          Box(
+            modifier =
+              Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clickable(enabled = enabled, role = Role.Tab) { onSelect(option) },
+            contentAlignment = Alignment.Center,
+          ) {
+            GlassTabLabel(
+              option = option,
+              selected = isSelected,
+              color = labelColor,
+              style = MaterialTheme.typography.labelMedium,
+              label = label,
+              horizontalArrangement = Arrangement.spacedBy(2.dp),
+              trailing = trailing,
+            )
           }
         }
       }

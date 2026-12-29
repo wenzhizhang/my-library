@@ -32,7 +32,7 @@
     <string name="error_retry">重试</string>
 
     <!-- Book list -->
-    <string name="books_scope_all">全部</string>
+    <string name="books_scope_all">图书</string>
     <string name="books_scope_wishlist">心愿单</string>
     <string name="books_scope_archived">归档</string>
     <string name="books_search_hint">搜索书名、中文名、ISBN…</string>
@@ -115,6 +115,10 @@
 
 
     <!-- Settings -->
+    <string name="settings_language">语言</string>
+    <string name="language_simplified_chinese">简体中文</string>
+    <string name="language_traditional_chinese">繁體中文</string>
+    <string name="language_english">English</string>
     <string name="settings_title">设置</string>
     <string name="settings_account">账号</string>
     <string name="settings_username">用户名</string>
