@@ -61,13 +61,14 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 import top.dingfengbo.mylibrary.R
 import top.dingfengbo.mylibrary.data.auth.Session
+import top.dingfengbo.mylibrary.theme.BottomBarBottomGap
+import top.dingfengbo.mylibrary.theme.BottomBarHeight
 import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.theme.glassPalette
 import top.dingfengbo.mylibrary.ui.common.GlassOutlinedButton
 import top.dingfengbo.mylibrary.ui.common.GlassTone
 import top.dingfengbo.mylibrary.ui.common.drawSoftBlob
 import top.dingfengbo.mylibrary.ui.common.glassSurface
-import top.dingfengbo.mylibrary.ui.common.liquidGlassSurface
 
 /**
  * The landing page is deliberately offline: it only composes the reader's greeting, a daily line
@@ -149,10 +150,9 @@ fun HomeScreen(
                 ) {
                     HomeHeader(
                         dateText = dateText,
-                        username = session?.username,
                         modifier = Modifier.padding(horizontal = Spacing.xl),
                     )
-                    Spacer(Modifier.height(Spacing.xs))
+                    Spacer(Modifier.height(Spacing.xxxl + Spacing.lg))
                     FeatheredWelcomeVideo(
                         modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
                     )
@@ -195,7 +195,10 @@ fun HomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = Spacing.xl)
-                            .padding(top = Spacing.md),
+                            .padding(
+                                top = Spacing.md,
+                                bottom = BottomBarHeight + BottomBarBottomGap,
+                            ),
                         verticalArrangement = Arrangement.spacedBy(Spacing.md),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -218,15 +221,9 @@ fun HomeScreen(
 @Composable
 private fun HomeHeader(
     dateText: String,
-    username: String?,
     modifier: Modifier = Modifier,
 ) {
-    val initial = username?.trim().orEmpty().take(1).uppercase(Locale.getDefault())
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
+    Box(modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .glassSurface(shape = CircleShape, tone = GlassTone.Soft, elevation = 0.dp)
@@ -247,29 +244,6 @@ private fun HomeHeader(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .liquidGlassSurface(shape = CircleShape, accent = true, elevation = 10.dp)
-                .clearAndSetSemantics { },
-            contentAlignment = Alignment.Center,
-        ) {
-            if (initial.isNotEmpty()) {
-                Text(
-                    text = initial,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = glassPalette().onAccent,
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = null,
-                    tint = glassPalette().onAccent,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
         }
     }
 }

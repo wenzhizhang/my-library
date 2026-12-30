@@ -62,6 +62,11 @@ internal val RowArtworkSize = 60.dp
 /** Minimum cell width for adaptive card grids. */
 internal val GridMinCellWidth = 112.dp
 
+/** Floating bottom navigation capsule height and its bottom gap above the system inset. */
+internal val BottomBarHeight = 68.dp
+
+internal val BottomBarBottomGap = 10.dp
+
 internal val AppShapes =
   Shapes(
     extraSmall = RoundedCornerShape(8.dp),

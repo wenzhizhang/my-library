@@ -41,6 +41,7 @@ internal class FeatheredVideoView(context: Context) : FrameLayout(context) {
     private var player: MediaPlayer? =
         MediaPlayer.create(context, R.raw.welcome)?.apply {
             isLooping = true
+            setVolume(0f, 0f)
             setOnErrorListener { _, _, _ -> true }
         }
     private val maskBitmap: Bitmap = buildEdgeMask()
