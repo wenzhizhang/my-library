@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
@@ -149,6 +150,9 @@ class MainActivity : ComponentActivity() {
                 LocalContext provides localizedContext,
                 LocalConfiguration provides configuration,
                 LocalResources provides localizedContext.resources,
+                // The localized configuration context is not the Activity, so keep the registry tied
+                // to MainActivity for rememberLauncherForActivityResult callers.
+                LocalActivityResultRegistryOwner provides this@MainActivity,
             ) {
                 MyLibraryTheme(dynamicColor = dynamicColor) {
                     Box(Modifier.fillMaxSize()) {

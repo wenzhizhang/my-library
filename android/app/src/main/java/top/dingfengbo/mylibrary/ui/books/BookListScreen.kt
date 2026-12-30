@@ -1,6 +1,13 @@
 package top.dingfengbo.mylibrary.ui.books
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +63,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -105,11 +114,21 @@ fun BookListScreen(
     // Search is a mode the button below opens, not a fixture at the top of the list.
     var searchActive by rememberSaveable { mutableStateOf(false) }
     val searchFocus = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     val density = LocalDensity.current
     val cardCornerPx = with(density) { CardCornerRadius.toPx() }
+    val searchOpen = searchActive && ui.supportsFilters
     val leaveSearch = {
         searchActive = false
+        focusManager.clearFocus()
         viewModel.onSearchTextChange("")
+    }
+
+    LaunchedEffect(searchOpen) {
+        if (searchOpen) {
+            withFrameNanos { }
+            searchFocus.requestFocus()
+        }
     }
 
     // The back gesture leaves search before it leaves the screen, which is where a reader expects it.
@@ -128,6 +147,7 @@ fun BookListScreen(
 
                 is ListRequest.ShowScope -> {
                     searchActive = false
+                    focusManager.clearFocus()
                     viewModel.onScopeChange(request.scope)
                 }
 
@@ -169,7 +189,27 @@ fun BookListScreen(
         modifier = modifier,
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            if (searchActive && ui.supportsFilters) {
+            // The search box slides in from the right while growing in height, which pushes the
+            // sort bar and list down; closing reverses both so the sort bar rises back into place.
+            AnimatedVisibility(
+                visible = searchOpen,
+                enter =
+                    slideInHorizontally(
+                        tween(SearchSwapMillis, easing = FastOutSlowInEasing)
+                    ) { it } +
+                        expandVertically(
+                            tween(SearchSwapMillis, easing = FastOutSlowInEasing),
+                            expandFrom = Alignment.Top,
+                        ),
+                exit =
+                    slideOutHorizontally(
+                        tween(SearchSwapMillis, easing = FastOutSlowInEasing)
+                    ) { it } +
+                        shrinkVertically(
+                            tween(SearchSwapMillis, easing = FastOutSlowInEasing),
+                            shrinkTowards = Alignment.Top,
+                        ),
+            ) {
                 SearchField(
                     query = ui.searchText,
                     onQueryChange = viewModel::onSearchTextChange,
@@ -179,7 +219,6 @@ fun BookListScreen(
                         .padding(horizontal = Spacing.lg)
                         .focusRequester(searchFocus),
                 )
-                LaunchedEffect(searchActive) { searchFocus.requestFocus() }
             }
 
             Spacer(Modifier.height(Spacing.sm))
@@ -345,6 +384,8 @@ fun BookListScreen(
         )
     }
 }
+
+private const val SearchSwapMillis = 360
 
 @Composable
 private fun ListStatus(

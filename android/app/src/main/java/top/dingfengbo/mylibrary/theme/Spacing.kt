@@ -42,8 +42,19 @@ internal val CardCornerRadius = 16.dp
 
 internal val MediumCornerRadius = 12.dp
 
+/** Floating overlays (assistant panel) and bottom sheets (auth sheet). */
+internal val OverlayCornerRadius = 24.dp
+
+internal val SheetCornerRadius = 28.dp
+
 /** Standard shadow for floating glass cards and controls. */
 internal val CardElevation = 10.dp
+
+/** Prominent raised card, such as the manual ISBN entry panel. */
+internal val RaisedElevation = 18.dp
+
+/** Floating overlay panels: assistant panel and auth bottom sheet. */
+internal val OverlayElevation = 24.dp
 
 /** Cover or artwork thumbnail in a list row. */
 internal val RowArtworkSize = 60.dp

@@ -2,19 +2,24 @@ package top.dingfengbo.mylibrary
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,7 +63,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -93,8 +106,6 @@ import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.pow
-import kotlin.math.sqrt
 import top.dingfengbo.mylibrary.data.AppContainer
 import top.dingfengbo.mylibrary.data.LibraryEvents.ListRequest
 import top.dingfengbo.mylibrary.data.auth.Session
@@ -102,6 +113,7 @@ import top.dingfengbo.mylibrary.data.auth.SessionState
 import top.dingfengbo.mylibrary.data.model.AssistantPageContext
 import top.dingfengbo.mylibrary.data.model.CatalogEntity
 import top.dingfengbo.mylibrary.data.model.assistantContextKind
+import top.dingfengbo.mylibrary.theme.RaisedElevation
 import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.theme.glassPalette
 import top.dingfengbo.mylibrary.ui.assistant.AssistantOverlay
@@ -109,8 +121,8 @@ import top.dingfengbo.mylibrary.ui.assistant.AssistantPanelState
 import top.dingfengbo.mylibrary.ui.common.GlassLoadingOrb
 import top.dingfengbo.mylibrary.ui.common.GlassMenuDialog
 import top.dingfengbo.mylibrary.ui.common.GlassTone
-import top.dingfengbo.mylibrary.ui.common.LiquidDropBackdrop
-import top.dingfengbo.mylibrary.ui.common.LiquidDropGeometry
+import top.dingfengbo.mylibrary.ui.common.LiquidDiscBackdrop
+import top.dingfengbo.mylibrary.ui.common.LiquidRingBackdrop
 import top.dingfengbo.mylibrary.ui.common.LiquidFlowBackdrop
 import top.dingfengbo.mylibrary.ui.common.LiquidFlowHandle
 import top.dingfengbo.mylibrary.ui.common.liquidFlowAccent
@@ -118,7 +130,7 @@ import top.dingfengbo.mylibrary.ui.common.liquidSmooth
 import top.dingfengbo.mylibrary.ui.common.rememberLiquidFlow
 import top.dingfengbo.mylibrary.ui.common.glassSurface
 import top.dingfengbo.mylibrary.ui.common.liquidGlassSurface
-import top.dingfengbo.mylibrary.ui.auth.AuthScreen
+import top.dingfengbo.mylibrary.ui.auth.AuthSheetOverlay
 import top.dingfengbo.mylibrary.ui.books.BookDetailScreen
 import top.dingfengbo.mylibrary.ui.books.BookFormScreen
 import top.dingfengbo.mylibrary.ui.books.BookListScreen
@@ -127,6 +139,7 @@ import top.dingfengbo.mylibrary.ui.books.CardMorphOrigin
 import top.dingfengbo.mylibrary.ui.books.CardMorphMillis
 import top.dingfengbo.mylibrary.ui.books.CardMorphPhase
 import top.dingfengbo.mylibrary.ui.books.CardMorphState
+import top.dingfengbo.mylibrary.ui.books.IsbnBatchScanScreen
 import top.dingfengbo.mylibrary.ui.books.IsbnScanScreen
 import top.dingfengbo.mylibrary.ui.catalog.CatalogDetailScreen
 import top.dingfengbo.mylibrary.ui.catalog.CatalogListScreen
@@ -142,8 +155,10 @@ import top.dingfengbo.mylibrary.ui.settings.SettingsScreen
 /**
  * Top-level gate: the whole app follows [SessionState].
  *
- * Signed out — including "the token expired while you were using it" — means the login screen,
- * because this backend answers reads with the shared demo.db when no valid token is sent.
+ * Signed out — including "the token expired while you were using it" — still lands on the welcome
+ * page, which offers a sign-in button that slides the auth form up from the bottom. The books shell
+ * stays behind the session because this backend answers reads with the shared demo.db when no valid
+ * token is sent.
  */
 @Composable
 fun AppNavigation(container: AppContainer, backgroundUrl: String? = null) {
@@ -185,11 +200,29 @@ fun AppNavigation(container: AppContainer, backgroundUrl: String? = null) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { GlassLoadingOrb() }
 
             is SessionState.LoggedOut ->
-                AuthScreen(repository = container.authRepository, expired = state.expired)
+                LoggedOutHome(container = container, expired = state.expired)
 
             is SessionState.LoggedIn ->
                 MainNavigation(container, state.session, entryStores, assistantStore, backgroundUrl)
         }
+    }
+}
+
+@Composable
+private fun LoggedOutHome(container: AppContainer, expired: Boolean) {
+    var showAuth by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize()) {
+        HomeScreen(
+            session = null,
+            onLogin = { showAuth = true },
+            modifier = Modifier.fillMaxSize(),
+        )
+        AuthSheetOverlay(
+            visible = showAuth,
+            repository = container.authRepository,
+            expired = expired,
+            onDismiss = { showAuth = false },
+        )
     }
 }
 
@@ -208,6 +241,24 @@ private fun MainNavigation(
     var booksMenuOpen by remember { mutableStateOf(false) }
     var menuFadeTarget by remember { mutableStateOf<String?>(null) }
     var assistantPanel by rememberSaveable { mutableStateOf(AssistantPanelState.Hidden) }
+    var assistantClosing by remember { mutableStateOf(false) }
+    val assistantFade = remember { Animatable(1f) }
+    LaunchedEffect(assistantClosing) {
+        if (!assistantClosing) {
+            assistantFade.snapTo(1f)
+            return@LaunchedEffect
+        }
+        assistantFade.animateTo(
+            targetValue = 0f,
+            animationSpec = tween(AssistantCloseFadeMillis, easing = FastOutSlowInEasing),
+        )
+        if (assistantClosing) {
+            assistantPanel = AssistantPanelState.Hidden
+            assistantStore.viewModelStore.clear()
+            assistantClosing = false
+            assistantFade.snapTo(1f)
+        }
+    }
     val assistantPageContext: AssistantPageContext? =
         when (val key = current) {
             is BookDetail -> AssistantPageContext("book", key.bookId)
@@ -215,10 +266,11 @@ private fun MainNavigation(
                 key.entity.assistantContextKind()?.let { AssistantPageContext(it, key.entityId) }
             else -> null
         }
-    val closeAssistant: () -> Unit = {
-        assistantPanel = AssistantPanelState.Hidden
-        assistantStore.viewModelStore.clear()
+    val openAssistant: () -> Unit = {
+        assistantClosing = false
+        assistantPanel = AssistantPanelState.Expanded
     }
+    val closeAssistant: () -> Unit = { assistantClosing = true }
     val booksMenuTargets = remember {
         buildList<NavKey> {
             add(CollectionList)
@@ -229,7 +281,7 @@ private fun MainNavigation(
     LaunchedEffect(current, menuFadeTarget) {
         val target = menuFadeTarget ?: return@LaunchedEffect
         if (current?.toString() != target) return@LaunchedEffect
-        delay(MenuFadeMillis + 120L)
+        delay(MenuPageMillis + 120L)
         if (menuFadeTarget == target) menuFadeTarget = null
     }
     // The bar stays for the roots and for every model list opened from them, including the model
@@ -291,8 +343,7 @@ private fun MainNavigation(
                     flow = tabFlow,
                     onSelectTab = selectTab,
                     onScan = {
-                        backStack.add(BookForm())
-                        backStack.add(IsbnScan)
+                        backStack.add(IsbnBatchScan)
                     },
                     onSearch = {
                         when (current) {
@@ -310,7 +361,7 @@ private fun MainNavigation(
                             }
                         }
                     },
-                    onAssistant = { assistantPanel = AssistantPanelState.Expanded },
+                    onAssistant = openAssistant,
                     onBooksLongClick = { booksMenuOpen = true },
                 )
             }
@@ -336,7 +387,7 @@ private fun MainNavigation(
                     val toTab = rootTabIndex(targetState.key)
                     val fadeTarget = menuFadeTarget
                     if (fadeTarget != null && targetState.key == fadeTarget) {
-                        menuFadeMotion()
+                        menuFanMotion()
                     } else if (origin != null && targetState.key == BookDetail(origin.bookId).toString()) {
                         cardMorphMotion()
                     } else if (fromTab >= 0 && toTab >= 0 && fromTab != toTab) {
@@ -351,7 +402,7 @@ private fun MainNavigation(
                     val toTab = rootTabIndex(targetState.key)
                     val fadeTarget = menuFadeTarget
                     if (fadeTarget != null && targetState.key == fadeTarget) {
-                        menuFadeMotion()
+                        menuFanMotion()
                     } else if (origin != null && initialState.key == BookDetail(origin.bookId).toString()) {
                         cardMorphMotion()
                     } else if (fromTab >= 0 && toTab >= 0 && fromTab != toTab) {
@@ -379,10 +430,7 @@ private fun MainNavigation(
                 entryProvider =
                     entryProvider {
                         entry<Home> {
-                            HomeScreen(
-                                session = session,
-                                onOpenBooks = { selectTab(BookList) },
-                            )
+                            HomeScreen(session = session)
                         }
                         entry<BookList> {
                             BookListScreen(
@@ -438,13 +486,22 @@ private fun MainNavigation(
                                 onBack = { backStack.removeLastOrNull() },
                             )
                         }
-                        entry<CatalogList> { key ->
-                            CatalogListScreen(
+                        entry<IsbnBatchScan> {
+                            IsbnBatchScanScreen(
                                 container = container,
-                                entity = key.entity,
-                                onOpenEntity = { entityId -> backStack.add(CatalogDetail(key.entity, entityId)) },
+                                onManualEntry = { backStack.add(BookForm()) },
                                 onBack = { backStack.removeLastOrNull() },
                             )
+                        }
+                        entry<CatalogList> { key ->
+                            FanSlideIn(enabled = menuFadeTarget == key.toString()) {
+                                CatalogListScreen(
+                                    container = container,
+                                    entity = key.entity,
+                                    onOpenEntity = { entityId -> backStack.add(CatalogDetail(key.entity, entityId)) },
+                                    onBack = { backStack.removeLastOrNull() },
+                                )
+                            }
                         }
                         entry<CatalogDetail> { key ->
                             CatalogDetailScreen(
@@ -453,17 +510,17 @@ private fun MainNavigation(
                                 entityId = key.entityId,
                                 onBack = { backStack.removeLastOrNull() },
                                 onOpenBook = openFromCard,
-                                onAskAssistant = {
-                                    assistantPanel = AssistantPanelState.Expanded
-                                },
+                                onAskAssistant = { _ -> openAssistant() },
                             )
                         }
-                        entry<CollectionList> {
-                            CollectionListScreen(
-                                container = container,
-                                onOpenCollection = { id -> backStack.add(CollectionDetail(id)) },
-                                onBack = { backStack.removeLastOrNull() },
-                            )
+                        entry<CollectionList> { key ->
+                            FanSlideIn(enabled = menuFadeTarget == key.toString()) {
+                                CollectionListScreen(
+                                    container = container,
+                                    onOpenCollection = { id -> backStack.add(CollectionDetail(id)) },
+                                    onBack = { backStack.removeLastOrNull() },
+                                )
+                            }
                         }
                         entry<CollectionDetail> { key ->
                             CollectionDetailScreen(
@@ -473,12 +530,14 @@ private fun MainNavigation(
                                 onOpenBook = openFromCard,
                             )
                         }
-                        entry<PlanList> {
-                            PlanListScreen(
-                                container = container,
-                                onOpenPlan = { id -> backStack.add(PlanDetail(id)) },
-                                onBack = { backStack.removeLastOrNull() },
-                            )
+                        entry<PlanList> { key ->
+                            FanSlideIn(enabled = menuFadeTarget == key.toString()) {
+                                PlanListScreen(
+                                    container = container,
+                                    onOpenPlan = { id -> backStack.add(PlanDetail(id)) },
+                                    onBack = { backStack.removeLastOrNull() },
+                                )
+                            }
                         }
                         entry<PlanDetail> { key ->
                             PlanDetailScreen(
@@ -520,7 +579,7 @@ private fun MainNavigation(
                         container = container,
                         pageContext = assistantPageContext,
                         state = assistantPanel,
-                        onExpand = { assistantPanel = AssistantPanelState.Expanded },
+                        onExpand = openAssistant,
                         onCollapse = { assistantPanel = AssistantPanelState.Collapsed },
                         onClose = closeAssistant,
                         onOpenBook = { bookId ->
@@ -534,6 +593,7 @@ private fun MainNavigation(
                         },
                         modifier = Modifier
                             .fillMaxSize()
+                            .graphicsLayer { alpha = assistantFade.value }
                             .padding(bottom = if (imeVisible) 0.dp else bottomContentPadding)
                             .then(
                                 if (!imeVisible && !showBottomBar) Modifier.navigationBarsPadding()
@@ -580,6 +640,9 @@ private const val TabFlowMillis = 384
 /** Headroom above the bar's glass capsule for the top quick-action droplet to expand into. */
 private val QuickActionOverhang = 64.dp
 
+/** Extra clearance under the bar while the full ring is open, keeping it above the system nav bar. */
+private val QuickActionLift = 22.dp
+
 @Composable
 private fun LibraryBottomBar(
     selectedRoot: NavKey?,
@@ -594,7 +657,6 @@ private fun LibraryBottomBar(
     val shape = CircleShape
     // Collapsing is tied to the tab: stepping away from a bar and coming back should start closed.
     var expanded by remember(selectedRoot) { mutableStateOf(false) }
-    val sideSize = 30.dp
     val transition = updateTransition(targetState = expanded, label = "quick actions")
     val progress by transition.animateFloat(
         transitionSpec = {
@@ -620,76 +682,104 @@ private fun LibraryBottomBar(
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = if (compact) 6.dp else 12.dp)
-            .padding(top = QuickActionOverhang + 10.dp, bottom = 10.dp),
+            .padding(top = QuickActionOverhang + 10.dp, bottom = 10.dp + QuickActionLift * settle),
     ) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(68.dp),
         ) {
+            val barInset = if (compact) 4.dp else 8.dp
+            val contentWidth = maxWidth - barInset * 2
+            val tabWidth = 48.dp
+            val plusWidth = 52.dp
+            // Closed, the four icons share the bar evenly: every gap and both outer margins match.
+            val gap = (contentWidth - tabWidth * 3 - plusWidth) / 5
+            val homeCenter = gap + tabWidth / 2
+            val booksCenter = homeCenter + tabWidth / 2 + gap + tabWidth / 2
+            val plusCenter = booksCenter + tabWidth / 2 + gap + plusWidth / 2
+            val mineCenter = plusCenter + plusWidth / 2 + gap + tabWidth / 2
+            val closedCenters = listOf(homeCenter, booksCenter, mineCenter)
+            // Open, the tabs move to the bar edges and the plus shifts to sit exactly halfway
+            // between Books and Mine, so both sides get the same breathing room around the ring.
+            val outerMargin = 4.dp
+            val tabGap = 6.dp
+            val innerGap = 3.dp
+            val outerGap = 3.dp
+            val ringToTabGap = 3.dp
+            val ringClearance = outerGap + ringToTabGap
+            val homeOpenCenter = outerMargin + tabWidth / 2
+            val booksOpenCenter = homeOpenCenter + tabWidth + tabGap
+            val mineOpenCenter = contentWidth - outerMargin - tabWidth / 2
+            val ringCenterOpen = (booksOpenCenter + mineOpenCenter) / 2
+            val ringInnerFinal = 22.dp + innerGap
+            // Leaves room for the 30dp action buttons inside the band with a little padding.
+            val ringDesiredOuter = ringInnerFinal + 38.dp
+            val ringRoomLeft =
+                ringCenterOpen - (booksOpenCenter + tabWidth / 2) - ringClearance
+            val ringRoomRight =
+                (mineOpenCenter - tabWidth / 2) - ringCenterOpen - ringClearance
+            val ringOuterTarget =
+                minOf(ringDesiredOuter, ringRoomLeft, ringRoomRight)
+                    .coerceAtLeast(ringInnerFinal + 24.dp)
+            val openCenters = listOf(homeOpenCenter, booksOpenCenter, mineOpenCenter)
+            val tabCenters = closedCenters.indices.map { index ->
+                val closed = closedCenters[index].value
+                val open = openCenters[index].value
+                (closed + (open - closed) * settle).dp
+            }
+            val tabXs = tabCenters.map { it - tabWidth / 2 }
+            val plusX = plusCenter + (ringCenterOpen - plusCenter) * settle
+            val plusRadius = 26.dp + (22.dp - 26.dp) * liquidSmooth(0.05f, 0.7f, settle)
+            val plusIconScale = plusRadius.value / 26f
+            val plusRotation = progress.coerceIn(0f, 1.05f) * 45f
+            val ringInner = plusRadius + innerGap
+            val ringReveal = liquidSmooth(0.1f, 0.72f, settle)
+            val ringOuter =
+                ringInner + (ringOuterTarget - ringInner).coerceAtLeast(0.dp) * ringReveal
+            val ringMid = (ringInner + ringOuter) / 2
+            val holeReveal = liquidSmooth(0f, 0.35f, settle)
+            val cutoutRadius = (ringOuterTarget + outerGap) * holeReveal
+            val cutoutCenterX = plusX + barInset
+            val ringThickness = (ringOuterTarget - ringInnerFinal).coerceAtLeast(0.dp)
+            val sideSize = minOf(30.dp, (ringThickness - 4.dp).coerceAtLeast(22.dp))
+            val actionTravel = progress.coerceIn(0f, 1.08f)
+            val actionOffset = ringMid * actionTravel
+            val sideIconProgress = liquidSmooth(0.02f, 0.24f, settle)
+            val sideIconScale = 0.35f + 0.65f * actionTravel
+            val clusterHalf = 92.dp
+            val clusterHeight = 176.dp
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .glassSurface(shape = shape, tone = GlassTone.Field, elevation = 18.dp),
-            )
-            BoxWithConstraints(
+                    .drawWithContent {
+                        if (cutoutRadius > 0.01.dp) {
+                            val cx = cutoutCenterX.toPx()
+                            val cy = size.height / 2f
+                            val radius = cutoutRadius.toPx()
+                            val hole =
+                                Path().apply {
+                                    addOval(Rect(cx - radius, cy - radius, cx + radius, cy + radius))
+                                }
+                            clipPath(hole, clipOp = ClipOp.Difference) {
+                                this@drawWithContent.drawContent()
+                            }
+                        } else {
+                            drawContent()
+                        }
+                    },
+            ) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .glassSurface(shape = shape, tone = GlassTone.Field, elevation = RaisedElevation),
+                )
+            }
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = if (compact) 4.dp else 8.dp, vertical = 8.dp),
+                    .padding(horizontal = barInset, vertical = 8.dp),
             ) {
-                val tabWidth = 48.dp
-                val plusWidth = 52.dp
-                // Closed, the four icons share the bar evenly: every gap and both outer margins match.
-                val gap = (maxWidth - tabWidth * 3 - plusWidth) / 5
-                val homeCenter = gap + tabWidth / 2
-                val booksCenter = homeCenter + tabWidth / 2 + gap + tabWidth / 2
-                val plusCenter = booksCenter + tabWidth / 2 + gap + plusWidth / 2
-                val mineCenter = plusCenter + plusWidth / 2 + gap + tabWidth / 2
-                val closedCenters = listOf(homeCenter, booksCenter, mineCenter)
-                // Open, all six circles share the bar evenly: home, books, scan, plus, search, mine. Each
-                // gap and both outer margins get the same share of what the six discs leave free, so no
-                // pair can touch even before the tabs are pushed outward.
-                val openGap = ((maxWidth - tabWidth * 3 - plusWidth - sideSize * 2) / 7)
-                    .coerceAtLeast(0.dp)
-                val homeOpenCenter = openGap + tabWidth / 2
-                val booksOpenCenter = homeOpenCenter + tabWidth / 2 + openGap + tabWidth / 2
-                val scanOpenCenter = booksOpenCenter + tabWidth / 2 + openGap + sideSize / 2
-                val plusOpenCenter = scanOpenCenter + sideSize / 2 + openGap + plusWidth / 2
-                val searchOpenCenter = plusOpenCenter + plusWidth / 2 + openGap + sideSize / 2
-                val mineOpenCenter = searchOpenCenter + sideSize / 2 + openGap + tabWidth / 2
-                val openCenters = listOf(homeOpenCenter, booksOpenCenter, mineOpenCenter)
-                val tabCenters = closedCenters.indices.map { index ->
-                    val closed = closedCenters[index].value
-                    val open = openCenters[index].value
-                    (closed + (open - closed) * settle).dp
-                }
-                val tabXs = tabCenters.map { it - tabWidth / 2 }
-                val plusX = plusCenter.value + (plusOpenCenter.value - plusCenter.value) * settle
-                // Same gap between the plus, each droplet and the tab beyond it.
-                val openSpace = plusWidth / 2 + openGap + sideSize / 2
-                val blendRadius = ((openSpace - 37.dp) * 0.8f).coerceIn(2.dp, 9.dp)
-                // The big drop shrinks while the two smaller ones bud off and stretch along their
-                // direction of travel; once they pinch free the spring overshoot makes them wobble.
-                val wobbleZone = liquidSmooth(0.9f, 1f, settle)
-                val wobble = ((progress - 1f) * wobbleZone).coerceIn(-0.1f, 0.14f)
-                val stretch =
-                    liquidSmooth(0.05f, 0.28f, settle) * (1f - liquidSmooth(0.68f, 0.94f, settle))
-                val plusRadius = 26.dp + (22.dp - 26.dp) * liquidSmooth(0.05f, 0.7f, settle)
-                val dropRadius = 15.dp * (0.45f + 0.55f * liquidSmooth(0f, 0.45f, settle))
-                val dropStretch = 0.30f * stretch + 0.9f * wobble
-                val plusRx = plusRadius * (1f - 0.06f * stretch - 0.25f * wobble)
-                val plusRy = plusRadius * (1f + 0.045f * stretch + 0.25f * wobble)
-                val dropRx = dropRadius * (1f + dropStretch)
-                val dropRy = dropRadius * (1f / sqrt((1f + dropStretch).coerceAtLeast(0.4f)))
-                val dropDistance = openSpace * settle.pow(0.42f)
-                val sideIconProgress = liquidSmooth(0.28f, 0.6f, settle)
-                val sideIconScale = 0.55f + 0.45f * sideIconProgress
-                val plusIconScale = plusRadius.value / 26f
-                val plusRotation = progress.coerceIn(0f, 1.05f) * 45f
-                val clusterHalf = 92.dp
-                val clusterHeight = 176.dp
-                val topDropRx = dropRadius * (1f / sqrt((1f + dropStretch).coerceAtLeast(0.4f)))
-                val topDropRy = dropRadius * (1f + dropStretch)
                 BottomDestinations.forEachIndexed { index, destination ->
                     TabDisc(
                         accent = !flowing && selectedRoot == destination.key,
@@ -706,8 +796,8 @@ private fun LibraryBottomBar(
                     val toCenter = centerByKey[activeFlow.to]
                     if (fromCenter != null && toCenter != null) {
                         LiquidFlowBackdrop(
-                            fromX = fromCenter - maxWidth / 2,
-                            toX = toCenter - maxWidth / 2,
+                            fromX = fromCenter - contentWidth / 2,
+                            toX = toCenter - contentWidth / 2,
                             progress = flowValue,
                             modifier = Modifier.matchParentSize(),
                         )
@@ -739,92 +829,88 @@ private fun LibraryBottomBar(
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterStart)
-                        .offset(x = plusX.dp - clusterHalf)
+                        .offset(x = plusX - clusterHalf)
                         .width(clusterHalf * 2)
                         .height(clusterHeight),
                     contentAlignment = Alignment.Center,
                 ) {
-                    LiquidDropBackdrop(
-                        geometry =
-                            LiquidDropGeometry(
-                                plusRx = plusRx,
-                                plusRy = plusRy,
-                                dropDistance = dropDistance,
-                                dropRx = dropRx,
-                                dropRy = dropRy,
-                                blendRadius = blendRadius,
-                                topDropDistance = dropDistance,
-                                topDropRx = topDropRx,
-                                topDropRy = topDropRy,
-                            ),
+                    LiquidRingBackdrop(
+                        innerRadius = ringInner,
+                        outerRadius = ringOuter,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                    LiquidDiscBackdrop(
+                        radius = plusRadius,
                         modifier = Modifier.matchParentSize(),
                         accent = highlight,
                     )
-                    CenterSideAction(
-                        label = stringResource(R.string.scan_title),
-                        diameter = sideSize,
-                        enabled = expanded,
-                        onClick = {
-                            expanded = false
-                            onScan()
-                        },
-                        modifier = Modifier
-                            .offset(x = -dropDistance)
-                            .graphicsLayer {
-                                alpha = sideIconProgress
-                                scaleX = sideIconScale
-                                scaleY = sideIconScale
+                    if (sideIconProgress > 0.01f) {
+                        CenterSideAction(
+                            label = stringResource(R.string.scan_title),
+                            diameter = sideSize,
+                            enabled = expanded,
+                            onClick = {
+                                expanded = false
+                                onScan()
                             },
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_qr_scan),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    CenterSideAction(
-                        label = stringResource(R.string.common_search),
-                        diameter = sideSize,
-                        enabled = expanded,
-                        onClick = {
-                            expanded = false
-                            onSearch()
-                        },
-                        modifier = Modifier
-                            .offset(x = dropDistance)
-                            .graphicsLayer {
-                                alpha = sideIconProgress
-                                scaleX = sideIconScale
-                                scaleY = sideIconScale
+                            modifier = Modifier
+                                .offset(x = -actionOffset)
+                                .graphicsLayer {
+                                    alpha = sideIconProgress
+                                    scaleX = sideIconScale
+                                    scaleY = sideIconScale
+                                },
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_qr_scan),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        CenterSideAction(
+                            label = stringResource(R.string.common_search),
+                            diameter = sideSize,
+                            enabled = expanded,
+                            onClick = {
+                                expanded = false
+                                onSearch()
                             },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    CenterSideAction(
-                        label = stringResource(R.string.assistant_open),
-                        diameter = sideSize,
-                        enabled = expanded,
-                        onClick = {
-                            expanded = false
-                            onAssistant()
-                        },
-                        modifier = Modifier
-                            .offset(y = -dropDistance)
-                            .graphicsLayer {
-                                alpha = sideIconProgress
-                                scaleX = sideIconScale
-                                scaleY = sideIconScale
+                            modifier = Modifier
+                                .offset(x = actionOffset)
+                                .graphicsLayer {
+                                    alpha = sideIconProgress
+                                    scaleX = sideIconScale
+                                    scaleY = sideIconScale
+                                },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        CenterSideAction(
+                            label = stringResource(R.string.assistant_open),
+                            diameter = sideSize,
+                            enabled = expanded,
+                            onClick = {
+                                expanded = false
+                                onAssistant()
                             },
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_assistant),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
+                            modifier = Modifier
+                                .offset(y = -actionOffset)
+                                .graphicsLayer {
+                                    alpha = sideIconProgress
+                                    scaleX = sideIconScale
+                                    scaleY = sideIconScale
+                                },
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_assistant),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                     Box(
                         modifier = Modifier
@@ -856,7 +942,7 @@ private fun LibraryBottomBar(
     }
 }
 
-/** One of the droplets split off the plus: the liquid body is painted behind it. */
+/** One of the actions sitting on the ring: clear glass until pressed, then accented. */
 @Composable
 private fun CenterSideAction(
     label: String,
@@ -867,15 +953,35 @@ private fun CenterSideAction(
     icon: @Composable () -> Unit,
 ) {
     val palette = glassPalette()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val highlight by animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = tween(120),
+        label = "ring action highlight",
+    )
     Box(
         modifier = modifier
             .size(diameter)
-            .clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        CompositionLocalProvider(LocalContentColor provides palette.onAccent) {
+        LiquidDiscBackdrop(
+            radius = diameter / 2,
+            modifier = Modifier.matchParentSize(),
+            accent = highlight,
+        )
+        CompositionLocalProvider(
+            LocalContentColor provides
+                lerp(MaterialTheme.colorScheme.onSurface, palette.onAccent, highlight),
+        ) {
             icon()
         }
     }
@@ -953,7 +1059,9 @@ private fun rootKeyFor(key: NavKey?): NavKey? =
 // ghosting over each other, which is the opposite of smooth.
 private const val ScreenMotionMillis = 520
 private const val FadeMotionMillis = 340
+private const val MenuPageMillis = 880
 private const val MenuFadeMillis = 320
+private const val AssistantCloseFadeMillis = 750
 
 private val screenSlide = tween<IntOffset>(ScreenMotionMillis, easing = FastOutSlowInEasing)
 
@@ -961,12 +1069,49 @@ private val screenStepAside = tween<IntOffset>(ScreenMotionMillis, easing = Fast
 
 private val screenFade = tween<Float>(FadeMotionMillis)
 
-// The menu has already pulled the eye to the model with its drop; the page itself only breathes in
-// while the menu fades out, with no lateral travel to compete with the drop.
-private val menuFade = tween<Float>(MenuFadeMillis, easing = FastOutSlowInEasing)
+// Model pages open like a fan blade: the new page swings in from the bottom-end pivot while the
+// old one folds back toward the same corner.
+private fun <T : Any> AnimatedContentTransitionScope<Scene<T>>.menuFanMotion(): ContentTransform =
+    fadeIn(tween(MenuFadeMillis, easing = FastOutSlowInEasing)) togetherWith
+        (fadeOut(tween(MenuFadeMillis, easing = FastOutSlowInEasing)) +
+            scaleOut(
+                animationSpec = tween(MenuFadeMillis, easing = FastOutSlowInEasing),
+                targetScale = 0.94f,
+                transformOrigin = TransformOrigin(1f, 1f),
+            ))
 
-private fun <T : Any> AnimatedContentTransitionScope<Scene<T>>.menuFadeMotion(): ContentTransform =
-    fadeIn(menuFade) togetherWith fadeOut(menuFade)
+/** Slides a freshly opened model page in along a short arc around its bottom-end corner. */
+@Composable
+private fun FanSlideIn(
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val progress = remember { Animatable(if (enabled) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (enabled) {
+            progress.animateTo(1f, tween(MenuPageMillis, easing = FastOutSlowInEasing))
+        }
+    }
+    Box(modifier.fillMaxSize().clipToBounds()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val remaining = 1f - progress.value
+                    transformOrigin = TransformOrigin(1f, 1f)
+                    rotationZ = remaining * 12f
+                    translationX = remaining * size.width * 0.18f
+                    translationY = remaining * size.height * 0.05f
+                    val scale = 0.94f + 0.06f * progress.value
+                    scaleX = scale
+                    scaleY = scale
+                }
+        ) {
+            content()
+        }
+    }
+}
 
 // The morph moves its own container; the scenes themselves stay put for exactly as long as the
 // container animation, so both the grid and the detail stay composed underneath and around it.
@@ -983,7 +1128,7 @@ private fun <T : Any> AnimatedContentTransitionScope<Scene<T>>.cardMorphMotion()
  * gesture with a direction rather than as two screens swapping.
  */
 private fun <T : Any> AnimatedContentTransitionScope<Scene<T>>.forwardMotion(): ContentTransform =
-    if (targetState.key is IsbnScan) {
+    if (targetState.key is IsbnScan || targetState.key is IsbnBatchScan) {
         // The scanner is a task you finish, not a place you go: it rises from the bottom edge
         // instead of pushing the form sideways.
         (slideInVertically(screenSlide) { it } + fadeIn(screenFade)) togetherWith fadeOut(screenFade)
@@ -1004,7 +1149,7 @@ private fun <T : Any> AnimatedContentTransitionScope<Scene<T>>.tabMotion(towardR
 
 /** Back: the same motion mirrored, so going back undoes what going forward did. */
 private fun <T : Any> AnimatedContentTransitionScope<Scene<T>>.backMotion(): ContentTransform =
-    if (initialState.key is IsbnScan) {
+    if (initialState.key is IsbnScan || initialState.key is IsbnBatchScan) {
         fadeIn(screenFade) togetherWith
             (slideOutVertically(screenSlide) { it } + fadeOut(screenFade))
     } else {

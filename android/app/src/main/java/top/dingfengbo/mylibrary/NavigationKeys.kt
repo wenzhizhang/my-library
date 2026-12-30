@@ -15,6 +15,8 @@ import top.dingfengbo.mylibrary.data.model.CatalogEntity
 
 @Serializable data object IsbnScan : NavKey
 
+@Serializable data object IsbnBatchScan : NavKey
+
 @Serializable data class CatalogList(val entity: CatalogEntity) : NavKey
 
 @Serializable data class CatalogDetail(val entity: CatalogEntity, val entityId: Int) : NavKey

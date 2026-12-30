@@ -71,7 +71,11 @@ object Spacing {
 
 - `CardCornerRadius = 16.dp`
 - `MediumCornerRadius = 12.dp`
+- `OverlayCornerRadius = 24.dp`：助手展开面板等悬浮容器。
+- `SheetCornerRadius = 28.dp`：登录/注册底部面板顶部圆角。
 - `CardElevation = 10.dp`：悬浮玻璃卡片与控件阴影。
+- `RaisedElevation = 18.dp`：手动 ISBN 输入等强调抬升卡片。
+- `OverlayElevation = 24.dp`：助手面板与登录底部面板。
 - `RowArtworkSize = 60.dp`：列表行封面/插图缩略图。
 - `GridMinCellWidth = 112.dp`：自适应卡片网格最小单元宽度。
 - `AppShapes`：extraSmall 8 / small 10 / medium 12 / large 16 / extraLarge 20。
@@ -116,10 +120,10 @@ object Spacing {
 
 ### `LiquidGlassBackground`
 
-位置：`ui/common/Glass.kt`
+位置：`ui/common/Glass.kt`；URL 由 `data/BackgroundState.kt` 解析后从 `MainActivity` 传入。
 
 - 兜底纯色：亮 `#EBF7F8` / 暗 `#061619`。
-- 用户背景图存在时：放大 1.12 倍、16dp 模糊，再叠纵向雾化渐变。
+- 有背景图（登录用户选择的图片，或后端 `backgrounds.json` 配置的默认图）时：放大 1.12 倍、16dp 模糊，再叠纵向雾化渐变（亮色约 `#99F2FBFC → #CCEBF7F8`，暗色 `#CC061619`）。
 - 无背景图时绘制线性渐变底。
 - 极光 blob 颜色：
   - 蓝 `#2F7DF0`
@@ -127,6 +131,7 @@ object Spacing {
   - 青绿 `#12C2A4`
   - 绿 `#30D39A`
 - 顶部与底部叠加白色半透明光幕。
+- 游客默认使用后端配置的默认背景（背景 8 / `bg8` / `bg_ruihetu.webp`），不再显示裸极光；登出时 `BackgroundState` 立即清空上一账号图片并回退到配置默认。`AuthInterceptor` 允许无 token 读取 `/api/backgrounds`，`/api/backgrounds/me` 仍需登录。
 
 ---
 
@@ -139,7 +144,8 @@ object Spacing {
 | `GlassOutlinedButton` | `ui/common/Glass.kt` | 次级玻璃描边按钮 |
 | `GlassIconButton` | `ui/common/Glass.kt` | 圆形玻璃图标按钮 |
 | `GlassTextField` | `ui/common/Glass.kt` | 玻璃输入框，保留错误态、占位文案和尾图标 |
-| `GlassSegmentedControl` | `ui/common/Glass.kt` | 分段胶囊，支持液态流动、`onReselect`、`trailing` |
+| `GlassSegmentedControl` | `ui/common/Glass.kt` | 分段胶囊，支持液态流动、`onReselect`、`trailing`；无灰色按压涟漪 |
+| `GlassSlidingTabs` | `ui/common/Glass.kt` | 滑动高亮标签条（如图书列表排序），无涟漪 |
 | `GlassFilterChip` | `ui/common/Glass.kt` | 玻璃筛选胶囊 |
 | `GlassFab` | `ui/common/Glass.kt` | 悬浮玻璃按钮 |
 | `GlassProgressBar` | `ui/common/Glass.kt` | 玻璃进度条 |
@@ -150,15 +156,18 @@ object Spacing {
 | `GlassSheetItem` | `ui/common/Glass.kt` | 面板条目 |
 | `GlassNotice` | `ui/common/Glass.kt` | 提示条 |
 | `GlassTag` | `ui/common/Glass.kt` | 标签 |
-| `GlassBrandMark` | `ui/common/Glass.kt` | 登录页品牌字标圆盘 |
+| `GlassMenuDialog` | `ui/common/GlassMenu.kt` | 长按菜单：独立胶囊选项、级联入场与高亮 |
 | `LiquidGlassBackground` | `ui/common/Glass.kt` | 全屏极光/照片背景 |
+| `FeatheredWelcomeVideo` | `ui/home/FeatheredVideoView.kt` | 首页 16:9 羽化循环欢迎视频（含声音、生命周期暂停/恢复） |
 
 ### 使用建议
 
 - 普通内容卡片优先 `GlassCard` 或 `Modifier.glassSurface(...)`。
 - 需要强调选中态、主操作和液态高光时使用 `Modifier.liquidGlassSurface(...)`。
 - 不要给全屏背景使用 `Modifier.blur` 来伪造背景模糊；只在用户背景图上做内容模糊，并叠加雾化层。
-- 圆角和阴影使用主题令牌；卡片与 morph 共享 `CardCornerRadius`。
+- 圆角和阴影使用主题令牌；卡片与 morph 共享 `CardCornerRadius`，悬浮面板/底部面板分别使用 `OverlayCornerRadius`/`SheetCornerRadius` 与 `OverlayElevation`，强调卡片使用 `RaisedElevation`。
+- 玻璃按钮的光照保持柔和：`GlassOutlinedButton` 使用 `GlassTone.Soft`、零阴影和 `contentColor.copy(alpha = 0.32f)` 描边；曾尝试的高反差 `GlassFrostedButton` 已因光照突兀被移除。
+- 不再定义品牌字标圆盘（`GlassBrandMark` 已移除）；登录面板只保留标题与副标题。
 
 ---
 
@@ -175,17 +184,34 @@ MyLibraryTheme(dynamicColor = dynamicColor) {
 }
 ```
 
+### `MainActivity`
+
+- 收集 `container.backgroundState.url`，交给 `LiquidGlassBackground(url = background)`；同时负责语言切换的粒子消散/重建叠层。
+- `MyLibraryTheme` 内保持透明背景，`Surface` 显式提供 `onBackground` 内容色，避免透明背景下文字回退到黑色。
+
 ### `MainNavigation`
 
 - `Scaffold(containerColor = Color.Transparent, contentWindowInsets = WindowInsets(0))`。
 - 状态栏 inset 由 `AppTopBar` 处理，底部手势栏 inset 由悬浮底部胶囊通过 `navigationBarsPadding()` 处理。
-- `NavDisplay` 的 `entryDecorators` 必须保留 saveable state 和 per-entry ViewModelStore 装饰器。
+- `NavDisplay` 的 `entryDecorators` 必须保留 saveable state 和 per-entry ViewModelStore 装饰器；会话结束时清空 `entryStores` 与 `assistantStore`。
+- 页面切换按类型分派：`forwardMotion` / `backMotion` / `tabMotion` / `cardMorphMotion` / `menuFanMotion`，扫码页垂直升降。
 
-### `LibraryBottomBar`
+### 底部导航栏 `LibraryBottomBar`
 
 - 仅根 Tab 显示；卡片 morph 动画期间隐藏。
-- 点击 Tab 先启动液滴流动，中点提交 `onSelect`，再切页。
-- 展开状态随 `current` 变化自动收起。
+- 关闭态为悬浮玻璃胶囊：首页、图书、加号、我的四入口等间距；Tab 圆 48dp，加号圆 52dp。
+- 点击 Tab 先启动 `LiquidFlowBackdrop` 液滴流动，中点 `rememberLiquidFlow` 提交 `onSelect`，再切页。
+- 点击加号展开：首页/图书推向左侧边缘、我的推向右侧边缘，加号移动到图书与我的正中间；周围升起 `LiquidRingBackdrop` 完整毛玻璃圆环（不带主题色），加号本身为 `LiquidDiscBackdrop` 并在展开时渐入强调色；底栏玻璃在圆环外以 `ClipOp.Difference` 挖孔并保留弧形缝隙。
+- 扫码/搜索/助手三个 `CenterSideAction` 从加号沿圆环中半径弹出，默认清澈玻璃，按下 120ms 渐入强调、无涟漪，仅展开时可点击；点击后自动收起再执行。
+- 加号图标旋转 45° 并按 `plusRadius / 26f` 缩放；展开时底栏额外上移 `QuickActionLift * settle`。
+- 展开状态与 `selectedRoot` 绑定，切换 Tab 或离开根页面自动收起。
+
+### 登录与首页
+
+- 游客进入 `LoggedOutHome`：`HomeScreen(session = null, onLogin = { showAuth = true })` 叠在 `LiquidGlassBackground` 上，登录按钮为 200dp 居中 `GlassOutlinedButton`。
+- `AuthSheetOverlay` 是自下而上滑入的底部面板（`GlassTone.Strong`、顶部 `SheetCornerRadius`、`OverlayElevation`、`solidity = 0.95f`），scrim 点击关闭；登录/注册切换使用无涟漪的 `GlassSegmentedControl`。
+- 登录后首页移除登录按钮和旧的“打开书库”按钮，只保留日期、欢迎视频、问候、主标题、每日一句；底部导航栏已有入口。
+- 首页欢迎视频由 `FeatheredWelcomeVideo` 渲染，循环、有声，边缘通过 320×180 alpha 遮罩羽化；`HomeAmbientGlow` 提供三团缓慢漂移的背景光晕。
 
 ---
 

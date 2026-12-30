@@ -84,7 +84,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -97,7 +96,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import coil3.compose.AsyncImage
-import top.dingfengbo.mylibrary.R
 import top.dingfengbo.mylibrary.theme.GlassPalette
 import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.theme.glassPalette
@@ -772,7 +770,12 @@ fun <T> GlassSegmentedControl(
               Modifier
                 .weight(1f)
                 .heightIn(min = 44.dp)
-                .clickable(enabled = enabled && !flowing, role = Role.Tab) {
+                .clickable(
+                  interactionSource = remember { MutableInteractionSource() },
+                  indication = null,
+                  enabled = enabled && !flowing,
+                  role = Role.Tab,
+                ) {
                   if (option != selected) {
                     flow.start(from = selected, to = option)
                   } else {
@@ -852,7 +855,12 @@ fun <T> GlassSlidingTabs(
               Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .clickable(enabled = enabled, role = Role.Tab) { onSelect(option) },
+                .clickable(
+                  interactionSource = remember { MutableInteractionSource() },
+                  indication = null,
+                  enabled = enabled,
+                  role = Role.Tab,
+                ) { onSelect(option) },
             contentAlignment = Alignment.Center,
           ) {
             GlassTabLabel(
@@ -1252,46 +1260,6 @@ fun LiquidGlassBackground(url: String?, modifier: Modifier = Modifier) {
             )
           )
         )
-    )
-  }
-}
-
-/** Monogram badge shown on the sign-in screen: accent gradient disc with the app's first glyph. */
-@Composable
-fun GlassBrandMark(modifier: Modifier = Modifier, size: Dp = 72.dp) {
-  val palette = glassPalette()
-  val glyph = stringResource(R.string.app_name).take(1)
-  Box(
-    modifier =
-      modifier
-        .size(size)
-        .shadow(
-          elevation = 18.dp,
-          shape = CircleShape,
-          ambientColor = palette.accentGlow.copy(alpha = 0.42f),
-          spotColor = palette.accentGlow.copy(alpha = 0.42f),
-        )
-        .clip(CircleShape)
-        .background(
-          Brush.linearGradient(
-            listOf(palette.accentStart, palette.accentMid, palette.accentEnd),
-            start = Offset.Zero,
-            end = Offset.Infinite,
-          ),
-          CircleShape,
-        )
-        .border(
-          1.dp,
-          Brush.linearGradient(listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.12f))),
-          CircleShape,
-        ),
-    contentAlignment = Alignment.Center,
-  ) {
-    Text(
-      text = glyph,
-      color = Color.White,
-      fontSize = (size.value * 0.42f).sp,
-      fontWeight = FontWeight.Black,
     )
   }
 }

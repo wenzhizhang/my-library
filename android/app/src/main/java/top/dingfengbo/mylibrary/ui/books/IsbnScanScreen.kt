@@ -41,9 +41,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +69,8 @@ import java.util.concurrent.Executors
 import top.dingfengbo.mylibrary.R
 import top.dingfengbo.mylibrary.ui.common.AppBackButton
 import top.dingfengbo.mylibrary.ui.common.AppTopBar
+import top.dingfengbo.mylibrary.theme.CardElevation
+import top.dingfengbo.mylibrary.theme.RaisedElevation
 import top.dingfengbo.mylibrary.theme.IdentifierTextStyle
 import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.ui.common.EmptyState
@@ -95,38 +99,12 @@ fun IsbnScanScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    var granted by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                PackageManager.PERMISSION_GRANTED
-        )
-    }
-    var asked by remember { mutableStateOf(false) }
+    val granted by rememberCameraPermission()
     var delivered by remember { mutableStateOf(false) }
     var manual by remember { mutableStateOf("") }
     var manualError by remember { mutableStateOf(false) }
 
     val haptics = rememberHaptics()
-
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        granted = it
-    }
-
-    // Coming back from the system settings, where the reader just allowed the camera: without this
-    // the screen keeps showing "denied" until the whole flow is left and re-entered.
-    LifecycleResumeEffect(Unit) {
-        granted =
-            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                PackageManager.PERMISSION_GRANTED
-        onPauseOrDispose {}
-    }
-
-    LaunchedEffect(Unit) {
-        if (!granted && !asked) {
-            asked = true
-            launcher.launch(Manifest.permission.CAMERA)
-        }
-    }
 
     val deliver: (String) -> Unit = { code ->
         if (!delivered) {
@@ -155,29 +133,17 @@ fun IsbnScanScreen(
                 if (granted) {
                     BarcodePreview(onBarcode = deliver)
                     ScanOverlay()
-                    Row(
+                    ScanHintPill(
+                        text = stringResource(R.string.scan_hint),
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(horizontal = Spacing.lg, vertical = Spacing.xl)
-                            .glassSurface(
-                                shape = CircleShape,
-                                tone = GlassTone.Strong,
-                                elevation = 12.dp,
-                            )
-                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                            .padding(horizontal = Spacing.lg, vertical = Spacing.xl),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Search,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.scan_hint),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                 } else {
@@ -214,6 +180,62 @@ fun IsbnScanScreen(
 }
 
 /**
+ * Camera permission plus the first-run request. The resume observer also picks up a grant made in
+ * the system settings, so returning to the scanner does not keep showing "denied".
+ */
+@Composable
+internal fun rememberCameraPermission(): State<Boolean> {
+    val context = LocalContext.current
+    val granted =
+        remember {
+            mutableStateOf(
+                ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                    PackageManager.PERMISSION_GRANTED
+            )
+        }
+    var asked by remember { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        granted.value = it
+    }
+    LifecycleResumeEffect(Unit) {
+        granted.value =
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED
+        onPauseOrDispose {}
+    }
+    LaunchedEffect(Unit) {
+        if (!granted.value && !asked) {
+            asked = true
+            launcher.launch(Manifest.permission.CAMERA)
+        }
+    }
+    return granted
+}
+
+@Composable
+internal fun ScanHintPill(
+    text: String,
+    modifier: Modifier = Modifier,
+    icon: @Composable () -> Unit,
+) {
+    Row(
+        modifier =
+            modifier
+                .glassSurface(shape = CircleShape, tone = GlassTone.Strong, elevation = CardElevation)
+                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        icon()
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+/**
  * The camera image with the frame cut out of it: a scrim above, below and beside the frame, so the
  * reader's eye is left with one bright rectangle to aim with.
  *
@@ -221,7 +243,7 @@ fun IsbnScanScreen(
  * as separate composables the two drift apart the moment either one changes size.
  */
 @Composable
-private fun ScanOverlay(modifier: Modifier = Modifier) {
+internal fun ScanOverlay(modifier: Modifier = Modifier) {
     val scrim = MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f)
     val accent = MaterialTheme.colorScheme.primary
     Canvas(modifier.fillMaxSize()) {
@@ -266,12 +288,13 @@ private fun ScanOverlay(modifier: Modifier = Modifier) {
  * with the permission denied, or with a barcode too worn to detect, typing is the only way forward.
  */
 @Composable
-private fun ManualEntry(
+internal fun ManualEntry(
     value: String,
     onValueChange: (String) -> Unit,
     invalid: Boolean,
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     Column(
         modifier = modifier
@@ -285,7 +308,7 @@ private fun ManualEntry(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLarge,
             tone = GlassTone.Strong,
-            elevation = 18.dp,
+            elevation = RaisedElevation,
             contentPadding = PaddingValues(Spacing.lg),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -303,10 +326,13 @@ private fun ManualEntry(
                         isError = invalid,
                         textStyle = MaterialTheme.typography.bodyLarge.merge(IdentifierTextStyle),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        enabled = enabled,
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(Spacing.sm))
-                    GlassButton(onClick = onConfirm) { Text(stringResource(R.string.scan_manual_confirm)) }
+                    GlassButton(onClick = onConfirm, enabled = enabled) {
+                        Text(stringResource(R.string.scan_manual_confirm))
+                    }
                 }
                 if (invalid) {
                     GlassNotice(color = MaterialTheme.colorScheme.error) {
@@ -333,16 +359,18 @@ private fun ManualEntry(
     }
 }
 
-private fun appSettingsIntent(context: Context): Intent = Intent(
-    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-    Uri.fromParts("package", context.packageName, null),
-)
+internal fun appSettingsIntent(context: Context): Intent =
+    Intent(
+        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        Uri.fromParts("package", context.packageName, null),
+    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
 @OptIn(ExperimentalGetImage::class)
 @Composable
-private fun BarcodePreview(onBarcode: (String) -> Unit) {
+internal fun BarcodePreview(onBarcode: (String) -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val currentOnBarcode by rememberUpdatedState(onBarcode)
 
     val controller = remember {
         LifecycleCameraController(context).apply {
@@ -381,7 +409,7 @@ private fun BarcodePreview(onBarcode: (String) -> Unit) {
                 val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
                 scanner.process(image)
                     .addOnSuccessListener { barcodes ->
-                        isbnFrom(barcodes.mapNotNull { it.rawValue })?.let(onBarcode)
+                        isbnFrom(barcodes.mapNotNull { it.rawValue })?.let(currentOnBarcode)
                     }
                     .addOnCompleteListener { imageProxy.close() }
             }
