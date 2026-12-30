@@ -17,8 +17,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -36,19 +38,6 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.min
-
-/** Sizes of the liquid bodies, all measured from the cluster centre. */
-data class LiquidDropGeometry(
-    val plusRx: Dp,
-    val plusRy: Dp,
-    val dropDistance: Dp,
-    val dropRx: Dp,
-    val dropRy: Dp,
-    val blendRadius: Dp = 9.dp,
-    val topDropDistance: Dp = 0.dp,
-    val topDropRx: Dp = 0.dp,
-    val topDropRy: Dp = 0.dp,
-)
 
 private val BlendRadius = 9.dp
 
@@ -121,40 +110,54 @@ private class Blob(
     val capsule: Boolean = false,
 )
 
-/**
- * Draws the plus, its side droplets and its optional top droplet as one liquid body: a smooth
- * union of ellipses, so the blobs bud out of the plus, stretch into necks while they detach, and
- * pinch apart on their own once the gap exceeds the blend radius.
- */
+/** A plain frosted-glass disc drawn around the canvas centre with a smoothly interpolated accent. */
 @Composable
-fun LiquidDropBackdrop(
-    geometry: LiquidDropGeometry,
+fun LiquidDiscBackdrop(
+    radius: Dp,
     modifier: Modifier = Modifier,
-    accent: Float = 1f,
+    accent: Float = 0f,
 ) {
-    val lobes =
-        buildList {
-            add(LiquidLobe(0.dp, geometry.plusRx, geometry.plusRy))
-            add(LiquidLobe(-geometry.dropDistance, geometry.dropRx, geometry.dropRy))
-            add(LiquidLobe(geometry.dropDistance, geometry.dropRx, geometry.dropRy))
-            if (geometry.topDropRx > 0.dp && geometry.topDropRy > 0.dp) {
-                add(
-                    LiquidLobe(
-                        x = 0.dp,
-                        y = -geometry.topDropDistance,
-                        rx = geometry.topDropRx,
-                        ry = geometry.topDropRy,
-                    )
-                )
+    val palette = glassPalette()
+    Canvas(modifier) {
+        val r = radius.toPx()
+        if (r <= 0.5f) return@Canvas
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val path =
+            Path().apply {
+                addOval(Rect(center.x - r, center.y - r, center.x + r, center.y + r))
             }
-        }
-    LiquidLobesBackdrop(
-        lobes = lobes,
-        blendRadius = geometry.blendRadius,
-        modifier = modifier,
-        accent = accent,
-    )
+        drawLiquidGlass(listOf(path), palette, accent)
+    }
 }
+
+/** A full frosted-glass ring around the canvas centre, kept clear of any accent tint. */
+@Composable
+fun LiquidRingBackdrop(
+    innerRadius: Dp,
+    outerRadius: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val palette = glassPalette()
+    Canvas(modifier) {
+        val inner = innerRadius.toPx()
+        val outer = outerRadius.toPx()
+        if (outer <= inner + 0.5f) return@Canvas
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val ring = ringPath(center, inner, outer)
+        drawLiquidGlass(listOf(ring), palette, accent = 0f)
+    }
+}
+
+private fun ringPath(center: Offset, inner: Float, outer: Float): Path =
+    Path().apply {
+        fillType = PathFillType.EvenOdd
+        addOval(
+            Rect(center.x - outer, center.y - outer, center.x + outer, center.y + outer),
+        )
+        addOval(
+            Rect(center.x - inner, center.y - inner, center.x + inner, center.y + inner),
+        )
+    }
 
 /**
  * The selected-tab drop travelling from [fromX] to [toX], both measured from the canvas centre.
@@ -193,63 +196,6 @@ fun LiquidFlowBackdrop(
             }
         }
     LiquidLobesBackdrop(lobes = lobes, modifier = modifier)
-}
-
-/**
- * The drop that buds out of a selected menu option and flows right until it clears the capsule.
- * [centerX] and [centerY] are pixel coordinates of the option centre in the canvas; the tail
- * starts there and trails the head while the drop keeps its size.
- */
-@Composable
-fun LiquidTravelDrop(
-    centerX: Float,
-    centerY: Float,
-    progress: Float,
-    modifier: Modifier = Modifier,
-    accent: Float = 1f,
-) {
-    val palette = glassPalette()
-    Canvas(modifier) {
-        val p = progress.coerceIn(0f, 1f)
-        val center = Offset(centerX, centerY)
-        val radius = 20.dp.toPx()
-        val travel = size.width * 0.30f
-        val headX = travel * liquidSmooth(0.02f, 0.9f, p)
-        val stretch = liquidSmooth(0.02f, 0.26f, p) * (1f - liquidSmooth(0.62f, 0.96f, p))
-        val tailScale = 1f - liquidSmooth(0.36f, 0.78f, p)
-        val tailSpan =
-            travel * 0.56f * liquidSmooth(0.02f, 0.3f, p) * (1f - liquidSmooth(0.55f, 0.92f, p))
-        val blobs =
-            buildList {
-                add(
-                    Blob(
-                        x = headX,
-                        rx = radius * (1f + 0.22f * stretch),
-                        ry = radius * (1f - 0.14f * stretch),
-                    )
-                )
-                if (tailScale > 0.03f && tailSpan > 1f) {
-                    val tailRadius = radius * 0.72f * tailScale
-                    add(
-                        Blob(
-                            x = headX - tailSpan,
-                            rx = tailRadius * (1f + 0.45f * stretch),
-                            ry = tailRadius * (1f - 0.2f * stretch),
-                        )
-                    )
-                }
-            }
-        val blend = BlendRadius.toPx()
-        val contours =
-            liquidContours(
-                center = center,
-                blobs = blobs,
-                blend = blend,
-                step = 1.dp.toPx(),
-            )
-        if (contours.isEmpty()) return@Canvas
-        drawLiquidGlass(contours, palette, accent)
-    }
 }
 
 /**

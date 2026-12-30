@@ -28,6 +28,6 @@ class AuthInterceptor(private val tokenProvider: () -> String?) : Interceptor {
     }
 
     private companion object {
-        val PUBLIC_PATHS = listOf("/api/auth/login", "/api/auth/register")
+        val PUBLIC_PATHS = listOf("/api/auth/login", "/api/auth/register", "/api/backgrounds")
     }
 }

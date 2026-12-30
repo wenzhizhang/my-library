@@ -21,6 +21,7 @@
     <string name="auth_password_mismatch">The two passwords do not match</string>
     <string name="auth_show_password">Show password</string>
     <string name="auth_hide_password">Hide password</string>
+    <string name="auth_sheet_title">Sign in or register</string>
 
     <!-- Errors -->
     <string name="error_network">Network unavailable. Check your connection and try again.</string>
@@ -32,7 +33,7 @@
     <string name="error_retry">Retry</string>
 
     <!-- Book list -->
-    <string name="books_scope_all">All</string>
+    <string name="books_scope_all">Books</string>
     <string name="books_scope_wishlist">Wishlist</string>
     <string name="books_scope_archived">Archived</string>
     <string name="books_search_hint">Search title, Chinese title, ISBN…</string>
@@ -115,6 +116,10 @@
 
 
     <!-- Settings -->
+    <string name="settings_language">Language</string>
+    <string name="language_simplified_chinese">简体中文</string>
+    <string name="language_traditional_chinese">繁體中文</string>
+    <string name="language_english">English</string>
     <string name="settings_title">Settings</string>
     <string name="settings_account">Account</string>
     <string name="settings_username">Username</string>
@@ -181,6 +186,20 @@
     <string name="scan_permission_denied">Camera permission denied. Type the ISBN below.</string>
     <string name="scan_permission_title">Camera not available</string>
     <string name="scan_permission_settings">Open settings</string>
+    <string name="scan_batch_title">Batch scan</string>
+    <string name="scan_batch_manual_form">Manual entry</string>
+    <string name="scan_batch_hint">Scan continuously; new books are saved automatically</string>
+    <string name="scan_batch_processing">Working…</string>
+    <string name="scan_batch_saved">Saved “%1$s”</string>
+    <string name="scan_batch_updated">Updated “%1$s”</string>
+    <string name="scan_batch_added">Added “%1$s”</string>
+    <string name="scan_batch_skipped">Skipped “%1$s”</string>
+    <string name="scan_batch_lookup_failed">No metadata found for this ISBN</string>
+    <string name="scan_batch_duplicate_title">Book already in library</string>
+    <string name="scan_batch_duplicate_message">“%1$s” (ISBN: %2$s) is already in your library. Choose what to do.</string>
+    <string name="scan_batch_skip">Skip</string>
+    <string name="scan_batch_update">Update</string>
+    <string name="scan_batch_add">Add</string>
 
     <!-- Catalog management -->
     <string name="catalog_menu">Catalog</string>
@@ -314,7 +333,12 @@
     <string name="home_greeting_afternoon">Good afternoon, %1$s</string>
     <string name="home_greeting_evening">Good evening, %1$s</string>
     <string name="home_greeting_night">Still up, %1$s?</string>
+    <string name="home_greeting_guest_morning">Good morning</string>
+    <string name="home_greeting_guest_afternoon">Good afternoon</string>
+    <string name="home_greeting_guest_evening">Good evening</string>
+    <string name="home_greeting_guest_night">Still up?</string>
     <string name="home_headline">Welcome back to your library</string>
+    <string name="home_headline_guest">Welcome to your library</string>
     <string name="home_open_library">Open my library</string>
     <string name="home_quote_1">Leave a little time for reading today.</string>
     <string name="home_quote_2">Shelve what you long to read, and let the plan unfold.</string>

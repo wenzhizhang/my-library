@@ -65,4 +65,20 @@ class AuthInterceptorTest {
         client("stale.token.here").newCall(request("/my-library/api/auth/register")).execute().close()
         assertNull(server.takeRequest().getHeader("Authorization"))
     }
+
+    @Test
+    fun `background list goes out without a token for guests`() {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("{}"))
+        client(null).newCall(request("/my-library/api/backgrounds")).execute().close()
+        assertNull(server.takeRequest().getHeader("Authorization"))
+    }
+
+    @Test
+    fun `personal background still requires a token`() {
+        val thrown = assertThrows(IOException::class.java) {
+            client(null).newCall(request("/my-library/api/backgrounds/me")).execute()
+        }
+        assertEquals(SessionExpiredException::class.java, thrown::class.java)
+        assertEquals("no request should reach the server", 0, server.requestCount)
+    }
 }

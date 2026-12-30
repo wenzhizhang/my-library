@@ -3,9 +3,14 @@ package top.dingfengbo.mylibrary.ui.assistant
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -46,14 +51,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -65,6 +74,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import top.dingfengbo.mylibrary.R
 import top.dingfengbo.mylibrary.data.AppContainer
 import top.dingfengbo.mylibrary.data.model.AssistantPageContext
+import top.dingfengbo.mylibrary.theme.CardCornerRadius
+import top.dingfengbo.mylibrary.theme.CardElevation
+import top.dingfengbo.mylibrary.theme.OverlayCornerRadius
+import top.dingfengbo.mylibrary.theme.OverlayElevation
 import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.ui.common.BorderlessIconButton
 import top.dingfengbo.mylibrary.ui.common.GlassBottomSheet
@@ -102,6 +115,15 @@ fun AssistantOverlay(
     val fox = rememberSleepingFox()
     val collapsed = state == AssistantPanelState.Collapsed
     val focusManager = LocalFocusManager.current
+    val summonPop = remember(state) {
+        Animatable(if (state == AssistantPanelState.Expanded) 0f else 1f)
+    }
+
+    LaunchedEffect(state) {
+        if (state == AssistantPanelState.Expanded) {
+            summonPop.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 320f))
+        }
+    }
 
     LaunchedEffect(pageContext) { viewModel.updatePageContext(pageContext) }
 
@@ -122,9 +144,25 @@ fun AssistantOverlay(
         AnimatedContent(
             targetState = collapsed,
             transitionSpec = {
-                (fadeIn(tween(180)) + slideInHorizontally(tween(220)) { it / 5 }) togetherWith
-                    (fadeOut(tween(130)) + slideOutHorizontally(tween(180)) { it / 5 }) using
-                    SizeTransform(clip = false)
+                if (targetState) {
+                    (fadeIn(tween(180)) + slideInHorizontally(tween(220)) { it / 5 }) togetherWith
+                        (fadeOut(tween(130)) +
+                            scaleOut(
+                                tween(180, easing = FastOutSlowInEasing),
+                                targetScale = 0.86f,
+                                transformOrigin = TransformOrigin(1f, 1f),
+                            ) +
+                            slideOutHorizontally(tween(180)) { it / 5 })
+                } else {
+                    (fadeIn(tween(180)) +
+                        scaleIn(
+                            tween(220, easing = FastOutSlowInEasing),
+                            initialScale = 0.86f,
+                            transformOrigin = TransformOrigin(1f, 1f),
+                        ) +
+                        slideInHorizontally(tween(220)) { it / 5 }) togetherWith
+                        (fadeOut(tween(130)) + slideOutHorizontally(tween(180)) { it / 5 })
+                } using SizeTransform(clip = false)
             },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -135,68 +173,81 @@ fun AssistantOverlay(
             label = "assistant dock",
         ) { isCollapsed ->
             if (isCollapsed) {
-                CollapsedAssistantTab(onClick = onExpand)
+                CollapsedAssistantTab(sleeping = fox.sleeping, onClick = onExpand)
             } else {
-                ExpandedAssistantDialog(
-                    ui = ui,
-                    viewModel = viewModel,
-                    fox = fox,
-                    width = panelWidth,
-                    height = panelHeight,
-                    onCollapse = {
-                        focusManager.clearFocus()
-                        onCollapse()
-                    },
-                    onClose = {
-                        focusManager.clearFocus()
-                        onClose()
-                    },
-                    onOpenBook = { bookId ->
-                        focusManager.clearFocus()
-                        onOpenBook(bookId)
-                    },
-                    onManualEntry = { isbn ->
-                        focusManager.clearFocus()
-                        onManualEntry(isbn)
-                    },
-                )
+                Box(
+                    Modifier.graphicsLayer {
+                        val p = summonPop.value
+                        val settled = p.coerceIn(0f, 1f)
+                        transformOrigin = TransformOrigin(1f, 1f)
+                        val scale = 0.72f + 0.28f * p
+                        scaleX = scale
+                        scaleY = scale
+                        translationY = (1f - settled) * 56.dp.toPx()
+                        alpha = (p / 0.35f).coerceIn(0f, 1f)
+                    }
+                ) {
+                    ExpandedAssistantDialog(
+                        ui = ui,
+                        viewModel = viewModel,
+                        fox = fox,
+                        width = panelWidth,
+                        height = panelHeight,
+                        onCollapse = {
+                            focusManager.clearFocus()
+                            onCollapse()
+                        },
+                        onClose = {
+                            focusManager.clearFocus()
+                            onClose()
+                        },
+                        onOpenBook = { bookId ->
+                            focusManager.clearFocus()
+                            onOpenBook(bookId)
+                        },
+                        onManualEntry = { isbn ->
+                            focusManager.clearFocus()
+                            onManualEntry(isbn)
+                        },
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun CollapsedAssistantTab(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun CollapsedAssistantTab(
+    sleeping: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val expandLabel = stringResource(R.string.assistant_expand)
     Box(
         modifier = modifier
-            .width(32.dp)
-            .height(56.dp)
+            .width(40.dp)
+            .height(62.dp)
             .glassSurface(
                 shape =
                     RoundedCornerShape(
-                        topStart = 16.dp,
+                        topStart = CardCornerRadius,
                         topEnd = 0.dp,
                         bottomEnd = 0.dp,
-                        bottomStart = 16.dp,
+                        bottomStart = CardCornerRadius,
                     ),
                 tone = GlassTone.Strong,
-                elevation = 12.dp,
+                elevation = CardElevation,
                 solidity = 0.9f,
             )
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = expandLabel },
         contentAlignment = Alignment.Center,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(1.dp),
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_assistant),
-                contentDescription = expandLabel,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
-            )
+            AssistantMascot(sleeping = sleeping, size = 30.dp)
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                 contentDescription = null,
@@ -250,9 +301,9 @@ private fun ExpandedAssistantDialog(
                 .width(width)
                 .height(height)
                 .glassSurface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(OverlayCornerRadius),
                     tone = GlassTone.Strong,
-                    elevation = 24.dp,
+                    elevation = OverlayElevation,
                     solidity = 0.95f,
                 )
                 // The panel floats over a live page, so taps on its blank areas must not reach it.

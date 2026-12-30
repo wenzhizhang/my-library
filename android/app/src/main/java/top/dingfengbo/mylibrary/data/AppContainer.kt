@@ -120,6 +120,10 @@ class AppContainer(context: Context) {
     /** Device-local look-and-feel choices (Material You). */
     val uiPreferences = UiPreferences(applicationContext)
 
+    /** Device-local interface language. */
+    val languagePreferences = LanguagePreferences(applicationContext)
+    val languageController = LanguageController(languagePreferences)
+
     /** The picture behind every screen; reloaded when the session or the chosen background changes. */
     val backgroundState = BackgroundState(preferencesRepository, applicationScope, sessionManager.state)
 

@@ -39,13 +39,8 @@ class BackgroundState(
         scope.launch {
             session.collect { state ->
                 signedIn = state is SessionState.LoggedIn
-                if (signedIn) {
-                    refresh()
-                } else {
-                    refreshJob?.cancel()
-                    refreshJob = null
-                    _url.value = null
-                }
+                if (!signedIn) _url.value = null
+                refresh()
             }
         }
     }
@@ -55,17 +50,23 @@ class BackgroundState(
         // Last caller wins: cancelling the previous refresh keeps it from landing after this one.
         refreshJob?.cancel()
         refreshJob = scope.launch {
-            val selected = preferences.selectedBackgroundId().getOrNull()
+            val showPersonal = signedIn
             val available = preferences.backgrounds().getOrNull() ?: return@launch
-            val chosen = available.items.firstOrNull { it.id == selected }
-                ?: available.items.firstOrNull { it.id == available.defaultId }
-                ?: return@launch
+            val chosen =
+                if (showPersonal) {
+                    val selected = preferences.selectedBackgroundId().getOrNull()
+                    available.items.firstOrNull { it.id == selected }
+                        ?: available.items.firstOrNull { it.id == available.defaultId }
+                } else {
+                    // Guests see the configured default (背景 8) instead of the bare aurora.
+                    available.items.firstOrNull { it.id == available.defaultId }
+                } ?: return@launch
             // Cancellation only reaches a coroutine that is still suspended, so a sign-out is checked
             // again on either side of the write: seen before it, it stops the paint; seen after it,
             // it takes the picture back down. One of the two always lands last.
-            if (!signedIn) return@launch
+            if (signedIn != showPersonal) return@launch
             _url.value = MediaUrls.image(chosen.url)
-            if (!signedIn) _url.value = null
+            if (signedIn != showPersonal) _url.value = null
         }
     }
 }

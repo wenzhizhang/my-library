@@ -21,6 +21,7 @@
     <string name="auth_password_mismatch">两次输入的密码不一致</string>
     <string name="auth_show_password">显示密码</string>
     <string name="auth_hide_password">隐藏密码</string>
+    <string name="auth_sheet_title">登录或注册</string>
 
     <!-- Errors -->
     <string name="error_network">网络连接失败，请检查网络后重试</string>
@@ -32,7 +33,7 @@
     <string name="error_retry">重试</string>
 
     <!-- Book list -->
-    <string name="books_scope_all">全部</string>
+    <string name="books_scope_all">图书</string>
     <string name="books_scope_wishlist">心愿单</string>
     <string name="books_scope_archived">归档</string>
     <string name="books_search_hint">搜索书名、中文名、ISBN…</string>
@@ -115,6 +116,10 @@
 
 
     <!-- Settings -->
+    <string name="settings_language">语言</string>
+    <string name="language_simplified_chinese">简体中文</string>
+    <string name="language_traditional_chinese">繁體中文</string>
+    <string name="language_english">English</string>
     <string name="settings_title">设置</string>
     <string name="settings_account">账号</string>
     <string name="settings_username">用户名</string>
@@ -181,6 +186,20 @@
     <string name="scan_permission_denied">未获得相机权限，请在下方手动输入 ISBN</string>
     <string name="scan_permission_title">无法使用相机</string>
     <string name="scan_permission_settings">打开设置</string>
+    <string name="scan_batch_title">批量扫码</string>
+    <string name="scan_batch_manual_form">手动录入</string>
+    <string name="scan_batch_hint">连续扫码，新书自动保存</string>
+    <string name="scan_batch_processing">处理中…</string>
+    <string name="scan_batch_saved">已保存《%1$s》</string>
+    <string name="scan_batch_updated">已更新《%1$s》</string>
+    <string name="scan_batch_added">已新增《%1$s》</string>
+    <string name="scan_batch_skipped">已跳过《%1$s》</string>
+    <string name="scan_batch_lookup_failed">未找到该 ISBN 的图书信息</string>
+    <string name="scan_batch_duplicate_title">书库中已有这本书</string>
+    <string name="scan_batch_duplicate_message">《%1$s》（ISBN：%2$s）已存在，请选择处理方式。</string>
+    <string name="scan_batch_skip">跳过</string>
+    <string name="scan_batch_update">更新</string>
+    <string name="scan_batch_add">新增</string>
 
     <!-- Catalog management -->
     <string name="catalog_menu">目录</string>
@@ -314,7 +333,12 @@
     <string name="home_greeting_afternoon">下午好，%1$s</string>
     <string name="home_greeting_evening">晚上好，%1$s</string>
     <string name="home_greeting_night">夜深了，%1$s</string>
+    <string name="home_greeting_guest_morning">早上好</string>
+    <string name="home_greeting_guest_afternoon">下午好</string>
+    <string name="home_greeting_guest_evening">晚上好</string>
+    <string name="home_greeting_guest_night">夜深了</string>
     <string name="home_headline">欢迎回到你的图书馆</string>
+    <string name="home_headline_guest">欢迎来到你的图书馆</string>
     <string name="home_open_library">进入我的书架</string>
     <string name="home_quote_1">今天也留一点时间给阅读。</string>
     <string name="home_quote_2">把想读的书放进书架，让计划慢慢发生。</string>

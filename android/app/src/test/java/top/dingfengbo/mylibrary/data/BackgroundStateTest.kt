@@ -19,7 +19,7 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -31,10 +31,10 @@ import top.dingfengbo.mylibrary.data.auth.SessionState
 
 /**
  * Which picture the app paints behind itself: the account's own choice, the configured default when
- * there is none, and nothing at all once the session ends.
+ * there is none or when signed out, and never one account's picture after its session ends.
  *
- * The last part matters as much as the first: the web front end is careful never to leave one
- * account's picture on screen after a sign-out, and the app must not either.
+ * The default matters for guests: a signed-out app falls back to the configured default instead of
+ * the bare aurora, while still dropping the previous account's picture immediately.
  */
 class BackgroundStateTest {
 
@@ -128,25 +128,45 @@ class BackgroundStateTest {
     }
 
     @Test
-    fun `drops the picture when the session ends`() = runBlocking {
+    fun `guests see the configured default`() = runBlocking {
         val state = state()
-        session.value = SessionState.LoggedIn(Session("token", "reader", "uuid", Long.MAX_VALUE))
-        awaitUrl(state)
-
         session.value = SessionState.LoggedOut()
 
-        assertNull(state.url.value)
+        val url = awaitUrl(state)
+        assertTrue("got $url", url.endsWith("/api/media/images/background/b2.jpg"))
     }
 
     @Test
-    fun `a refresh in flight when the session ends never paints`() = runBlocking {
+    fun `falls back to the configured default when the session ends`() = runBlocking {
+        val state = state()
+        session.value = SessionState.LoggedIn(Session("token", "reader", "uuid", Long.MAX_VALUE))
+        val account = awaitUrl(state)
+        assertTrue("got $account", account.endsWith("/api/media/images/background/b1.jpg"))
+
+        session.value = SessionState.LoggedOut()
+        assertFalse(state.url.value.orEmpty().endsWith("/images/background/b1.jpg"))
+
+        val guest = awaitUrl(state)
+        assertTrue("got $guest", guest.endsWith("/api/media/images/background/b2.jpg"))
+    }
+
+    @Test
+    fun `a refresh in flight when the session ends never paints the account picture`() = runBlocking {
         val started = CountDownLatch(1)
         val release = CountDownLatch(1)
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 started.countDown()
                 release.await(10, TimeUnit.SECONDS)
-                return reply(request.path.orEmpty(), "b1")
+                val path = request.path.orEmpty()
+                val body =
+                    if (path.endsWith("/api/backgrounds/me")) """{"background_id":"b1"}"""
+                    else """
+                        {"default_id":"b2","backgrounds":[
+                          {"id":"b1","name":"One","url":"/images/background/b1.jpg"},
+                          {"id":"b2","name":"Two","url":"/images/background/b2.jpg"}]}
+                    """.trimIndent()
+                return MockResponse().setResponseCode(200).setBody(body)
             }
         }
         val state = state()
@@ -159,7 +179,9 @@ class BackgroundStateTest {
         release.countDown()
         settle()
 
-        assertNull("the previous account's picture survived the sign-out", state.url.value)
+        val painted = state.url.value.orEmpty()
+        assertFalse("the previous account's picture survived the sign-out", painted.endsWith("/b1.jpg"))
+        assertTrue("got $painted", painted.endsWith("/api/media/images/background/b2.jpg"))
     }
 
     @Test

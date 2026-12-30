@@ -21,6 +21,7 @@
     <string name="auth_password_mismatch">兩次輸入的密碼不一致</string>
     <string name="auth_show_password">顯示密碼</string>
     <string name="auth_hide_password">隱藏密碼</string>
+    <string name="auth_sheet_title">登入或註冊</string>
 
     <!-- Errors -->
     <string name="error_network">網路連線失敗，請檢查網路後重試</string>
@@ -32,7 +33,7 @@
     <string name="error_retry">重試</string>
 
     <!-- Book list -->
-    <string name="books_scope_all">全部</string>
+    <string name="books_scope_all">圖書</string>
     <string name="books_scope_wishlist">願望清單</string>
     <string name="books_scope_archived">封存</string>
     <string name="books_search_hint">搜尋書名、中文名、ISBN…</string>
@@ -113,6 +114,10 @@
     <string name="book_detail_field_catalog">目錄</string>
 
     <!-- Settings -->
+    <string name="settings_language">語言</string>
+    <string name="language_simplified_chinese">简体中文</string>
+    <string name="language_traditional_chinese">繁體中文</string>
+    <string name="language_english">English</string>
     <string name="settings_title">設定</string>
     <string name="settings_account">帳號</string>
     <string name="settings_username">使用者名稱</string>
@@ -179,6 +184,20 @@
     <string name="scan_permission_denied">未取得相機權限，請在下方手動輸入 ISBN</string>
     <string name="scan_permission_title">無法使用相機</string>
     <string name="scan_permission_settings">開啟設定</string>
+    <string name="scan_batch_title">批次掃碼</string>
+    <string name="scan_batch_manual_form">手動輸入</string>
+    <string name="scan_batch_hint">連續掃碼，新書自動儲存</string>
+    <string name="scan_batch_processing">處理中…</string>
+    <string name="scan_batch_saved">已儲存《%1$s》</string>
+    <string name="scan_batch_updated">已更新《%1$s》</string>
+    <string name="scan_batch_added">已新增《%1$s》</string>
+    <string name="scan_batch_skipped">已略過《%1$s》</string>
+    <string name="scan_batch_lookup_failed">找不到此 ISBN 的圖書資訊</string>
+    <string name="scan_batch_duplicate_title">書庫中已有這本書</string>
+    <string name="scan_batch_duplicate_message">《%1$s》（ISBN：%2$s）已存在，請選擇處理方式。</string>
+    <string name="scan_batch_skip">略過</string>
+    <string name="scan_batch_update">更新</string>
+    <string name="scan_batch_add">新增</string>
 
     <!-- Catalog management -->
     <string name="catalog_menu">目錄</string>
@@ -312,7 +331,12 @@
     <string name="home_greeting_afternoon">午安，%1$s</string>
     <string name="home_greeting_evening">晚上好，%1$s</string>
     <string name="home_greeting_night">夜深了，%1$s</string>
+    <string name="home_greeting_guest_morning">早安</string>
+    <string name="home_greeting_guest_afternoon">午安</string>
+    <string name="home_greeting_guest_evening">晚上好</string>
+    <string name="home_greeting_guest_night">夜深了</string>
     <string name="home_headline">歡迎回到你的圖書館</string>
+    <string name="home_headline_guest">歡迎來到你的圖書館</string>
     <string name="home_open_library">進入我的書架</string>
     <string name="home_quote_1">今天也留一點時間給閱讀。</string>
     <string name="home_quote_2">把想讀的書放進書架，讓計畫慢慢發生。</string>

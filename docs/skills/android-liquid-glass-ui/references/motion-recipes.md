@@ -40,37 +40,13 @@ val flow = rememberLiquidFlow(
 
 ---
 
-## 2. 液体轮廓绘制
+## 2. 液态轮廓绘制
 
 ### 几何基础
 
-- 液体由多个椭圆/胶囊 blob 组成。
-- 使用 SDF smooth-min 融合成单一轮廓，`BlendRadius = 9.dp`。
-- 轮廓采样后绘制半透明玻璃渐变、镜面高光和边缘。
-- 只有当 blob 间距超过融合半径时，颈部才会自然断开。
-
-### `LiquidDropBackdrop`
-
-用途：底部加号展开时的主水滴和左右两个水滴。
-
-`LiquidDropGeometry`：
-
-```kotlin
-data class LiquidDropGeometry(
-  val plusRx: Dp,
-  val plusRy: Dp,
-  val dropDistance: Dp,
-  val dropRx: Dp,
-  val dropRy: Dp,
-  val blendRadius: Dp = 9.dp,
-)
-```
-
-三个 lobe：
-
-- 中心加号：`(0, plusRx, plusRy)`
-- 左水滴：`(-dropDistance, dropRx, dropRy)`
-- 右水滴：`(+dropDistance, dropRx, dropRy)`
+- 流动水滴（`LiquidFlowBackdrop`、`LiquidPillFlowBackdrop`）由多个椭圆/胶囊 blob 组成。
+- 使用 SDF smooth-min 融合成单一轮廓，`BlendRadius = 9.dp`；采样后绘制半透明玻璃渐变、镜面高光和边缘。
+- 圆环与圆盘（`LiquidRingBackdrop`、`LiquidDiscBackdrop`）不走 SDF 采样，直接以圆/圆环路径调用同一套玻璃绘制；圆环使用 `EvenOdd` 填充保持中空且 `accent = 0`，不携带主题色。
 
 ### `LiquidFlowBackdrop`
 
@@ -91,16 +67,13 @@ data class LiquidDropGeometry(
 - 旧段位置保留一个逐渐缩小、消失的尾部 blob。
 - 融合半径同样使用 `BlendRadius`。
 
-### `LiquidTravelDrop`
+### `LiquidRingBackdrop` / `LiquidDiscBackdrop`
 
-用途：长按菜单选项高亮后，水滴从选项中心向右流出，作为切换到模型页的前奏；水滴不再整体放大，只保留流出、轻微形变与尾部拖拽。
+用途：底部导航加号展开时的完整毛玻璃圆环与中心圆盘。
 
-- 选项中心坐标 `centerX / centerY` 由菜单胶囊 `boundsInRoot().center - rootOrigin` 记录。
-- 头部半径 `20.dp`，行程 `travel = size.width * 0.30`，头部位置 `travel * liquidSmooth(0.02, 0.9, p)`。
-- 拉伸系数 `liquidSmooth(0.02, 0.26, p) * (1 - liquidSmooth(0.62, 0.96, p))`。
-- 头部 `rx = radius * (1 + 0.22 * stretch)`，`ry = radius * (1 - 0.14 * stretch)`。
-- 尾部缩放 `1 - liquidSmooth(0.36, 0.78, p)`；尾部位移 `travel * 0.56 * liquidSmooth(0.02, 0.3, p) * (1 - liquidSmooth(0.55, 0.92, p))`；尾部半径 `radius * 0.72 * tailScale`，并随拉伸做 `rx * (1 + 0.45 * stretch)`、`ry * (1 - 0.2 * stretch)`。
-- 融合、采样与绘制沿用 `BlendRadius`、`coarseStep = 1.dp`、`sampleStep = 0.5.dp`、`maxY = radius + blend + 16.dp`，调用 `drawLiquidGlass`。
+- `LiquidRingBackdrop(innerRadius, outerRadius, ...)`：以画布中心绘制 `EvenOdd` 圆环路径，`innerRadius <= 0` 或 `outerRadius <= inner + 0.5px` 时不绘制；固定 `accent = 0`，保持清澈毛玻璃，不加主题色。
+- `LiquidDiscBackdrop(radius, accent, ...)`：以画布中心绘制圆形玻璃盘；加号圆盘和环上操作按钮都复用，`accent` 在 0..1 间插值，驱动普通玻璃到强调渐变与 `accentGlow` 阴影的过渡。
+- 两者都使用 `LiquidDrops.kt` 内的 `drawLiquidGlass`，与流动水滴共享填充、镜面高光、1dp 描边和模糊阴影。
 
 ---
 
@@ -108,72 +81,94 @@ data class LiquidDropGeometry(
 
 文件：`Navigation.kt` 的 `LibraryBottomBar`
 
-### 尺寸
+### 尺寸与常量
 
 | 项 | 值 |
 |---|---|
 | 外层胶囊高度 | `68.dp` |
-| 外层垂直 padding | `10.dp` |
+| 外层垂直 padding | `10.dp`（另有顶部 `QuickActionOverhang + 10.dp` 与展开时的 `QuickActionLift * settle`） |
 | 外胶囊水平 padding | 紧凑屏 `< 360dp` 时 `6.dp`，否则 `12.dp` |
 | 内胶囊水平 padding | 紧凑屏 `4.dp`，否则 `8.dp` |
 | 内胶囊垂直 padding | `8.dp` |
 | Tab 圆 | `48.dp` |
 | 加号圆 | `52.dp` |
-| 展开侧水滴 | `30.dp` |
+| 展开侧按钮 | `min(30.dp, ringThickness - 4.dp).coerceAtLeast(22.dp)` |
+| `QuickActionOverhang` | `64.dp`：给顶部操作按钮弹出预留的上方空间 |
+| `QuickActionLift` | `22.dp`：完整圆环展开时额外抬升底栏，避开系统导航栏 |
 | 底部容器圆角 | `CircleShape` |
 
-### 间距计算
-
-关闭态：
+### 关闭态布局
 
 ```kotlin
-gap = (maxWidth - tabWidth * 3 - plusWidth) / 5
+gap = (contentWidth - tabWidth * 3 - plusWidth) / 5
+homeCenter = gap + tabWidth / 2
+booksCenter = homeCenter + tabWidth / 2 + gap + tabWidth / 2
+plusCenter = booksCenter + tabWidth / 2 + gap + plusWidth / 2
+mineCenter = plusCenter + plusWidth / 2 + gap + tabWidth / 2
 ```
 
 四个入口：首页、图书、加号、我的；所有相邻间距和两侧边距一致。
 
-展开态：
+### 展开态布局
 
 ```kotlin
-openGap = ((maxWidth - tabWidth * 3 - plusWidth - sideSize * 2) / 7)
-  .coerceAtLeast(0.dp)
+outerMargin = 4.dp
+tabGap = 6.dp
+innerGap = 3.dp
+outerGap = 3.dp
+ringToTabGap = 3.dp
+ringClearance = outerGap + ringToTabGap
+homeOpenCenter = outerMargin + tabWidth / 2
+booksOpenCenter = homeOpenCenter + tabWidth + tabGap
+mineOpenCenter = contentWidth - outerMargin - tabWidth / 2
+ringCenterOpen = (booksOpenCenter + mineOpenCenter) / 2
 ```
 
-六个圆：首页、图书、扫码、加号、搜索、我的；所有间距和两侧边距一致。
-
-每个 Tab 的位置在关闭中心与展开中心之间按 `settle` 插值。
+- 首页、图书被推到左侧边缘，我的被推到右侧边缘；加号移动到图书与我的正中间。
+- 每个 Tab 的位置在关闭中心与展开中心之间按 `settle` 线性插值；加号 `x` 也从关闭中心插值到 `ringCenterOpen`。
+- 圆环几何：
+  - `ringInnerFinal = 22.dp + innerGap`
+  - `ringDesiredOuter = ringInnerFinal + 38.dp`（留出 30dp 操作按钮及边距）
+  - `ringRoomLeft = ringCenterOpen - (booksOpenCenter + tabWidth / 2) - ringClearance`
+  - `ringRoomRight = (mineOpenCenter - tabWidth / 2) - ringCenterOpen - ringClearance`
+  - `ringOuterTarget = min(ringDesiredOuter, ringRoomLeft, ringRoomRight).coerceAtLeast(ringInnerFinal + 24.dp)`
+- 破口：底栏玻璃用 `drawWithContent` + `clipPath(hole, ClipOp.Difference)` 在加号中心挖去圆形孔洞，半径 `cutoutRadius = (ringOuterTarget + outerGap) * holeReveal`，`holeReveal = liquidSmooth(0f, 0.35f, settle)`，使圆环外侧与底栏玻璃之间保留 `outerGap` 弧形缝隙，而不是叠在底栏之上。
 
 ### 展开动画
 
 ```kotlin
 spring(dampingRatio = 0.55f, stiffness = 90f)  // 展开
 spring(dampingRatio = 0.55f, stiffness = 120f) // 收起
+settle = progress.coerceIn(0f, 1f)
 ```
 
-几何变化：
+几何与高亮：
 
-- `openSpace = plusWidth / 2 + openGap + sideSize / 2`
-- `blendRadius = ((openSpace - 37.dp) * 0.8f).coerceIn(2.dp, 9.dp)`
-- `plusRadius = 26.dp + (22.dp - 26.dp) * smooth(0.05, 0.7, settle)`
-- `dropRadius = 15.dp * (0.45 + 0.55 * smooth(0, 0.45, settle))`
-- `dropDistance = openSpace * settle.pow(0.42f)`
-- `stretch = smooth(0.05, 0.28, settle) * (1 - smooth(0.68, 0.94, settle))`
-- `wobbleZone = smooth(0.9, 1.0, settle)`
-- `wobble = ((progress - 1) * wobbleZone).coerceIn(-0.1, 0.14)`
-- `dropStretch = 0.30 * stretch + 0.9 * wobble`
-- `plusRx = plusRadius * (1 - 0.06 * stretch - 0.25 * wobble)`
-- `plusRy = plusRadius * (1 + 0.045 * stretch + 0.25 * wobble)`
-- 水滴：`rx = dropRadius * (1 + dropStretch)`，`ry = dropRadius / sqrt(max(1 + dropStretch, 0.4))`
-- 侧图标透明度/缩放：`smooth(0.28, 0.6, settle)`，缩放从 0.55 到 1。
-- 加号旋转：`progress.coerceIn(0, 1.05) * 45f`。
-- 加号图标缩放：`plusRadius.value / 26f`。
+- `highlight = liquidSmooth(0.04f, 0.6f, settle)`：加号圆盘 `LiquidDiscBackdrop(accent = highlight)` 从普通玻璃渐入强调态。
+- 加号图标颜色在 `onSurface` 与 `palette.onAccent` 间按 `highlight` 插值。
+- `plusRadius = 26.dp + (22.dp - 26.dp) * liquidSmooth(0.05f, 0.7f, settle)`。
+- `plusIconScale = plusRadius.value / 26f`。
+- `plusRotation = progress.coerceIn(0f, 1.05f) * 45f`。
+- `ringInner = plusRadius + innerGap`（圆环内侧与加号边缘保留 `innerGap` 缝隙）。
+- `ringReveal = liquidSmooth(0.1f, 0.72f, settle)`；`ringOuter = ringInner + (ringOuterTarget - ringInner).coerceAtLeast(0.dp) * ringReveal`。
+- `ringMid = (ringInner + ringOuter) / 2`。
+- `sideSize = min(30.dp, (ringOuterTarget - ringInnerFinal - 4.dp).coerceAtLeast(22.dp))`。
+- `actionTravel = progress.coerceIn(0f, 1.08f)`，`actionOffset = ringMid * actionTravel`。
+- `sideIconProgress = liquidSmooth(0.02f, 0.24f, settle)`；`sideIconScale = 0.35f + 0.65f * actionTravel`。
+- 展开时底栏额外上移 `QuickActionLift * settle`。
 
-交互约束：
+侧按钮（扫码/搜索/助手）：
 
-- 侧按钮只有 `expanded == true` 时才可点击。
-- 点击侧按钮先收起再执行扫码/搜索。
-- 切换 Tab 或根页面离开时自动收起。
-- 强调高亮：`highlight = liquidSmooth(0.04, 0.6, settle)` 驱动 `LiquidDropBackdrop(accent = highlight)`；收起时 `accent = 0` 使用普通玻璃与 `palette.shadow`，展开后渐入强调渐变与 `accentGlow`，加号图标颜色在 `onSurface` 与 `palette.onAccent` 间插值。
+- 位置：扫码在加号左侧 `-actionOffset`，搜索在右侧 `+actionOffset`，助手在上方 `-actionOffset` 的 y 轴。
+- 每个按钮由 `CenterSideAction` 绘制：`LiquidDiscBackdrop(radius = diameter / 2, accent = pressedHighlight)`，默认完全清澈。
+- 按下时 `highlight` 用 `tween(120)` 渐入强调色、图标颜色渐入 `onAccent`；`indication = null`，不出现灰色涟漪。
+- 仅 `expanded == true` 时可点击；点击后先 `expanded = false` 收起，再触发扫码/搜索/助手。
+- 切换 Tab、长按图书或离开根页面时自动收起；展开状态与 `selectedRoot` 绑定，切换回来重新从收起状态开始。
+
+选中 Tab 流动：
+
+- 每个 Tab 后方的选中圆盘 `TabDisc` 在非流动时按 `selectedRoot` 高亮，流动时由 `LiquidFlowBackdrop` 在 `fromX` 与 `toX` 之间移动。
+- 流动仍由 `TabFlowMillis = 384` 驱动，中点在 `onCommit` 切换根页面。
 
 ---
 
@@ -273,24 +268,30 @@ enum class CardMorphPhase { None, Entering, Open, Leaving }
 ```kotlin
 private const val ScreenMotionMillis = 520
 private const val FadeMotionMillis = 340
+private const val MenuPageMillis = 880
 private const val MenuFadeMillis = 320
+private const val AssistantCloseFadeMillis = 750
 ```
 
 - `ScreenMotionMillis`：位移时长，`FastOutSlowInEasing`。
 - `FadeMotionMillis`：透明度时长，比位移短，避免两页长时间重影。
-- `MenuFadeMillis`：长按菜单触发页面切换时的纯淡入淡出时长，`FastOutSlowInEasing`。
+- `MenuPageMillis`：长按菜单打开模型页时的扇形滑入时长（880ms，为最初 440ms 的 2 倍）。
+- `MenuFadeMillis`：菜单换页时旧页淡出/缩退与新页淡入的时长。
+- `AssistantCloseFadeMillis`：助手面板关闭时整层淡出时长。
 
 规则：
 
-- 前进：
-  - 新页面从右侧滑入整个宽度。
-  - 旧页面向左退 1/4。
-  - 两者淡入淡出。
+- 前进：新页面从右侧滑入整个宽度；旧页面向左退 1/4；两者淡入淡出。
 - 返回：镜像前进。
 - Tab 切换：按目标 Tab 相对当前 Tab 的方向决定左右。
-- 扫码页：从底部垂直升起/下降。
+- 扫码页与批量扫码页：从底部垂直升起/下降。
 - morph 时：两场景保持静止，不执行滑动。
-- 长按菜单例外：从图书长按菜单进入模型列表页时，页面不做横向滑动，而用 `MenuFadeMillis` 的 `fadeIn togetherWith fadeOut`，避免横向位移与菜单水滴流出互相竞争；目标页匹配 `menuFadeTarget` 后生效，并在 `MenuFadeMillis + 120ms` 后清理。
+- 从图书长按菜单进入模型列表页时使用 `menuFanMotion()`：
+  - 旧页：`fadeOut(MenuFadeMillis)` + `scaleOut(MenuFadeMillis, targetScale = 0.94f, transformOrigin = bottom-end)`。
+  - 新页：`AnimatedContent` 上做 `fadeIn(MenuFadeMillis)`，页面内容外层包裹 `FanSlideIn`，在 `MenuPageMillis` 内从 `rotationZ = 12°`、`translationX = 18% 宽度`、`translationY = 5% 高度`、`scale = 0.94` 沿底右角为轴滑入到原位；`clipToBounds` 防止旋转越界。
+  - 目标页匹配 `menuFadeTarget` 后生效；`LaunchedEffect(current, menuFadeTarget)` 在 `MenuPageMillis + 120ms` 后清理 `menuFadeTarget`。
+- 关闭助手：`assistantClosing = true` 后整层 `assistantFade` 在 `AssistantCloseFadeMillis` 内从 1 淡出到 0，结束后隐藏面板、清空 `assistantStore` 并复位。
+- 语言切换：`LanguageDissolveMillis` 粒子消散 → 切换 Locale → `LanguageRebuildMillis` 以 1.28 倍速粒子重建；中间不渲染清晰的新页面。
 
 ### 长按菜单动效
 
@@ -300,16 +301,15 @@ private const val MenuFadeMillis = 320
 private const val MenuEnterMillis = 260
 private const val MenuEnterStaggerMillis = 34L
 private const val MenuHighlightMillis = 110
-private const val MenuFlowMillis = 380
 private const val MenuExitMillis = 240
 private val MenuWidth = 216.dp
 private val MenuSlideDistance = 44.dp
 ```
 
-- 入场：整体 260ms 淡入；每个选项按索引延迟 34ms，以 `spring(dampingRatio = 0.5f, stiffness = 360f)` 弹出，并自下而上滑入 `MenuSlideDistance`。
+- 入场：整体 260ms 淡入；每个选项按索引延迟 34ms，以 `spring(dampingRatio = 0.5f, stiffness = 360f)` 弹出，缩放 `0.58 → 1`，并自下而上滑入 `MenuSlideDistance`。
 - 背景：全屏 scrim 淡入，无底层大面板；每个选项是独立胶囊，宽度 `MenuWidth`。
-- 选中：高亮 110ms 后启动 `LiquidTravelDrop`，流动 380ms；完成后提交 `onSelect`，菜单在 240ms 内淡出再关闭。
-- 取消：动画期间禁用重复点击与背景关闭，避免水滴和提交被打断。
+- 选中：高亮 110ms 渐入强调色并略微放大 4%；高亮完成后立即调用 `onSelect(index)`，随后菜单在 240ms 内整体淡出再关闭；不再有水滴流出。
+- 取消：动画期间禁用重复点击与背景关闭。
 
 ---
 
@@ -317,18 +317,26 @@ private val MenuSlideDistance = 44.dp
 
 ### 动态首页
 
-文件：`ui/home/HomeScreen.kt`
+文件：`ui/home/HomeScreen.kt`、`ui/home/FeatheredVideoView.kt`
 
 - 离线可用，不请求图书接口。
-- 当前时间每 60 秒更新一次。
-- 问候语时间段：
-  - 5..11 上午
-  - 12..17 下午
-  - 18..22 晚上
-  - 其余 深夜
+- 当前时间每 60 秒更新一次；问候语时间段 5..11 上午 / 12..17 下午 / 18..22 晚上 / 其余 深夜，按登录/游客分别使用 `home_greeting_*` 与 `home_greeting_guest_*`。
 - 每日一句：`floorMod(dayOfYear, 4)` 选择 4 条文案之一。
 - 入场动画：520ms `FastOutSlowInEasing`，alpha 0→1，`translationY` 从 20dp → 0。
-- 插画与环绕水滴使用 `rememberInfiniteTransition` 缓慢运动，且遵循视觉低干扰原则。
+- 欢迎视频：`FeatheredWelcomeVideo` 在 16:9 区域循环播放 `R.raw.welcome`（有声音，不静音），`FeatheredVideoView` 以 320×180 圆角矩形 alpha 遮罩（圆角 `MaskHeight * 0.18`、羽化 `MaskHeight * 0.17`、smoothstep）羽化边缘融入页面；跟随生命周期 `ON_PAUSE` 暂停、`ON_RESUME` 恢复。旧的书本插画与环绕水滴已移除。
+- 背景光晕：`HomeAmbientGlow` 绘制三个 14s 周期的柔和色块缓慢漂移。
+- 游客首页：在问候与文案下方居中显示 200dp 宽的 `GlassOutlinedButton` 登录按钮；点击后自下而上弹出 `AuthSheetOverlay` 登录/注册底部面板。登录后首页不再显示登录按钮，也不显示多余的“打开书库”按钮。
+- 登录底部面板：全屏 scrim 淡入（220ms 进 / 200ms 出）+ 表单自下而下滑入（340ms 进 / 260ms 出，`FastOutSlowInEasing`）；面板使用 `GlassTone.Strong`、顶部圆角 `SheetCornerRadius`、高度阴影 `OverlayElevation`、`solidity = 0.95f`；登录/注册分段切换用 `GlassSegmentedControl` 且无灰色按压涟漪。
+- 背景图由 `BackgroundState` 解析：登录用户取个人选择或配置默认值；游客取配置默认值（背景 8 / `bg8`）；登出立即丢弃上一账号图片并回退到默认值。
+
+### 扫码与批量扫码
+
+文件：`ui/books/IsbnScanScreen.kt`、`ui/books/IsbnBatchScanScreen.kt`、`ui/books/IsbnBatchScanViewModel.kt`
+
+- 相机权限、首次请求和从系统设置返回后的重新检查由 `rememberCameraPermission()` 共享；扫描框与提示胶囊 `ScanHintPill` 复用 `CardElevation`。
+- 单本扫码：相机识别 978/979 EAN-13 或手动输入 10/13 位 ISBN，交给 `onScanned`。
+- 批量扫码：每个 ISBN 调用助手 `actions("录入 <isbn>")`；新书直接保存，已有书弹出跳过/更新/新增对话框；处理完成继续扫下一本，无切换页面。重复扫码锁定通过 `ScanGate` 与 `ReScanAfterAbsentMillis = 1200ms` 防抖。
+- 批量扫码的 ViewModel/状态单独放在 `IsbnBatchScanViewModel.kt`；`duplicateChoice` 通过 `DuplicateChoice` 枚举映射为 `update` / `add`；`"录入 <isbn>"` 是后端解析的动作协议常量，不放入界面字符串资源。
 
 ### 统计折叠
 
