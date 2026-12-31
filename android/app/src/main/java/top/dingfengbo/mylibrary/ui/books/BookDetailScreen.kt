@@ -48,6 +48,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
@@ -96,6 +97,7 @@ fun BookDetailScreen(
     onEdit: (Int) -> Unit,
     onOpenBook: (Int, CardMorphOrigin) -> Unit,
     onOpenEntity: (CatalogEntity, Int) -> Unit,
+    onAskAssistant: ((Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
     viewModel: BookDetailViewModel = viewModel {
         BookDetailViewModel(container.bookRepository, container.libraryEvents, bookId)
@@ -138,6 +140,14 @@ fun BookDetailScreen(
                 },
                 actions = {
                     if (ui.book != null) {
+                        if (onAskAssistant != null) {
+                            BorderlessIconButton(onClick = { onAskAssistant(bookId) }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_assistant),
+                                    contentDescription = stringResource(R.string.assistant_open),
+                                )
+                            }
+                        }
                         BorderlessIconButton(onClick = { onEdit(bookId) }) {
                             Icon(
                                 imageVector = Icons.Default.Edit,

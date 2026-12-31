@@ -63,7 +63,7 @@ fun SimpleBookRow(
                         GlassSpinner(Modifier.size(20.dp), strokeWidth = 2.dp)
                     }
                 } else {
-                    GlassIconButton(onClick = onRemove, size = 40.dp) {
+                    BorderlessIconButton(onClick = onRemove, size = 40.dp) {
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = stringResource(R.string.picker_remove),
