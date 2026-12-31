@@ -4,7 +4,6 @@ import { LIBRARY_PATH } from './config';
 import Galaxy from './Galaxy';
 import Projects from './components/Projects';
 import ProjectFormPage from './components/ProjectFormPage';
-import UiThemeSwitcher from './components/UiThemeSwitcher';
 import './App.css';
 
 function HomePage() {
@@ -34,7 +33,6 @@ function HomePage() {
             <a href="#about" className="nav-link">About</a>
             <a href="#skills" className="nav-link">Skills</a>
             <a href="#contact" className="nav-link">Contact</a>
-            <UiThemeSwitcher />
           </div>
         </div>
       </nav>

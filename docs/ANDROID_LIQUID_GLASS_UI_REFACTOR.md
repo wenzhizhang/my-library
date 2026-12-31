@@ -56,7 +56,7 @@
   - 按 5~11 / 12~17 / 18~22 / 其余 计算问候语，区分登录用户与游客。
   - 按一年中的第几天 mod 4 选择每日一句。
   - 入场渐显和位移动画、`HomeAmbientGlow` 三团缓慢漂移的背景光晕。
-  - 欢迎视频 `FeatheredWelcomeVideo` 循环播放 `R.raw.welcome`（有声音），按 16:9 铺满宽度，以 320×180 圆角矩形 alpha 遮罩羽化边缘融入页面。
+  - 欢迎视频 `FeatheredWelcomeVideo` 循环静音播放 `R.raw.welcome`，按 16:9 铺满宽度，以 320×180 圆角矩形 alpha 遮罩羽化边缘融入页面。
 - 未登录状态先进入首页欢迎页，显示居中 200dp 的 `GlassOutlinedButton` 登录按钮；点击后自下而上弹出 `AuthSheetOverlay` 登录/注册面板。登录后首页隐藏登录按钮与旧的“打开书库”按钮。
 - 首页只读本地 `Session.username`，进入时不等待图书记录加载；背景图由 `BackgroundState` 解析，游客也使用后端配置的默认背景（背景 8 / `bg8`），登出立即丢弃上一账号图片。
 

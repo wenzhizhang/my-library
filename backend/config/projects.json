@@ -2,7 +2,7 @@
   {
     "name": "My Library",
     "description": "个人图书管理系统，支持书籍管理、分类、检索和阅读追踪。",
-    "url": "/my-library/login",
+    "url": "/my-library",
     "icon_url": "/images/logo/logo-my-library.png",
     "sort_order": 1
   },

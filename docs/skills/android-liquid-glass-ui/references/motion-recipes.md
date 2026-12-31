@@ -323,9 +323,10 @@ private val MenuSlideDistance = 44.dp
 - 当前时间每 60 秒更新一次；问候语时间段 5..11 上午 / 12..17 下午 / 18..22 晚上 / 其余 深夜，按登录/游客分别使用 `home_greeting_*` 与 `home_greeting_guest_*`。
 - 每日一句：`floorMod(dayOfYear, 4)` 选择 4 条文案之一。
 - 入场动画：520ms `FastOutSlowInEasing`，alpha 0→1，`translationY` 从 20dp → 0。
-- 欢迎视频：`FeatheredWelcomeVideo` 在 16:9 区域循环播放 `R.raw.welcome`（有声音，不静音），`FeatheredVideoView` 以 320×180 圆角矩形 alpha 遮罩（圆角 `MaskHeight * 0.18`、羽化 `MaskHeight * 0.17`、smoothstep）羽化边缘融入页面；跟随生命周期 `ON_PAUSE` 暂停、`ON_RESUME` 恢复。旧的书本插画与环绕水滴已移除。
+- 欢迎视频：`FeatheredWelcomeVideo` 在 16:9 区域循环静音播放 `R.raw.welcome`，`FeatheredVideoView` 以 320×180 圆角矩形 alpha 遮罩（圆角 `MaskHeight * 0.18`、羽化 `MaskHeight * 0.17`、smoothstep）羽化边缘融入页面；跟随生命周期 `ON_PAUSE` 暂停、`ON_RESUME` 恢复。旧的书本插画与环绕水滴已移除。
 - 背景光晕：`HomeAmbientGlow` 绘制三个 14s 周期的柔和色块缓慢漂移。
-- 游客首页：在问候与文案下方居中显示 200dp 宽的 `GlassOutlinedButton` 登录按钮；点击后自下而上弹出 `AuthSheetOverlay` 登录/注册底部面板。登录后首页不再显示登录按钮，也不显示多余的“打开书库”按钮。
+- 首页日期胶囊与视频之间保留 `Spacing.xxxl + Spacing.lg`（48dp）间距，使视频及其下方文字区整体下移，平衡登录后页面下部的留白。
+- 游客首页：在问候与文案下方居中显示 200dp 宽的 `GlassOutlinedButton` 登录按钮；按钮底部额外预留 `BottomBarHeight + BottomBarBottomGap`（与悬浮底部导航胶囊高度和底部间距一致），避免有底部导航时被遮挡。点击后自下而上弹出 `AuthSheetOverlay` 登录/注册底部面板。登录后首页不再显示登录按钮，也不显示多余的“打开书库”按钮。
 - 登录底部面板：全屏 scrim 淡入（220ms 进 / 200ms 出）+ 表单自下而下滑入（340ms 进 / 260ms 出，`FastOutSlowInEasing`）；面板使用 `GlassTone.Strong`、顶部圆角 `SheetCornerRadius`、高度阴影 `OverlayElevation`、`solidity = 0.95f`；登录/注册分段切换用 `GlassSegmentedControl` 且无灰色按压涟漪。
 - 背景图由 `BackgroundState` 解析：登录用户取个人选择或配置默认值；游客取配置默认值（背景 8 / `bg8`）；登出立即丢弃上一账号图片并回退到默认值。
 

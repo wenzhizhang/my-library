@@ -1,6 +1,6 @@
 // src/MyLibrary.js
-import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import React, { useCallback, useState } from 'react';
+import { Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './AuthContext';
 import { BackgroundProvider } from './BackgroundContext';
 import './i18n';
@@ -33,19 +33,35 @@ import ExportPage from './components/ExportPage';
 import Settings from './components/Settings';
 import AdminPage from './components/AdminPage';
 import Assistant from './components/Assistant';
+import LibraryHome from './components/LibraryHome';
+import AuthSheet from './components/AuthSheet';
 import './MyLibrary.css';
 
 function MyLibrary() {
-  console.log("MyLibrary component rendered");
-  
+  const [authOpen, setAuthOpen] = useState(false);
+  const openAuth = useCallback(() => setAuthOpen(true), []);
+  const closeAuth = useCallback(() => setAuthOpen(false), []);
+  const [assistantActive, setAssistantActive] = useState(false);
+  const [assistantSummonToken, setAssistantSummonToken] = useState(0);
+  const summonAssistant = useCallback(() => {
+    setAssistantActive(true);
+    setAssistantSummonToken((value) => value + 1);
+  }, []);
+  const restAssistant = useCallback(() => setAssistantActive(false), []);
+
   return (
     <AuthProvider>
       <BackgroundProvider>
         <div className="MyLibrary">
-          <Header isMyLibrary={true}/>
+          <Header
+            isMyLibrary={true}
+            onOpenAuth={openAuth}
+            assistantActive={assistantActive}
+            onSummonAssistant={summonAssistant}
+          />
           <main className="mylibrary-main">
             <Routes>
-              <Route path="/" element={<Navigate to="books" replace />} />
+              <Route path="/" element={<LibraryHome onOpenAuth={openAuth} />} />
               <Route path="login" element={<Login />} />
               <Route path="wishlist" element={<Wishlist />} />
               <Route path="register" element={<Register />} />
@@ -83,7 +99,12 @@ function MyLibrary() {
               <Route path="admin" element={<AdminPage />} />
             </Routes>
           </main>
-          <Assistant />
+          <Assistant
+            active={assistantActive}
+            summonToken={assistantSummonToken}
+            onRest={restAssistant}
+          />
+          <AuthSheet open={authOpen} onClose={closeAuth} />
         </div>
       </BackgroundProvider>
     </AuthProvider>

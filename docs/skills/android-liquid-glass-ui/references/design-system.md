@@ -78,6 +78,7 @@ object Spacing {
 - `OverlayElevation = 24.dp`：助手面板与登录底部面板。
 - `RowArtworkSize = 60.dp`：列表行封面/插图缩略图。
 - `GridMinCellWidth = 112.dp`：自适应卡片网格最小单元宽度。
+- `BottomBarHeight = 68.dp` / `BottomBarBottomGap = 10.dp`：悬浮底部导航胶囊高度与底部间距，供首页登录按钮等预留底部导航空间复用。
 - `AppShapes`：extraSmall 8 / small 10 / medium 12 / large 16 / extraLarge 20。
 
 ---
@@ -158,7 +159,7 @@ object Spacing {
 | `GlassTag` | `ui/common/Glass.kt` | 标签 |
 | `GlassMenuDialog` | `ui/common/GlassMenu.kt` | 长按菜单：独立胶囊选项、级联入场与高亮 |
 | `LiquidGlassBackground` | `ui/common/Glass.kt` | 全屏极光/照片背景 |
-| `FeatheredWelcomeVideo` | `ui/home/FeatheredVideoView.kt` | 首页 16:9 羽化循环欢迎视频（含声音、生命周期暂停/恢复） |
+| `FeatheredWelcomeVideo` | `ui/home/FeatheredVideoView.kt` | 首页 16:9 羽化静音循环欢迎视频（生命周期暂停/恢复） |
 
 ### 使用建议
 
@@ -211,7 +212,7 @@ MyLibraryTheme(dynamicColor = dynamicColor) {
 - 游客进入 `LoggedOutHome`：`HomeScreen(session = null, onLogin = { showAuth = true })` 叠在 `LiquidGlassBackground` 上，登录按钮为 200dp 居中 `GlassOutlinedButton`。
 - `AuthSheetOverlay` 是自下而上滑入的底部面板（`GlassTone.Strong`、顶部 `SheetCornerRadius`、`OverlayElevation`、`solidity = 0.95f`），scrim 点击关闭；登录/注册切换使用无涟漪的 `GlassSegmentedControl`。
 - 登录后首页移除登录按钮和旧的“打开书库”按钮，只保留日期、欢迎视频、问候、主标题、每日一句；底部导航栏已有入口。
-- 首页欢迎视频由 `FeatheredWelcomeVideo` 渲染，循环、有声，边缘通过 320×180 alpha 遮罩羽化；`HomeAmbientGlow` 提供三团缓慢漂移的背景光晕。
+- 首页欢迎视频由 `FeatheredWelcomeVideo` 渲染，循环、静音，边缘通过 320×180 alpha 遮罩羽化；`HomeAmbientGlow` 提供三团缓慢漂移的背景光晕。
 
 ---
 

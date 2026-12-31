@@ -8,11 +8,14 @@
   right: 10px;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 1400;
+  z-index: 1600;
   padding: 0;
   border: none;
   background: transparent;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.26));
   transition: transform 0.18s ease, filter 0.18s ease, opacity 0.18s ease;
 }
@@ -22,6 +25,10 @@
   height: 120px;
   width: auto;
   image-rendering: auto;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
 }
 
 :where(html:not(.ui-classic)) .assistant-trigger:hover,:where(html:not(.ui-classic)) .assistant-trigger:focus-visible {
@@ -34,6 +41,23 @@
   outline: 3px solid #4d6bfe;
   outline-offset: 4px;
   border-radius: 10px;
+}
+
+:where(html:not(.ui-classic)) .assistant-trigger.has-position {
+  left: var(--assistant-x);
+  top: var(--assistant-y);
+  right: auto;
+  bottom: auto;
+  transform: none;
+}
+
+:where(html:not(.ui-classic)) .assistant-trigger.has-position:hover,:where(html:not(.ui-classic)) .assistant-trigger.has-position:focus-visible {
+  transform: scale(1.05);
+}
+
+:where(html:not(.ui-classic)) .assistant-trigger.is-dragging {
+  cursor: grabbing;
+  transition: none;
 }
 
 :where(html:not(.ui-classic)) .assistant-trigger.is-open {
@@ -65,8 +89,22 @@
   pointer-events: auto;
 }
 
-/* The mascot floats over the dialog's top-right corner, outside the clipped
-   body so it can straddle the edge. */
+:where(html:not(.ui-classic)) .assistant-panel.has-position {
+  left: var(--assistant-panel-x);
+  top: var(--assistant-panel-y);
+  right: auto;
+  bottom: auto;
+  transform: none;
+}
+
+:where(html:not(.ui-classic)) .assistant-panel.is-dragging {
+  transition: none;
+}
+
+:where(html:not(.ui-classic)) .assistant-panel.is-dragging .assistant-header {
+  cursor: grabbing;
+}
+
 :where(html:not(.ui-classic)) .assistant-body {
   flex: 1;
   min-height: 0;
@@ -82,6 +120,8 @@
   height: 160px;
 }
 
+/* The mascot floats over the dialog's top-right corner, outside the clipped
+   body so it can straddle the edge. */
 :where(html:not(.ui-classic)) .assistant-avatar {
   position: absolute;
   top: -70px;
@@ -109,6 +149,10 @@
   padding-right: 104px;
   border-bottom: 1px solid #eef0f4;
   background: #fff;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 :where(html:not(.ui-classic)) .assistant-title {
@@ -535,8 +579,8 @@
 @media (max-width: 640px) {
   :where(html:not(.ui-classic)) .assistant-trigger {
     right: 8px;
-    bottom: 16px;
-    top: auto;
+    top: 76px;
+    bottom: auto;
     transform: none;
   }
 

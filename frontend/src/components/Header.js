@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
+import { isAuthPath } from '../authRoutes';
 import { LIBRARY_PATH } from '../config';
 import i18n from '../i18n';
 import './Header.css';
 import UiThemeSwitcher from './UiThemeSwitcher';
-const Header = () => {
+const Header = ({ onOpenAuth, assistantActive = false, onSummonAssistant }) => {
   const triggerRef = useRef(null);
   const mobileMenuRef = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -15,20 +16,17 @@ const Header = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { t } = useTranslation();
   const { isAuthenticated, user, logout, isAdmin } = useAuth();
-  const [visitCount, setVisitCount] = useState(null);
   const location = useLocation();
+  const navigate = useNavigate();
 
   // Close mobile menu on navigation
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
-  // Report page view on every navigation, update displayed count
+  // Report page view on every navigation
   useEffect(() => {
-    fetch('/api/stats/page-view', { method: 'POST' })
-      .then((r) => r.json())
-      .then((data) => setVisitCount(data.total_visits))
-      .catch(() => {});
+    fetch('/api/stats/page-view', { method: 'POST' }).catch(() => {});
   }, [location.pathname]);
   // Close dropdowns on outside click (trigger, both portals) and Escape
   useEffect(() => {
@@ -152,11 +150,30 @@ const Header = () => {
               {user?.username}
             </span>
           </div>
+        ) : onOpenAuth ? (
+          <button type="button" className="nav-link nav-login-link" onClick={onOpenAuth}>
+            {t('nav.login')}
+          </button>
         ) : (
           <Link to={`${LIBRARY_PATH}/login`} className="nav-link nav-login-link">{t('nav.login')}</Link>
         )}
-        {visitCount !== null && (
-          <span className="nav-visit-count">{visitCount} visits</span>
+        {!isAuthPath(location.pathname) && onSummonAssistant && (
+          <button
+            type="button"
+            className={`nav-assistant-btn${assistantActive ? ' is-active' : ''}`}
+            onClick={onSummonAssistant}
+            aria-label={t('assistant.summon')}
+            title={t('assistant.summon')}
+            data-testid="assistant-summon"
+          >
+            <img
+              src="/images/logo/fox_180p.gif"
+              srcSet="/images/logo/fox_180p.gif 1x, /images/logo/fox_360p.gif 2x"
+              alt=""
+              aria-hidden="true"
+              draggable="false"
+            />
+          </button>
         )}
         {menuOpen && createPortal(
           <div
@@ -196,7 +213,12 @@ const Header = () => {
             )}
             <button
               className="nav-user-menu-item"
-              onClick={() => { setMenuOpen(false); logout(); }}
+              onClick={() => {
+                setMenuOpen(false);
+                setMobileMenuOpen(false);
+                logout();
+                navigate(getPath('/'));
+              }}
             >
               {t('nav.logout')}
             </button>

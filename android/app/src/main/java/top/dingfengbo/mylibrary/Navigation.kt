@@ -113,6 +113,8 @@ import top.dingfengbo.mylibrary.data.auth.SessionState
 import top.dingfengbo.mylibrary.data.model.AssistantPageContext
 import top.dingfengbo.mylibrary.data.model.CatalogEntity
 import top.dingfengbo.mylibrary.data.model.assistantContextKind
+import top.dingfengbo.mylibrary.theme.BottomBarBottomGap
+import top.dingfengbo.mylibrary.theme.BottomBarHeight
 import top.dingfengbo.mylibrary.theme.RaisedElevation
 import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.theme.glassPalette
@@ -683,12 +685,12 @@ private fun LibraryBottomBar(
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = if (compact) 6.dp else 12.dp)
-            .padding(top = QuickActionOverhang + 10.dp, bottom = 10.dp + QuickActionLift * settle),
+            .padding(top = QuickActionOverhang + BottomBarBottomGap, bottom = BottomBarBottomGap + QuickActionLift * settle),
     ) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(68.dp),
+                .height(BottomBarHeight),
         ) {
             val barInset = if (compact) 4.dp else 8.dp
             val contentWidth = maxWidth - barInset * 2

@@ -14,6 +14,7 @@ import DraftCard from './assistant/DraftCard';
 import useAssistantChat from './assistant/useAssistantChat';
 import usePageContext from '../hooks/usePageContext';
 import useSleepingFox from '../hooks/useSleepingFox';
+import useDraggable from '../hooks/useDraggable';
 import './Assistant.css';
 
 // Animated fox in three sizes. The trigger is the smallest element, the
@@ -25,7 +26,7 @@ const FOX_SLEEP_1X = '/images/logo/fox_sleep_180x240_256.webp';
 const FOX_SLEEP_2X = '/images/logo/fox_sleep_360x480_256.webp';
 const FOX_SLEEP_3X = '/images/logo/fox_sleep_720x960_256.webp';
 
-export default function Assistant() {
+export default function Assistant({ active = false, summonToken = 0, onRest }) {
   const navigate = useNavigate();
   const pageContext = usePageContext();
   const [pageContextPending, setPageContextPending] = useState(true);
@@ -71,6 +72,31 @@ export default function Assistant() {
   const [quotedBook, setQuotedBook] = useState(null);
   const inputRef = useRef(null);
   const listRef = useRef(null);
+  const triggerRef = useRef(null);
+  const panelRef = useRef(null);
+
+  const triggerDrag = useDraggable({
+    targetRef: triggerRef,
+    active,
+    resizeKey: sleeping,
+    suppressClick: true,
+    onStart: touch,
+  });
+  const panelDrag = useDraggable({
+    targetRef: panelRef,
+    active,
+    ignoreSelector: 'button, a, input, textarea, select, .assistant-messages',
+    preventDefaultOnStart: true,
+    onStart: touch,
+  });
+
+  useEffect(() => {
+    if (!active) {
+      setOpen(false);
+      return;
+    }
+    if (summonToken > 0) setOpen(true);
+  }, [active, summonToken]);
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
@@ -91,7 +117,7 @@ export default function Assistant() {
   }, [messages, loading]);
 
   const onAuthPage = isAuthPath(location.pathname);
-  if (onAuthPage) return null;
+  if (!active || onAuthPage) return null;
 
   const submit = (question) => {
     const query = (question ?? input).trim();
@@ -122,7 +148,25 @@ export default function Assistant() {
     inputRef.current?.focus();
   };
 
-  const openClass = open ? ' is-open' : '';
+  const rest = () => {
+    setOpen(false);
+    onRest?.();
+  };
+
+  const triggerClass = `assistant-trigger${triggerDrag.hasPosition ? ' has-position' : ''}${triggerDrag.dragging ? ' is-dragging' : ''}${open ? ' is-open' : ''}`;
+  const triggerStyle = triggerDrag.hasPosition
+    ? {
+        '--assistant-x': `${triggerDrag.position.x}px`,
+        '--assistant-y': `${triggerDrag.position.y}px`,
+      }
+    : undefined;
+  const panelClass = `assistant-panel${open ? ' is-open' : ''}${panelDrag.hasPosition ? ' has-position' : ''}${panelDrag.dragging ? ' is-dragging' : ''}`;
+  const panelStyle = panelDrag.hasPosition
+    ? {
+        '--assistant-panel-x': `${panelDrag.position.x}px`,
+        '--assistant-panel-y': `${panelDrag.position.y}px`,
+      }
+    : undefined;
   const onKeyDown = (event) => {
     // Enter sends, Shift+Enter breaks the line, and an IME composition Enter
     // must not send a half-typed Chinese question.
@@ -135,14 +179,18 @@ export default function Assistant() {
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
-        className={`assistant-trigger${openClass}`}
+        className={triggerClass}
+        style={triggerStyle}
         aria-label={t('assistant.open')}
         aria-expanded={open}
         onClick={() => {
+          if (triggerDrag.consumeSuppressedClick()) return;
           touch();
           setOpen(true);
         }}
+        {...triggerDrag.dragHandlers}
         data-testid="assistant-trigger"
       >
         <img
@@ -159,7 +207,10 @@ export default function Assistant() {
       </button>
 
       <section
-        className={`assistant-panel${openClass}`}
+        ref={panelRef}
+        className={panelClass}
+        style={panelStyle}
+        {...panelDrag.dragHandlers}
         role="dialog"
         aria-label={t('assistant.title')}
         aria-hidden={!open}
@@ -179,11 +230,22 @@ export default function Assistant() {
         />
 
         <div className="assistant-body">
-          <header className="assistant-header">
+          <header
+            className="assistant-header"
+            data-testid="assistant-header"
+          >
             <div className="assistant-title">
               <span>{t('assistant.title')}</span>
             </div>
             <div className="assistant-actions">
+              <button
+                type="button"
+                className="assistant-action"
+                onClick={rest}
+                data-testid="assistant-rest"
+              >
+                {t('assistant.rest')}
+              </button>
               <button
                 type="button"
                 className="assistant-action"

@@ -61,6 +61,8 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 import top.dingfengbo.mylibrary.R
 import top.dingfengbo.mylibrary.data.auth.Session
+import top.dingfengbo.mylibrary.theme.BottomBarBottomGap
+import top.dingfengbo.mylibrary.theme.BottomBarHeight
 import top.dingfengbo.mylibrary.theme.Spacing
 import top.dingfengbo.mylibrary.theme.glassPalette
 import top.dingfengbo.mylibrary.ui.common.GlassOutlinedButton
@@ -150,7 +152,7 @@ fun HomeScreen(
                         dateText = dateText,
                         modifier = Modifier.padding(horizontal = Spacing.xl),
                     )
-                    Spacer(Modifier.height(Spacing.xs))
+                    Spacer(Modifier.height(Spacing.xxxl + Spacing.lg))
                     FeatheredWelcomeVideo(
                         modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
                     )
@@ -193,7 +195,10 @@ fun HomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = Spacing.xl)
-                            .padding(top = Spacing.md),
+                            .padding(
+                                top = Spacing.md,
+                                bottom = BottomBarHeight + BottomBarBottomGap,
+                            ),
                         verticalArrangement = Arrangement.spacedBy(Spacing.md),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -218,11 +223,7 @@ private fun HomeHeader(
     dateText: String,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
+    Box(modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .glassSurface(shape = CircleShape, tone = GlassTone.Soft, elevation = 0.dp)

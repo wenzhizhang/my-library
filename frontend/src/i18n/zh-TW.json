@@ -228,10 +228,23 @@
     "bookCount": "藏書量"
   },
   "auth": {
+    "loginTab": "登入",
+    "registerTab": "註冊",
     "username": "使用者名稱",
     "password": "密碼",
-    "guest": "訪客登入",
-    "noAccount": "還沒有帳號？"
+    "confirmPassword": "確認密碼",
+    "loginAction": "登入",
+    "guest": "訪客瀏覽",
+    "noAccount": "還沒有帳號？",
+    "registerAction": "註冊並登入",
+    "expired": "登入已過期，請重新登入",
+    "passwordMismatch": "兩次輸入的密碼不一致",
+    "showPassword": "顯示密碼",
+    "hidePassword": "隱藏密碼",
+    "sheetTitle": "登入或註冊",
+    "tagline": "整理你的藏書：掃碼輸入 ISBN，依分類、書單與閱讀計畫管理",
+    "errorGeneric": "請求失敗，請稍後重試",
+    "close": "關閉"
   },
   "bookForm": {
     "title": "圖書資訊",
@@ -531,7 +544,9 @@
   "assistant": {
     "title": "阿狸",
     "open": "開啟阿狸",
+    "summon": "召喚阿狸",
     "close": "關閉助手",
+    "rest": "休息",
     "newChat": "新對話",
     "placeholder": "問問你的書庫，Enter 傳送",
     "send": "傳送",
@@ -593,5 +608,22 @@
     "actionLoginRequired": "未登入使用者不能執行該動作，請先登入帳號後再試。",
     "batchDrafts": "找到 {{count}} 個 ISBN，將逐本確認。",
     "batchProgress": "已處理《{{title}}》，還剩 {{count}} 本。"
+  },
+  "home": {
+    "greetingMorning": "早安，{{name}}",
+    "greetingAfternoon": "午安，{{name}}",
+    "greetingEvening": "晚上好，{{name}}",
+    "greetingNight": "夜深了，{{name}}",
+    "greetingGuestMorning": "早安",
+    "greetingGuestAfternoon": "午安",
+    "greetingGuestEvening": "晚上好",
+    "greetingGuestNight": "夜深了",
+    "headline": "歡迎回到你的圖書館",
+    "headlineGuest": "歡迎來到你的圖書館",
+    "quote1": "今天也留一點時間給閱讀。",
+    "quote2": "把想讀的書放進書架，讓計畫慢慢發生。",
+    "quote3": "書架不必很大，裝得下想讀的就好。",
+    "quote4": "每本讀完的書，都是一段安靜的旅程。",
+    "browseGuest": "訪客瀏覽"
   }
 }
