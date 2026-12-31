@@ -7,7 +7,7 @@
 
 ## 1. 能力概览
 
-助手是全局悬浮在页面右侧的对话入口，登录用户与游客都可用（游客只读）。它现在做四类事情：
+助手是按需召唤的全局对话入口，登录用户与游客都可用（游客只读）。默认隐藏，点击顶部导航栏的狐狸图标后激活；激活后主形象常驻页面且可拖动。它现在做四类事情：
 
 | 能力 | 例子 | 后端入口 |
 |---|---|---|
@@ -48,7 +48,10 @@ flowchart TD
 
 | 文件 | 职责 |
 |---|---|
-| `frontend/src/components/Assistant.js` | 悬浮按钮、面板、输入框、引用标签、页面上下文首轮、睡眠动画 |
+| `frontend/src/components/Assistant.js` | 召唤后的主形象与浮动面板（含拖动）、输入框、引用标签、页面上下文首轮、睡眠动画、休息/新对话/关闭 |
+| `frontend/src/hooks/useDraggable.js` | 主形象与面板的 Pointer Events 拖动、4px 阈值、视口钳制、拖动后点击抑制 |
+| `frontend/src/components/Header.js` | 顶部导航栏的助手召唤按钮（登录/注册页隐藏） |
+| `frontend/src/MyLibrary.js` | `active` / `summonToken` / `onRest` 激活状态，连接导航召唤按钮与助手 |
 | `frontend/src/components/assistant/useAssistantChat.js` | 消息状态、动作分流、请求、历史/已见书目、草稿提交、409 恢复 |
 | `frontend/src/components/assistant/MessageList.js` | 消息气泡、图书列表（封面/点击/引用）、统计表格、更多按钮 |
 | `frontend/src/components/assistant/DraftCard.js` | 录入/编辑草稿卡：字段编辑、来源、缺失、diff、冲突、重复 ISBN 三选一 |
@@ -79,8 +82,13 @@ flowchart TD
 
 ### 3.1 显示与登录
 
-- `/login`、`/register` 永远不显示；
-- 其余页面始终显示；未登录时后端使用 `demo.db`（只读）；
+- `/login`、`/register` 永远不显示（顶部召唤按钮在这些页面也隐藏）；
+- 其余页面默认隐藏，点击顶部导航栏的狐狸图标召唤：`MyLibrary` 置 `active=true` 并递增 `summonToken`，`Assistant` 收到后显示主形象并打开面板；
+- 召唤后主形象常驻页面且可拖动；打开面板时隐藏主形象、面板内右上角保留头像，关闭面板（`×`）后主形象恢复显示；
+- 面板也可拖动（标题栏等非交互空白区域；消息区、按钮、输入框与链接不触发拖动，保留滚动/输入行为）；主形象和面板位置只保存在当前页面会话内存中，刷新页面后恢复默认隐藏；
+- 面板「休息」调用 `onRest` 反激活助手（`active=false`），隐藏主形象与面板，必须再次点击顶部导航栏的狐狸图标才能重新召唤；重新召唤后保留当前会话中的对话与草稿（组件仍挂载，仅在未激活时返回 `null`）；
+- 「新对话」清空对话上下文；「×」只收起面板；
+- 未登录时后端使用 `demo.db`（只读）；
 - 账号登录会清除游客标记；游客登录写入 `localStorage['my_library_guest']`；
 - 游客/未登录可以问答/统计；录入/修改类消息在前端直接提示“未登录用户不能执行该动作”，不会发起写请求；账号登录后才允许写入。
 
@@ -502,7 +510,7 @@ cd frontend && CI=true npx react-scripts test --watchAll=false
 frontend/src/
   components/Assistant.js
   components/assistant/{useAssistantChat,MessageList,DraftCard,CandidateList}.{js,css}
-  hooks/{usePageContext,useSleepingFox}.js
+  hooks/{useDraggable,usePageContext,useSleepingFox}.js
   AuthContext.js
 backend/
   routers/{rag,assistant,isbn,stats}.py

@@ -65,13 +65,16 @@ function renderAssistant({
   isAuthenticated = true,
   isGuest = false,
   path = '/my-library/books',
+  active = true,
+  summonToken = 0,
+  onRest = jest.fn(),
 } = {}) {
   jest
     .spyOn(require('../AuthContext'), 'useAuth')
     .mockReturnValue({ isAuthenticated, isGuest });
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <Assistant />
+      <Assistant active={active} summonToken={summonToken} onRest={onRest} />
     </MemoryRouter>
   );
 }
@@ -92,15 +95,139 @@ function lastPayload() {
   return axios.post.mock.calls.at(-1)[1];
 }
 
+function firePointer(target, type, init = {}) {
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX: init.clientX ?? 0,
+    clientY: init.clientY ?? 0,
+    button: init.button ?? 0,
+  });
+  Object.defineProperty(event, 'pointerId', { value: init.pointerId ?? 1 });
+  Object.defineProperty(event, 'pointerType', { value: init.pointerType ?? 'mouse' });
+  fireEvent(target, event);
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
   axios.post.mockResolvedValue({ data: answer });
 });
 
-test('shows for anonymous visitors on public pages', () => {
+test('shows for anonymous visitors on public pages once summoned', () => {
   renderAssistant({ isAuthenticated: false });
 
   expect(screen.getByTestId('assistant-trigger')).toBeInTheDocument();
+});
+
+test('stays hidden until activated', () => {
+  renderAssistant({ active: false });
+
+  expect(screen.queryByTestId('assistant-trigger')).toBeNull();
+  expect(screen.queryByTestId('assistant-panel')).toBeNull();
+});
+
+function StatefulAssistant({ onRest }) {
+  const [active, setActive] = React.useState(false);
+  const [summonToken, setSummonToken] = React.useState(0);
+  return (
+    <>
+      <button
+        type="button"
+        data-testid="summon"
+        onClick={() => {
+          setActive(true);
+          setSummonToken((value) => value + 1);
+        }}
+      >
+        summon
+      </button>
+      <Assistant
+        active={active}
+        summonToken={summonToken}
+        onRest={() => {
+          onRest();
+          setActive(false);
+        }}
+      />
+    </>
+  );
+}
+
+test('summons, closes, rests, and can be summoned again', () => {
+  jest
+    .spyOn(require('../AuthContext'), 'useAuth')
+    .mockReturnValue({ isAuthenticated: true, isGuest: false });
+  const onRest = jest.fn();
+  render(
+    <MemoryRouter initialEntries={['/my-library/books']}>
+      <StatefulAssistant onRest={onRest} />
+    </MemoryRouter>
+  );
+
+  expect(screen.queryByTestId('assistant-trigger')).toBeNull();
+  expect(screen.queryByTestId('assistant-panel')).toBeNull();
+
+  fireEvent.click(screen.getByTestId('summon'));
+  expect(screen.getByTestId('assistant-trigger')).toBeInTheDocument();
+  expect(screen.getByTestId('assistant-panel')).toHaveAttribute('aria-hidden', 'false');
+
+  // Closing the panel leaves the resident mascot in place.
+  fireEvent.click(screen.getByTestId('assistant-close'));
+  expect(screen.getByTestId('assistant-panel')).toHaveAttribute('aria-hidden', 'true');
+  expect(screen.getByTestId('assistant-trigger')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByTestId('assistant-trigger'));
+  expect(screen.getByTestId('assistant-panel')).toHaveAttribute('aria-hidden', 'false');
+
+  fireEvent.click(screen.getByTestId('assistant-rest'));
+  expect(onRest).toHaveBeenCalledTimes(1);
+  expect(screen.queryByTestId('assistant-trigger')).toBeNull();
+  expect(screen.queryByTestId('assistant-panel')).toBeNull();
+
+  fireEvent.click(screen.getByTestId('summon'));
+  expect(screen.getByTestId('assistant-trigger')).toBeInTheDocument();
+  expect(screen.getByTestId('assistant-panel')).toHaveAttribute('aria-hidden', 'false');
+});
+
+test('keeps the conversation across rest and re-summon', async () => {
+  jest
+    .spyOn(require('../AuthContext'), 'useAuth')
+    .mockReturnValue({ isAuthenticated: true, isGuest: false });
+  render(
+    <MemoryRouter initialEntries={['/my-library/books']}>
+      <StatefulAssistant onRest={jest.fn()} />
+    </MemoryRouter>
+  );
+
+  fireEvent.click(screen.getByTestId('summon'));
+  await ask('沙陀往事讲了什么');
+  expect(await screen.findByText('它讲沙陀人的历史。')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByTestId('assistant-rest'));
+  expect(screen.queryByTestId('assistant-panel')).toBeNull();
+
+  fireEvent.click(screen.getByTestId('summon'));
+  expect(screen.getByTestId('assistant-panel')).toHaveAttribute('aria-hidden', 'false');
+  expect(screen.getByText('它讲沙陀人的历史。')).toBeInTheDocument();
+});
+
+test('drags the resident mascot without opening the panel', () => {
+  renderAssistant();
+  const trigger = screen.getByTestId('assistant-trigger');
+
+  firePointer(trigger, 'pointerdown', { clientX: 100, clientY: 100 });
+  firePointer(trigger, 'pointermove', { clientX: 160, clientY: 140 });
+
+  expect(trigger).toHaveClass('has-position');
+  expect(trigger.style.getPropertyValue('--assistant-x')).toBe('60px');
+  expect(trigger.style.getPropertyValue('--assistant-y')).toBe('40px');
+
+  firePointer(trigger, 'pointerup');
+  fireEvent.click(trigger);
+  expect(screen.getByTestId('assistant-panel')).toHaveAttribute('aria-hidden', 'true');
+
+  fireEvent.click(trigger);
+  expect(screen.getByTestId('assistant-panel')).toHaveAttribute('aria-hidden', 'false');
 });
 
 test('greets the user with a short capability intro', () => {
@@ -156,24 +283,23 @@ test('sleeps after a minute idle and cycles', () => {
   }
 });
 
-test('typing wakes the sleeping avatar', () => {
+test('typing wakes the sleeping mascot', () => {
   jest.useFakeTimers();
   try {
     openAssistant();
     act(() => jest.advanceTimersByTime(61_000));
-    expect(screen.getByTestId('assistant-avatar')).toHaveAttribute(
+    const triggerImg = () =>
+      screen.getByTestId('assistant-trigger').querySelector('img');
+    expect(triggerImg()).toHaveAttribute(
       'src',
-      '/images/logo/fox_sleep_360x480_256.webp'
+      '/images/logo/fox_sleep_180x240_256.webp'
     );
 
     fireEvent.change(screen.getByTestId('assistant-input'), {
       target: { value: '你好' },
     });
 
-    expect(screen.getByTestId('assistant-avatar')).toHaveAttribute(
-      'src',
-      '/images/logo/fox_360p.gif'
-    );
+    expect(triggerImg()).toHaveAttribute('src', '/images/logo/fox_180p.gif');
   } finally {
     jest.useRealTimers();
   }
@@ -598,16 +724,52 @@ test('opens the dialog from the floating trigger', () => {
   expect(screen.getByTestId('assistant-panel')).toHaveAttribute('aria-hidden', 'false');
 });
 
-test('uses the mascot logo on the trigger and floating over the dialog', () => {
+test('uses the mascot logo on the resident trigger and panel avatar', () => {
   openAssistant();
 
   const trigger = screen.getByTestId('assistant-trigger');
   const triggerImg = trigger.querySelector('img');
   expect(triggerImg).toHaveAttribute('src', '/images/logo/fox_180p.gif');
   expect(triggerImg.getAttribute('srcset')).toContain('/images/logo/fox_360p.gif 2x');
+  expect(trigger).toHaveClass('is-open');
+
   const avatar = screen.getByTestId('assistant-avatar');
   expect(avatar).toHaveAttribute('src', '/images/logo/fox_360p.gif');
   expect(avatar.getAttribute('srcset')).toContain('/images/logo/fox_720p.gif 2x');
+});
+
+test('hides the resident mascot while the panel is open and restores it on close', () => {
+  renderAssistant();
+
+  const trigger = screen.getByTestId('assistant-trigger');
+  expect(trigger).not.toHaveClass('is-open');
+
+  fireEvent.click(trigger);
+  expect(trigger).toHaveClass('is-open');
+
+  fireEvent.click(screen.getByTestId('assistant-close'));
+  expect(screen.getByTestId('assistant-panel')).toHaveAttribute('aria-hidden', 'true');
+  expect(trigger).not.toHaveClass('is-open');
+});
+
+test('drags the panel by its header', () => {
+  renderAssistant();
+  fireEvent.click(screen.getByTestId('assistant-trigger'));
+  const panel = screen.getByTestId('assistant-panel');
+  const header = screen.getByTestId('assistant-header');
+
+  firePointer(screen.getByTestId('assistant-new'), 'pointerdown', { clientX: 10, clientY: 10 });
+  firePointer(screen.getByTestId('assistant-new'), 'pointermove', { clientX: 80, clientY: 80 });
+  expect(panel).not.toHaveClass('has-position');
+
+  firePointer(header, 'pointerdown', { clientX: 200, clientY: 150 });
+  firePointer(header, 'pointermove', { clientX: 260, clientY: 210 });
+  expect(panel).toHaveClass('has-position');
+  expect(panel.style.getPropertyValue('--assistant-panel-x')).toBe('60px');
+  expect(panel.style.getPropertyValue('--assistant-panel-y')).toBe('60px');
+
+  firePointer(header, 'pointerup');
+  expect(panel).toHaveAttribute('aria-hidden', 'false');
 });
 
 test('sends a question and renders the answer as a book row', async () => {

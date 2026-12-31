@@ -1,8 +1,29 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { LIBRARY_PATH } from './config';
 
 export const UI_THEME_STORAGE_KEY = 'my-library-ui-theme';
 export const UI_THEME_LIQUID = 'liquid';
 export const UI_THEME_CLASSIC = 'classic';
+
+const LIBRARY_PREFIX = (LIBRARY_PATH || '').replace(/\/+$/, '');
+
+export function isLibraryPath(pathname = '/') {
+  if (!LIBRARY_PREFIX || LIBRARY_PREFIX === '/') return true;
+  return pathname === LIBRARY_PREFIX || pathname.startsWith(`${LIBRARY_PREFIX}/`);
+}
+
+export function isLibraryHomePath(pathname = '/') {
+  if (!LIBRARY_PREFIX || LIBRARY_PREFIX === '/') {
+    return pathname === '/' || pathname === '';
+  }
+  return pathname === LIBRARY_PREFIX || pathname === `${LIBRARY_PREFIX}/`;
+}
+
+/** Only My Library follows the stored theme; the portfolio pages stay Liquid Glass. */
+export function resolveUiThemeForPath(theme, pathname) {
+  return isLibraryPath(pathname) ? theme : UI_THEME_LIQUID;
+}
 
 export function getStoredUiTheme() {
   try {
@@ -32,9 +53,13 @@ const UiThemeContext = createContext({
 
 export function UiThemeProvider({ children }) {
   const [theme, setThemeState] = useState(getStoredUiTheme);
+  const { pathname } = useLocation();
+
+  useLayoutEffect(() => {
+    applyUiTheme(resolveUiThemeForPath(theme, pathname));
+  }, [theme, pathname]);
 
   useEffect(() => {
-    applyUiTheme(theme);
     try {
       window.localStorage.setItem(UI_THEME_STORAGE_KEY, theme);
     } catch (_) {
