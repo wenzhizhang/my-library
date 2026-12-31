@@ -451,6 +451,7 @@ private fun MainNavigation(
                                     onOpenEntity = { entity, entityId ->
                                         backStack.add(CatalogDetail(entity, entityId))
                                     },
+                                    onAskAssistant = { _ -> openAssistant() },
                                 )
                             }
                             if (origin != null && morph.phase != CardMorphPhase.None) {
