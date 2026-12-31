@@ -67,7 +67,6 @@ import top.dingfengbo.mylibrary.ui.common.GlassOutlinedButton
 import top.dingfengbo.mylibrary.ui.common.GlassTone
 import top.dingfengbo.mylibrary.ui.common.drawSoftBlob
 import top.dingfengbo.mylibrary.ui.common.glassSurface
-import top.dingfengbo.mylibrary.ui.common.liquidGlassSurface
 
 /**
  * The landing page is deliberately offline: it only composes the reader's greeting, a daily line
@@ -149,7 +148,6 @@ fun HomeScreen(
                 ) {
                     HomeHeader(
                         dateText = dateText,
-                        username = session?.username,
                         modifier = Modifier.padding(horizontal = Spacing.xl),
                     )
                     Spacer(Modifier.height(Spacing.xs))
@@ -218,10 +216,8 @@ fun HomeScreen(
 @Composable
 private fun HomeHeader(
     dateText: String,
-    username: String?,
     modifier: Modifier = Modifier,
 ) {
-    val initial = username?.trim().orEmpty().take(1).uppercase(Locale.getDefault())
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -247,29 +243,6 @@ private fun HomeHeader(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .liquidGlassSurface(shape = CircleShape, accent = true, elevation = 10.dp)
-                .clearAndSetSemantics { },
-            contentAlignment = Alignment.Center,
-        ) {
-            if (initial.isNotEmpty()) {
-                Text(
-                    text = initial,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = glassPalette().onAccent,
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = null,
-                    tint = glassPalette().onAccent,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
         }
     }
 }
