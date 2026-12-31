@@ -203,8 +203,13 @@
 }
 
 :where(html:not(.ui-classic)) .nav-login-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--lg-font-text);
   font-size: 13px !important;
   font-weight: 600 !important;
+  line-height: 1.2;
   color: #ffffff !important;
   padding: 8px 16px !important;
   border-radius: 999px !important;
@@ -212,6 +217,11 @@
   border: 1px solid rgba(255, 255, 255, 0.35) !important;
   box-shadow: 0 6px 18px rgba(10, 132, 255, 0.32),
     inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 :where(html:not(.ui-classic)) .nav-login-link:hover {
@@ -219,12 +229,49 @@
   background: var(--lg-accent-gradient-hover) !important;
 }
 
-:where(html:not(.ui-classic)) .nav-visit-count {
-  color: var(--lg-ink-3);
-  font-family: var(--lg-font-text);
-  font-size: 11px;
-  font-weight: 500;
-  white-space: nowrap;
+:where(html:not(.ui-classic)) .nav-assistant-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.18s var(--lg-ease), filter 0.18s ease;
+}
+
+:where(html:not(.ui-classic)) .nav-assistant-btn img {
+  display: block;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 2px 4px rgba(31, 38, 135, 0.18));
+  transition: filter 0.18s ease;
+}
+
+:where(html:not(.ui-classic)) .nav-assistant-btn:hover {
+  transform: translateY(-1px) scale(1.06);
+}
+
+:where(html:not(.ui-classic)) .nav-assistant-btn:hover img {
+  filter: drop-shadow(0 4px 8px rgba(31, 38, 135, 0.26));
+}
+
+:where(html:not(.ui-classic)) .nav-assistant-btn.is-active img {
+  filter: drop-shadow(0 0 6px rgba(10, 132, 255, 0.55));
+}
+
+:where(html:not(.ui-classic)) .nav-assistant-btn:focus-visible {
+  outline: 2px solid rgba(10, 132, 255, 0.6);
+  outline-offset: 2px;
 }
 
 /* Nav links (defined here so the library app doesn't depend on App.css).
@@ -358,8 +405,14 @@
     gap: 6px;
   }
 
-  :where(html:not(.ui-classic)) .nav-visit-count {
-    display: none;
+  :where(html:not(.ui-classic)) .nav-assistant-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  :where(html:not(.ui-classic)) .nav-assistant-btn img {
+    width: 27px;
+    height: 27px;
   }
 
   :where(html:not(.ui-classic)) .nav-lang-select {

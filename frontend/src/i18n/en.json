@@ -228,10 +228,23 @@
     "bookCount": "Book count"
   },
   "auth": {
+    "loginTab": "Sign in",
+    "registerTab": "Register",
     "username": "Username",
     "password": "Password",
-    "guest": "Continue as Guest",
-    "noAccount": "Don't have an account?"
+    "confirmPassword": "Confirm password",
+    "loginAction": "Sign in",
+    "guest": "Browse as guest",
+    "noAccount": "No account yet?",
+    "registerAction": "Register and sign in",
+    "expired": "Your session expired. Please sign in again.",
+    "passwordMismatch": "The two passwords do not match",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "sheetTitle": "Sign in or register",
+    "tagline": "Catalogue your books: scan an ISBN, then organise them by shelf, collection and reading plan",
+    "errorGeneric": "Request failed, please try again.",
+    "close": "Close"
   },
   "bookForm": {
     "addNewBook": "Add New Book",
@@ -531,7 +544,9 @@
   "assistant": {
     "title": "Ali",
     "open": "Open Ali",
+    "summon": "Summon Ali",
     "close": "Close assistant",
+    "rest": "Rest",
     "newChat": "New chat",
     "placeholder": "Ask about your library, Enter to send",
     "send": "Send",
@@ -593,5 +608,22 @@
     "actionLoginRequired": "You need to sign in before adding or editing books.",
     "batchDrafts": "Found {{count}} ISBNs; confirm them one by one.",
     "batchProgress": "Saved “{{title}}”; {{count}} left."
+  },
+  "home": {
+    "greetingMorning": "Good morning, {{name}}",
+    "greetingAfternoon": "Good afternoon, {{name}}",
+    "greetingEvening": "Good evening, {{name}}",
+    "greetingNight": "Still up, {{name}}?",
+    "greetingGuestMorning": "Good morning",
+    "greetingGuestAfternoon": "Good afternoon",
+    "greetingGuestEvening": "Good evening",
+    "greetingGuestNight": "Still up?",
+    "headline": "Welcome back to your library",
+    "headlineGuest": "Welcome to your library",
+    "quote1": "Leave a little time for reading today.",
+    "quote2": "Shelve what you long to read, and let the plan unfold.",
+    "quote3": "A shelf only needs room for the books you want to read.",
+    "quote4": "Every finished book is a quiet journey.",
+    "browseGuest": "Browse as guest"
   }
 }

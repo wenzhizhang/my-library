@@ -763,11 +763,43 @@ body.ui-classic .nav-login-link:hover{
   color: #fff !important;
 }
 
-body.ui-classic .nav-visit-count{
-  color: rgba(255, 255, 255, 0.35);
-  font-size: 11px;
-  font-weight: 400;
-  white-space: nowrap;
+body.ui-classic .nav-assistant-btn{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+body.ui-classic .nav-assistant-btn img{
+  display: block;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+body.ui-classic .nav-assistant-btn:hover img{
+  transform: scale(1.08);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+}
+
+body.ui-classic .nav-assistant-btn.is-active img{
+  filter: drop-shadow(0 0 5px rgba(0, 113, 227, 0.85));
+}
+
+body.ui-classic .nav-assistant-btn:focus-visible{
+  outline: 2px solid #0071e3;
+  outline-offset: 2px;
 }
 
 /* Nav links (defined here so the library app doesn't depend on App.css).
@@ -850,6 +882,36 @@ body.ui-classic .nav-mobile-menu .nav-link.active{
   background: rgba(255, 255, 255, 0.06);
 }
 
+/* ── Compact desktop nav (≤ 1360px) ── */
+@media (max-width: 1360px) and (min-width: 1221px) {
+  body.ui-classic .nav-menu {
+    gap: 12px;
+  }
+
+  body.ui-classic .nav .nav-link {
+    font-size: 13px;
+  }
+
+  body.ui-classic .nav-brand-text {
+    font-size: 14px;
+  }
+
+  body.ui-classic .nav-right {
+    gap: 10px;
+  }
+}
+
+/* ── Collapse inline links to hamburger (≤ 1220px) ── */
+@media (max-width: 1220px) and (min-width: 769px) {
+  body.ui-classic .nav-center {
+    display: none;
+  }
+
+  body.ui-classic .nav-hamburger {
+    display: flex;
+  }
+}
+
 /* ── Mobile (≤ 768px) ── */
 @media (max-width: 768px) {
   body.ui-classic .nav{
@@ -873,8 +935,14 @@ body.ui-classic .nav-mobile-menu .nav-link.active{
     gap: 6px;
   }
 
-  body.ui-classic .nav-visit-count{
-    display: none;
+  body.ui-classic .nav-assistant-btn{
+    width: 30px;
+    height: 30px;
+  }
+
+  body.ui-classic .nav-assistant-btn img{
+    width: 23px;
+    height: 23px;
   }
 
   body.ui-classic .nav-lang select{
@@ -2764,11 +2832,14 @@ body.ui-classic .assistant-trigger{
   right: 10px;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 1400;
+  z-index: 1600;
   padding: 0;
   border: none;
   background: transparent;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.26));
   transition: transform 0.18s ease, filter 0.18s ease, opacity 0.18s ease;
 }
@@ -2778,6 +2849,10 @@ body.ui-classic .assistant-trigger-img{
   height: 120px;
   width: auto;
   image-rendering: auto;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
 }
 
 body.ui-classic .assistant-trigger:hover,body.ui-classic .assistant-trigger:focus-visible{
@@ -2790,6 +2865,23 @@ body.ui-classic .assistant-trigger:focus-visible{
   outline: 3px solid #4d6bfe;
   outline-offset: 4px;
   border-radius: 10px;
+}
+
+body.ui-classic .assistant-trigger.has-position{
+  left: var(--assistant-x);
+  top: var(--assistant-y);
+  right: auto;
+  bottom: auto;
+  transform: none;
+}
+
+body.ui-classic .assistant-trigger.has-position:hover,body.ui-classic .assistant-trigger.has-position:focus-visible{
+  transform: scale(1.05);
+}
+
+body.ui-classic .assistant-trigger.is-dragging{
+  cursor: grabbing;
+  transition: none;
 }
 
 body.ui-classic .assistant-trigger.is-open{
@@ -2821,8 +2913,22 @@ body.ui-classic .assistant-panel.is-open{
   pointer-events: auto;
 }
 
-/* The mascot floats over the dialog's top-right corner, outside the clipped
-   body so it can straddle the edge. */
+body.ui-classic .assistant-panel.has-position{
+  left: var(--assistant-panel-x);
+  top: var(--assistant-panel-y);
+  right: auto;
+  bottom: auto;
+  transform: none;
+}
+
+body.ui-classic .assistant-panel.is-dragging{
+  transition: none;
+}
+
+body.ui-classic .assistant-panel.is-dragging .assistant-header{
+  cursor: grabbing;
+}
+
 body.ui-classic .assistant-body{
   flex: 1;
   min-height: 0;
@@ -2865,6 +2971,10 @@ body.ui-classic .assistant-header{
   padding-right: 104px;
   border-bottom: 1px solid #eef0f4;
   background: #fff;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 body.ui-classic .assistant-title{
@@ -3291,8 +3401,8 @@ body.ui-classic .assistant-disclaimer{
 @media (max-width: 640px) {
   body.ui-classic .assistant-trigger{
     right: 8px;
-    bottom: 16px;
-    top: auto;
+    top: 76px;
+    bottom: auto;
     transform: none;
   }
 
@@ -5760,13 +5870,22 @@ body.ui-classic .nav-mobile-menu .nav-link.active {
 
 body.ui-classic .nav-login-link,
 body.ui-classic .nav .nav-login-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 0 !important;
   border: none !important;
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
+  font-family: inherit;
   font-weight: 500 !important;
+  line-height: normal;
   color: rgba(255, 255, 255, 0.7) !important;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body.ui-classic .nav-login-link:hover,
@@ -5778,11 +5897,6 @@ body.ui-classic .nav .nav-login-link:hover {
 body.ui-classic .nav-hamburger {
   box-shadow: none;
   transition: none;
-}
-
-body.ui-classic .nav-visit-count {
-  font-family: inherit;
-  letter-spacing: normal;
 }
 
 body.ui-classic .nav-mobile-menu {
